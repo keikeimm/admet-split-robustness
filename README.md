@@ -8,7 +8,7 @@ binary way (same scaffold or not) and draws exactly one train/test boundary.
 This project re-evaluates several model families under a *sweep* of splits whose
 difficulty varies continuously, and asks how stable the resulting ranking is.
 
-- Docs: [`docs/motivation.md`](docs/motivation.md) · [`related-work.md`](docs/related-work.md) · [`study-design.md`](docs/study-design.md) · [`results.md`](docs/results.md)
+- Docs: [`motivation`](docs/motivation.md) · [`related-work`](docs/related-work.md) · [`study-design`](docs/study-design.md) · [`results`](docs/results.md) · [`references`](docs/references.md)
 - Target venue: *Journal of Cheminformatics* (benchmark study)
 - Compute: **CPU only** — every model is chosen to run without a GPU
 
