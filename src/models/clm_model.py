@@ -1,4 +1,4 @@
-"""Chemical language model head (Phase 4).
+"""Chemical language model head.
 
 Input: frozen ChemBERTa embeddings (from src/features.py). Output: prediction.
 

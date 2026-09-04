@@ -1,22 +1,23 @@
-"""Phase-2 sanity gate.
+"""Validate the generated splits.
 
-    python -m experiments.phase2_check
+    python -m experiments.check_splits
 
-Runs after `python -m src.build_splits` and checks the two things the Phase-2
-review asks for:
+Run after `python -m src.build_splits`. Checks two properties the study relies
+on, and exits non-zero if either fails:
 
-  (a) every split has sensible train/valid/test sizes (~70/10/20, no leakage,
-      full coverage);
-  (b) the difficulty metric (1 - median nearest-neighbour Tanimoto) increases
-      as the cluster threshold gets stricter: cluster_0.8 < cluster_0.6 < cluster_0.4.
+  (a) every split has sensible train/valid/test sizes (~70/10/20), with full
+      coverage and no train/valid/test overlap;
+  (b) the difficulty metric (1 - median nearest-neighbour Tanimoto) increases as
+      the cluster threshold tightens: cluster_0.8 < cluster_0.6 < cluster_0.4.
 
-Prints a per-endpoint summary table and exits non-zero if a check fails.
+Prints a per-endpoint summary table.
 """
 
 from __future__ import annotations
 
 import json
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 import pandas as pd
@@ -58,7 +59,7 @@ def main() -> int:
         ok &= not size_problems
 
         diffs = [by_method[m] for m in CLUSTER_ORDER]
-        monotonic = all(a < b for a, b in zip(diffs, diffs[1:]))
+        monotonic = all(a < b for a, b in pairwise(diffs))
         print(f"  cluster difficulty {CLUSTER_ORDER} = {[round(d, 3) for d in diffs]} "
               f"-> {'monotonic increasing OK' if monotonic else '[FAIL] not monotonic'}")
         ok &= monotonic

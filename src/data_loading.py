@@ -35,7 +35,7 @@ by :func:`dedup_report`).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -78,7 +78,7 @@ def _canonical(smiles: str) -> str | None:
     return None if mol is None else Chem.MolToSmiles(mol)
 
 
-@lru_cache(maxsize=None)
+@cache
 def _load_raw(name: str, path: str = str(RAW_DIR)) -> pd.DataFrame:
     """Raw TDC rows with an added ``canonical`` column (``None`` if unparseable)."""
     df = _adme(name, path).get_data()
@@ -92,7 +92,7 @@ def _load_raw(name: str, path: str = str(RAW_DIR)) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 # deduplicated view
 # --------------------------------------------------------------------------- #
-@lru_cache(maxsize=None)
+@cache
 def load_endpoint(name: str, path: str = str(RAW_DIR)) -> pd.DataFrame:
     """Load one endpoint, deduplicated on canonical SMILES.
 

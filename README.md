@@ -1,69 +1,112 @@
 # admet-split-robustness
 
-Testing whether TDC ADMET leaderboard model rankings stay stable when the
-single fixed scaffold split is replaced by splits of continuously varying
-difficulty (random → loose cluster → standard scaffold → strict cluster).
+**How much of the TDC ADMET leaderboard ranking is an artefact of the split?**
 
-- Motivation and background: [`docs/motivation.md`](docs/motivation.md) *(written in Phase 6)*
-- Target venue: *Journal of Cheminformatics*
-- Compute assumption: **CPU only, no GPU**
+The Therapeutics Data Commons (TDC) ADMET benchmark ranks models on a single,
+fixed Bemis–Murcko scaffold split. That split measures generalisation only in a
+binary way (same scaffold or not) and draws exactly one train/test boundary.
+This project re-evaluates several model families under a *sweep* of splits whose
+difficulty varies continuously, and asks how stable the resulting ranking is.
 
-## Setup
+- Background and rationale: [`docs/motivation.md`](docs/motivation.md)
+- Target venue: *Journal of Cheminformatics* (benchmark study)
+- Compute: **CPU only** — every model is chosen to run without a GPU
 
-Dependencies are managed with [uv](https://docs.astral.sh/uv/) and pinned in
-`pyproject.toml` / `uv.lock` (Python 3.11, CPU-only `torch` from the PyTorch CPU
-wheel index).
+## Study design
 
-```bash
-uv sync            # create .venv and install the locked dependency set
-uv run python -m src.evaluate --help   # run anything inside the environment
+**Endpoints** (one classification, one regression):
+
+| endpoint | task | metric |
+| --- | --- | --- |
+| `BBB_Martins` | blood–brain-barrier penetration (binary) | AUROC |
+| `Clearance_Hepatocyte_AZ` | hepatocyte clearance (real-valued) | Spearman ρ |
+
+**Split sweep** (easy → hard), 5 seeds each:
+
+| split | construction |
+| --- | --- |
+| `random` | uniform 70/10/20 — lower bound on difficulty |
+| `cluster_0.8` | Butina clustering of ECFP4 at Tanimoto 0.8, whole clusters kept together |
+| `scaffold` | TDC's own Bemis–Murcko scaffold split (the leaderboard anchor) |
+| `cluster_0.6` | as above, Tanimoto 0.6 |
+| `cluster_0.4` | as above, Tanimoto 0.4 — coarsest clusters, largest train/test gap |
+
+Difficulty is quantified per split as **`1 − median`** of each test molecule's
+nearest-neighbour Tanimoto similarity to the training set. Measured difficulty
+increases monotonically along the sweep on both endpoints
+(`random < cluster_0.8 < {scaffold ≈ cluster_0.6} < cluster_0.4`).
+
+**Models** (feature vector → prediction, unified interface):
+
+| model | input features |
+| --- | --- |
+| CatBoost, XGBoost | ECFP4 + ~200 RDKit descriptors |
+| TabPFN | same, no tuning |
+| ChemBERTa + MLP | frozen `DeepChem/ChemBERTa-77M-MLM` embeddings |
+
+**Analysis:** per-split model rankings; degradation curves (performance vs split
+difficulty); Spearman rank correlation between the leaderboard (scaffold) order
+and every other split's order, with bootstrap 95% CIs over seeds; a robustness
+coefficient (slope of performance vs difficulty) per model.
+
+## Pipeline
+
+```
+data_loading  ──►  build_splits  ──►  features  ──►  evaluate  ──►  analysis
+   raw TDC          splits +           ECFP4 /        metrics +      rankings,
+   + dedup          difficulty         ChemBERTa      predictions    curves, CIs
+ [implemented]     [implemented]      [ planned ]    [ planned ]    [ planned ]
 ```
 
-## Status
-
-Under construction. See the phase-by-phase build plan in the project instructions.
-
-- [x] Phase 1 — repository scaffold
-- [x] Phase 2 — data loading (with dedup) + split logic + difficulty profiling
-- [ ] Phase 3 — feature extraction
-- [ ] Phase 4 — models, training, evaluation
-- [ ] Phase 5 — statistical analysis + figures
-- [ ] Phase 6 — `docs/motivation.md`
-
-## Layout
+## Repository layout
 
 ```
 admet-split-robustness/
-├── data/raw/            # raw datasets downloaded from TDC
-├── data/processed/      # split datasets + cached features
+├── data/
+│   ├── raw/               # datasets as downloaded from TDC
+│   └── processed/         # deduplicated splits + cached features
 ├── src/
-│   ├── data_loading.py  # PyTDC retrieval + canonical-SMILES dedup
-│   ├── splits.py        # random / cluster / scaffold splits + NN-similarity
-│   ├── build_splits.py  # generate & cache all splits + difficulty profiles
-│   ├── features.py      # descriptors, fingerprints, ChemBERTa embeddings
-│   ├── models/          # tree_model / tabpfn_model / clm_model
-│   ├── evaluate.py      # run every model x split x endpoint x seed
-│   └── analysis.py      # rank correlation + degradation curves
+│   ├── data_loading.py    # TDC retrieval + canonical-SMILES deduplication
+│   ├── splits.py          # the four split strategies + nearest-neighbour similarity
+│   ├── build_splits.py    # generate and cache every split + its difficulty profile
+│   ├── features.py        # ECFP4 / RDKit descriptors / frozen ChemBERTa embeddings
+│   ├── models/            # tree_model, tabpfn_model, clm_model
+│   ├── evaluate.py        # model × split × endpoint × seed → metrics + predictions
+│   └── analysis.py        # rankings, degradation curves, rank-correlation CIs
 ├── experiments/
-│   ├── configs/         # per-experiment settings (yaml)
-│   └── phase2_check.py  # sanity gate for the Phase-2 splits
-└── results/             # raw_metrics/ and figures/
+│   ├── configs/           # experiment settings (YAML)
+│   └── check_splits.py    # validates the generated splits (sizes, coverage, monotonic difficulty)
+└── results/
+    ├── raw_metrics/       # one record per model × split × endpoint × seed
+    └── figures/           # degradation curves, ranking-stability plots
 ```
 
-### Phase 2 — splits
+## Reproduce
 
 ```bash
-uv run python -m src.build_splits      # writes data/processed/<endpoint>/
-uv run python -m experiments.phase2_check
+uv sync                                        # locked env: Python 3.11, CPU-only torch
+
+uv run python -m src.build_splits              # data/processed/<endpoint>/{splits,nn_sim}/, split_difficulty.csv
+uv run python -m experiments.check_splits      # sanity checks on the above
 ```
 
-Endpoints are deduplicated on canonical SMILES (regression: median over
-replicate measurements; classification: majority vote, tied labels dropped).
-Split difficulty is quantified as `1 - median` of the test-set nearest-neighbour
-Tanimoto similarity to the training set; it rises monotonically from `random`
-through `cluster_0.8`, `scaffold` / `cluster_0.6`, to `cluster_0.4`.
+A one-command `make reproduce` (data download → figures) will wrap these as the
+remaining stages land.
 
-## Reproduction
+### Data preprocessing
 
-A single-command reproduction script (`make reproduce`, wrapping `uv run ...`)
-will be added once the pipeline exists (Phase 4+).
+TDC ships both endpoints with duplicate structures (replicate measurements in
+`Clearance_Hepatocyte_AZ`; a few name collisions in `BBB_Martins`). We
+canonicalise every SMILES with RDKit and collapse exact structural duplicates —
+regression labels by median, classification labels by majority vote (tied votes
+dropped). This removes the train/test leakage that random and cluster splits
+would otherwise incur. `src.data_loading.dedup_report` prints the exact effect
+(`BBB_Martins` 2030 → 1965 rows; `Clearance_Hepatocyte_AZ` 1213 → 1020).
+
+## Dependencies
+
+Managed with [uv](https://docs.astral.sh/uv/); `pyproject.toml` + `uv.lock` are
+the single source of truth (Python 3.11, `torch` from the PyTorch CPU wheel
+index). `pyproject.toml` documents why several packages are version-pinned
+(notably `PyTDC==0.4.1`, the version used by the TDC ADMET leaderboard papers and
+the last without the single-cell genomics dependency stack).

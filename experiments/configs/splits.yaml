@@ -1,4 +1,4 @@
-# Split-generation settings (Phase 2).
+# Split-generation settings.
 # Consumed by: python -m src.build_splits --config experiments/configs/splits.yaml
 
 endpoints:

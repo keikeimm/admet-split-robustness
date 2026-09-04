@@ -1,4 +1,4 @@
-"""CatBoost tree model (Phase 4).
+"""CatBoost / XGBoost tree model.
 
 Input: feature vector (ECFP4 + RDKit descriptors). Output: prediction.
 

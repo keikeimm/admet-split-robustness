@@ -1,4 +1,4 @@
-"""Experiment driver (Phase 4).
+"""Experiment driver.
 
 Runs the full grid:
   3 models x 4 split types (random / scaffold / cluster x 3 thresholds)

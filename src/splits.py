@@ -11,9 +11,9 @@ into that SMILES list, using a 70/10/20 fraction.
 
 For every generated split we also record the distribution of each test
 molecule's nearest-neighbour Tanimoto similarity to the training set.  That
-distribution is the difficulty axis of the Phase-5 degradation curves: the
-lower the similarity, the further the test molecules sit from anything the
-model has seen.
+distribution is the difficulty axis of the degradation curves: the lower the
+similarity, the further the test molecules sit from anything the model has
+seen.
 
 Design notes
 ------------
@@ -29,7 +29,7 @@ Design notes
 from __future__ import annotations
 
 import random
-from typing import Sequence
+from collections.abc import Sequence
 
 import numpy as np
 

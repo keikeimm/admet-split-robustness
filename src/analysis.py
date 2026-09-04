@@ -1,4 +1,4 @@
-"""Statistical analysis and visualisation (Phase 5).
+"""Statistical analysis and visualisation.
 
   - per-split model rankings
   - degradation curves: split difficulty (nearest-neighbour Tanimoto) vs performance

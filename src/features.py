@@ -1,4 +1,4 @@
-"""Feature extraction (Phase 3).
+"""Feature extraction.
 
   - get_fingerprint_descriptors(smiles_list): ECFP4 (1024 bit) + ~200 RDKit
     descriptors, shared by the tree models and TabPFN.

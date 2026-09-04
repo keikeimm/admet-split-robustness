@@ -1,4 +1,4 @@
-"""Generate every train/valid/test split and its difficulty profile (Phase 2).
+"""Generate every train/valid/test split and its difficulty profile.
 
     python -m src.build_splits --config experiments/configs/splits.yaml
 

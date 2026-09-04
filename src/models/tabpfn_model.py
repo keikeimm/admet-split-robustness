@@ -1,4 +1,4 @@
-"""TabPFN model (Phase 4).
+"""TabPFN model.
 
 Input: feature vector (ECFP4 + RDKit descriptors). Output: prediction.
 
