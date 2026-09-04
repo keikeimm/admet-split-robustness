@@ -8,6 +8,17 @@ difficulty (random → loose cluster → standard scaffold → strict cluster).
 - Target venue: *Journal of Cheminformatics*
 - Compute assumption: **CPU only, no GPU**
 
+## Setup
+
+Dependencies are managed with [uv](https://docs.astral.sh/uv/) and pinned in
+`pyproject.toml` / `uv.lock` (Python 3.11, CPU-only `torch` from the PyTorch CPU
+wheel index).
+
+```bash
+uv sync            # create .venv and install the locked dependency set
+uv run python -m src.evaluate --help   # run anything inside the environment
+```
+
 ## Status
 
 Under construction. See the phase-by-phase build plan in the project instructions.
@@ -38,5 +49,5 @@ admet-split-robustness/
 
 ## Reproduction
 
-A single-command reproduction script (`make reproduce`) will be added once the
-pipeline exists (Phase 4+).
+A single-command reproduction script (`make reproduce`, wrapping `uv run ...`)
+will be added once the pipeline exists (Phase 4+).

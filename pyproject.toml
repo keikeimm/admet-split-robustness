@@ -1,0 +1,57 @@
+[project]
+name = "admet-split-robustness"
+version = "0.1.0"
+description = "Robustness of TDC ADMET leaderboard rankings under splits of varying difficulty"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10,<3.12"
+dependencies = [
+    # Data / cheminformatics
+    "pytdc>=1.1.0",
+    "rdkit>=2023.9.1",
+    # Classical ML
+    "scikit-learn>=1.3.0",
+    "catboost>=1.2",
+    "xgboost>=2.0",
+    # Tabular foundation model
+    "tabpfn>=0.1.10",
+    # Chemical language model embeddings
+    "transformers>=4.35.0",
+    "torch>=2.2.0",
+    # Stats / plotting
+    "scipy>=1.11.0",
+    "numpy>=1.24.0",
+    "pandas>=2.0.0",
+    "matplotlib>=3.7.0",
+    # Config / utilities
+    "pyyaml>=6.0",
+    "tqdm>=4.65.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.6.0",
+    "pytest>=8.0.0",
+]
+
+[tool.uv]
+# CPU-only project: pull torch from the PyTorch CPU wheel index so no CUDA
+# packages are ever resolved. On x86_64 this avoids the multi-GB CUDA download;
+# on macOS / aarch64 the CPU build is the only one anyway.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[tool.ruff]
+line-length = 100
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
