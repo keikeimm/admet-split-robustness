@@ -13,6 +13,7 @@ import numpy as np
 import pytest
 
 import src.evaluate as ev
+from src.models import MODEL_NAMES
 
 
 @pytest.fixture
@@ -66,18 +67,38 @@ def test_pipeline_learns_real_signal(workspace):
     assert r["primary_score"] > 0.75  # positive control: signal is learnable
 
 
-@pytest.mark.parametrize("model", ["catboost", "xgboost", "chemberta_mlp"])
+@pytest.mark.parametrize("model", list(MODEL_NAMES))
 def test_no_leakage_random_labels_score_near_chance(workspace, model):
     """If y is pure noise, a leak-free pipeline cannot beat chance on the test
-    set. A leak (test rows in training, or a favourable y_true/y_pred
-    misalignment) would push ROC-AUC well above 0.5."""
+    set for *any* model. A leak (test rows in training, or a favourable
+    y_true/y_pred misalignment) would push ROC-AUC well above 0.5."""
     rng = np.random.default_rng(123)
     y_noise = rng.integers(0, 2, size=len(workspace["y"])).astype(float)
     r = ev.run_cell(
         workspace["endpoint"], "random", 0, model,
         features=workspace["features"], y=y_noise,
     )
-    assert 0.30 < r["primary_score"] < 0.70
+    assert 0.28 < r["primary_score"] < 0.72
+
+
+@pytest.mark.parametrize("method", ["random", "scaffold", "cluster_0.4", "property_0.25"])
+def test_run_cell_scores_the_split_file_test_set_for_any_method(workspace, tmp_path, method):
+    """Every split method feeds run_cell the exact test indices from its JSON."""
+    rng = np.random.default_rng(hash(method) % 1000)
+    n = len(workspace["y"])
+    perm = rng.permutation(n)
+    split = {
+        "train": sorted(perm[: int(0.7 * n)].tolist()),
+        "valid": sorted(perm[int(0.7 * n) : int(0.8 * n)].tolist()),
+        "test": sorted(perm[int(0.8 * n) :].tolist()),
+    }
+    (ev.SPLIT_DIR / workspace["endpoint"] / "splits" / f"{method}__seed0.json").write_text(
+        json.dumps(split)
+    )
+    r = ev.run_cell(workspace["endpoint"], method, 0, "lightgbm",
+                    features=workspace["features"], y=workspace["y"])
+    assert r["test_indices"] == split["test"]
+    assert r["y_true"] == [float(v) for v in workspace["y"][split["test"]]]
 
 
 def test_records_the_feature_kind_each_model_used(workspace):

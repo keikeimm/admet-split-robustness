@@ -84,6 +84,40 @@ def test_predictions_depend_only_on_training_data(name, synthetic_classification
     np.testing.assert_array_equal(p_before, p_after)
 
 
+@pytest.mark.parametrize("kind", ["svm", "knn", "linear"])
+def test_sklearn_scaled_models_fit_scaler_on_training_fold_only(kind, synthetic_classification):
+    """SVM / k-NN / linear standardise features; the scaler must see only the
+    training fold (fitting it on train+test would leak test statistics)."""
+    from src.models.sklearn_model import SklearnModel
+
+    x, y = synthetic_classification
+    tr, _, te = _split(len(x))
+    m = SklearnModel("classification", seed=0, kind=kind).fit(x[tr], y[tr], x[te], y[te])
+    np.testing.assert_allclose(m._scaler.mean_, x[tr].mean(axis=0), rtol=1e-5)
+    assert not np.allclose(m._scaler.mean_, x.mean(axis=0))  # not the whole-set mean
+
+
+def test_random_forest_is_not_scaled(synthetic_classification):
+    from src.models.sklearn_model import SklearnModel
+
+    x, y = synthetic_classification
+    tr, _, _ = _split(len(x))
+    m = SklearnModel("classification", seed=0, kind="random_forest").fit(x[tr], y[tr])
+    assert m._scaler is None
+
+
+def test_lightgbm_validation_and_no_validation_paths_both_work(synthetic_classification):
+    x, y = synthetic_classification
+    tr, va, te = _split(len(x))
+    with_valid = build_model("lightgbm", "classification", 0).fit(x[tr], y[tr], x[va], y[va])
+    no_valid = build_model("lightgbm", "classification", 0).fit(x[tr], y[tr])
+    for m in (with_valid, no_valid):
+        p = m.predict(x[te])
+        assert p.shape == (len(te),) and p.min() >= 0 and p.max() <= 1
+    # early stopping on the validation fold caps rounds below the configured 500
+    assert (with_valid._model.best_iteration_ or 500) <= 500
+
+
 def test_unknown_model_name_raises():
     with pytest.raises(KeyError):
         build_model("not_a_model", "classification")

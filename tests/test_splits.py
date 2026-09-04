@@ -102,6 +102,21 @@ def test_property_split_tail_controls_concentration():
     assert d[strict["test"]].mean() >= d[mild["test"]].mean()
 
 
+def test_property_outlyingness_is_deterministic_and_per_molecule():
+    smi = FAMILY_SMILES
+    a = _property_outlyingness(smi)
+    b = _property_outlyingness(list(smi))
+    np.testing.assert_array_equal(a, b)
+    assert np.isfinite(a).all() and (a >= 0).all()
+
+
+def test_property_split_seed_changes_the_test_set():
+    smi = FAMILY_SMILES * 4
+    a = property_split(smi, seed=0, tail=0.6)
+    assert property_split(smi, seed=0, tail=0.6) == a
+    assert property_split(smi, seed=1, tail=0.6) != a
+
+
 def test_nearest_neighbor_similarity_values():
     # identical molecule in train -> similarity 1.0; unrelated -> low
     smi = ["c1ccccc1", "CCCCCCCC", "c1ccccc1"]
@@ -169,8 +184,12 @@ def test_real_difficulty_ordering(endpoint):
 
     t = pd.read_csv(PROCESSED / endpoint / "split_difficulty.csv")
     d = t.groupby("method")["difficulty"].mean()
-    assert d["random"] < d["cluster_0.6"] < d["cluster_0.4"]
-    assert d["cluster_0.8"] < d["cluster_0.4"]
+    # both sweeps must get monotonically harder
+    assert d["cluster_0.8"] < d["cluster_0.6"] < d["cluster_0.4"]
+    assert d["property_0.6"] < d["property_0.4"] < d["property_0.25"]
+    # and both must clear the random baseline at their hard end
+    assert d["random"] < d["cluster_0.4"]
+    assert d["random"] < d["property_0.25"]
 
 
 def test_make_split_rejects_unknown_method():
