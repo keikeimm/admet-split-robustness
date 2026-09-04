@@ -56,7 +56,15 @@ Correction.
    - Authors' information (optional)
 10. **References**.
 
-No hard word limit for research articles, but concision is expected.
+### Length
+
+- **No page limit and no word limit** for research articles — the journal is
+  online-only open access with no print-page constraint, and the APC is flat
+  (not charged per page).
+- The **only hard limit is the abstract**: ~350 words.
+- No cap on references, figures, or tables (but each should be justified).
+- Typical research articles run ~5,000--8,000 words of body text; this is a norm,
+  not a rule. Concision is expected.
 
 ## Availability of data and materials — code & data policy
 
