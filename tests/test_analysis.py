@@ -111,3 +111,24 @@ def test_load_merged_flags_missing_difficulty(monkeypatch, tmp_path):
     monkeypatch.setattr(an, "ENDPOINTS", {})  # -> empty difficulty frame
     with pytest.raises((RuntimeError, ValueError)):
         an.load_merged()
+
+
+@pytest.mark.slow
+def test_full_analysis_pipeline_on_real_results(tmp_path, monkeypatch):
+    """Integration: run analysis.main() on the real grid output and check the
+    artefacts are produced and internally consistent."""
+    if not an.RAW_METRICS.exists():
+        pytest.skip("grid not run; `python -m src.evaluate` first")
+    monkeypatch.setattr(an, "ANALYSIS_DIR", tmp_path / "analysis")
+    monkeypatch.setattr(an, "FIG_DIR", tmp_path / "figures")
+
+    an.main()
+
+    ranks = pd.read_csv(tmp_path / "analysis" / "rankings.csv")
+    assert set(ranks["endpoint"]) == set(an.ENDPOINTS)
+    # within every (endpoint, method) block, rank 1 is the top mean score
+    for _, g in ranks.groupby(["endpoint", "method"]):
+        assert g["rank"].min() == 1 and g["rank"].max() <= len(g)
+        assert g.loc[g["rank"].idxmin(), "mean_score"] == g["mean_score"].max()
+    for name in ("degradation.png", "ranking_stability.png"):
+        assert (tmp_path / "figures" / name).stat().st_size > 5000
