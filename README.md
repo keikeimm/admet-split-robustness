@@ -12,6 +12,21 @@ difficulty varies continuously, and asks how stable the resulting ranking is.
 - Target venue: *Journal of Cheminformatics* (benchmark study)
 - Compute: **CPU only** — every model is chosen to run without a GPU
 
+## Result so far
+
+*(2 endpoints, 3 models, 5 seeds/split — draft; full numbers in [`results/analysis/`](results/analysis/summary.md))*
+
+The answer is endpoint-dependent. On **`BBB_Martins`** (classification) the
+gradient-boosted trees stay ahead of the ChemBERTa MLP at every difficulty level
+— the leaderboard order is stable. On **`Clearance_Hepatocyte_AZ`** (regression)
+it is not: the trees lead on the scaffold split and easier, but degrade steeply
+as the split tightens (slope of ρ vs difficulty ≈ −0.85 CatBoost, −1.24 XGBoost)
+while the ChemBERTa MLP is almost flat (≈ −0.26, CI spanning 0) and **overtakes
+both** on the two strictest cluster splits.
+
+![performance vs split difficulty](results/figures/degradation.png)
+![model ranking across splits](results/figures/ranking_stability.png)
+
 ## Study design
 
 **Endpoints** (one classification, one regression):
@@ -59,7 +74,7 @@ coefficient (slope of performance vs difficulty) per model.
 data_loading  ──►  build_splits  ──►  build_features  ──►  evaluate  ──►  analysis
    raw TDC          splits +           ECFP4+desc /          metrics +      rankings,
    + dedup          difficulty         ChemBERTa             predictions    curves, CIs
- [implemented]     [implemented]      [implemented]         [implemented]  [ planned ]
+ [implemented]     [implemented]      [implemented]         [implemented]  [implemented]
 ```
 
 Correctness is guarded by a `pytest` suite (`tests/`): split leak-freeness and
@@ -97,6 +112,10 @@ admet-split-robustness/
 
 ## Reproduce
 
+In one step, after `uv sync`: **`make reproduce`** (runs the chain below; every
+stage caches its output, so re-runs only redo what changed). `make test` runs the
+pytest suite.
+
 ```bash
 uv sync                                        # locked env: Python 3.11, CPU-only torch
 
@@ -108,6 +127,8 @@ uv run python -m experiments.check_features    # sanity checks on the above
 
 uv run python -m src.evaluate --smoke          # one grid cell, end-to-end check
 uv run python -m src.evaluate                  # full grid -> results/raw_metrics/*.json + all_metrics.csv
+
+uv run python -m src.analysis                  # results/analysis/*.csv + summary.md, results/figures/*.png
 ```
 
 Feature extraction is CPU-only; ChemBERTa embeddings for both endpoints

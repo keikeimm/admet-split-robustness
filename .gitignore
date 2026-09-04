@@ -13,11 +13,14 @@ data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 
-# Results — keep the tree, ignore large generated content
+# Results: the bulky per-cell raw metrics regenerate from the grid; the
+# analysis tables and figures are small and are version-controlled.
 results/raw_metrics/*
-results/figures/*
 !results/raw_metrics/.gitkeep
+results/figures/*
 !results/figures/.gitkeep
+!results/figures/*.png
+!results/analysis/
 
 # HuggingFace / TDC caches
 .cache/
