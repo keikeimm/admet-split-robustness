@@ -24,7 +24,7 @@ uv run python -m src.evaluate --help   # run anything inside the environment
 Under construction. See the phase-by-phase build plan in the project instructions.
 
 - [x] Phase 1 — repository scaffold
-- [ ] Phase 2 — data loading + split logic
+- [x] Phase 2 — data loading (with dedup) + split logic + difficulty profiling
 - [ ] Phase 3 — feature extraction
 - [ ] Phase 4 — models, training, evaluation
 - [ ] Phase 5 — statistical analysis + figures
@@ -37,15 +37,31 @@ admet-split-robustness/
 ├── data/raw/            # raw datasets downloaded from TDC
 ├── data/processed/      # split datasets + cached features
 ├── src/
-│   ├── data_loading.py  # PyTDC data retrieval
-│   ├── splits.py        # random / cluster / scaffold splits
+│   ├── data_loading.py  # PyTDC retrieval + canonical-SMILES dedup
+│   ├── splits.py        # random / cluster / scaffold splits + NN-similarity
+│   ├── build_splits.py  # generate & cache all splits + difficulty profiles
 │   ├── features.py      # descriptors, fingerprints, ChemBERTa embeddings
 │   ├── models/          # tree_model / tabpfn_model / clm_model
 │   ├── evaluate.py      # run every model x split x endpoint x seed
 │   └── analysis.py      # rank correlation + degradation curves
-├── experiments/configs/ # per-experiment hyperparameters / settings (yaml)
+├── experiments/
+│   ├── configs/         # per-experiment settings (yaml)
+│   └── phase2_check.py  # sanity gate for the Phase-2 splits
 └── results/             # raw_metrics/ and figures/
 ```
+
+### Phase 2 — splits
+
+```bash
+uv run python -m src.build_splits      # writes data/processed/<endpoint>/
+uv run python -m experiments.phase2_check
+```
+
+Endpoints are deduplicated on canonical SMILES (regression: median over
+replicate measurements; classification: majority vote, tied labels dropped).
+Split difficulty is quantified as `1 - median` of the test-set nearest-neighbour
+Tanimoto similarity to the training set; it rises monotonically from `random`
+through `cluster_0.8`, `scaffold` / `cluster_0.6`, to `cluster_0.4`.
 
 ## Reproduction
 

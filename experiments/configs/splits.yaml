@@ -1,0 +1,25 @@
+# Split-generation settings (Phase 2).
+# Consumed by: python -m src.build_splits --config experiments/configs/splits.yaml
+
+endpoints:
+  - BBB_Martins
+  - Clearance_Hepatocyte_AZ
+
+fraction: [0.7, 0.1, 0.2]   # train / valid / test
+
+seeds: [0, 1, 2, 3, 4]
+
+methods:
+  - random
+  - cluster_0.8
+  - scaffold
+  - cluster_0.6
+  - cluster_0.4
+
+fingerprint:
+  type: ECFP4
+  radius: 2
+  n_bits: 2048
+
+# Butina distance cutoff for cluster_<t> is (1 - t); lower t => coarser
+# clusters => harder split.
