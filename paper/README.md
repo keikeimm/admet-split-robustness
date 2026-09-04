@@ -4,32 +4,36 @@ Manuscript workspace for the *Journal of Cheminformatics* submission.
 
 | file | what it is |
 | --- | --- |
-| [`journal-of-cheminformatics-guide.md`](journal-of-cheminformatics-guide.md) | condensed submission regulations (structure, data/code availability, figures, references, submission system) |
-| `main.tex` | the manuscript, in BMC `bmcart` format, pre-filled with this study's structure and `[TODO]` markers |
-| `references.bib` | bibliography (BMC `bmc-mathphys` style); entries mirror [`../docs/references.md`](../docs/references.md) |
-| `bmcart.cls`, `bmc-mathphys.bst` | the BMC LaTeX class + BibTeX style, copied here so `main.tex` compiles as-is |
-| `template/` | the **pristine** BMC template bundle (`bmc_article.tex` example + class + style + example `.bib`) — untouched reference |
+| [`journal-of-cheminformatics-guide.md`](journal-of-cheminformatics-guide.md) | condensed submission regulations (structure, data/code availability, figures, references, no page limit) |
+| `main-ja.tex` | **working draft, Japanese.** Full text with the actual numbers from `../results/analysis/`. Compile with LuaLaTeX (`bxjsarticle` + luatexja). For review / iteration. |
+| `main.tex` | **submission skeleton, English.** BMC `bmcart` class, section scaffold with `[TODO]` markers. This is the file that goes to the journal once the draft is settled and translated. |
+| `references.bib` | bibliography; entries mirror [`../docs/references.md`](../docs/references.md) (`[8]`/`[9]` flagged `[UNVERIFIED]`) |
+| `bmcart.cls`, `bmc-mathphys.bst` | BMC's official LaTeX class + BibTeX style (LPPL), so `main.tex` compiles as-is |
+| `template/` | the **pristine** BMC template bundle — untouched reference |
+
+Tracked in git: `.tex`, `.bib`, `.pdf`. All other compile artefacts (`.aux`,
+`.bbl`, `.log`, …) are git-ignored. Figures live in `../results/figures/`.
 
 ## Build
 
 ```bash
-cd paper
-pdflatex main
-bibtex   main
-pdflatex main
-pdflatex main
+# Japanese draft
+lualatex main-ja && bibtex main-ja && lualatex main-ja && lualatex main-ja
+
+# English submission version
+pdflatex main && bibtex main && pdflatex main && pdflatex main
 ```
 
-(Not compile-tested in this repo — no TeX distribution on the dev machine. The
-class and style files are BMC's official ones and `main.tex` follows
-`template/bmc_article.tex`.)
+Neither is compile-tested in this repo (no TeX distribution on the dev machine).
+`main.tex` follows `template/bmc_article.tex`; `main-ja.tex` uses `bxjsarticle`
+so a standard TeX Live install renders the Japanese without extra fonts.
 
 ## Provenance of the LaTeX template
 
-`bmcart.cls` (v… see header), `bmc-mathphys.bst`, and `template/bmc_article.tex`
-are BioMed Central's official LaTeX template, distributed under the LaTeX Project
-Public License. Canonical source:
+`bmcart.cls`, `bmc-mathphys.bst`, and `template/bmc_article.tex` are BioMed
+Central's official LaTeX template, distributed under the LaTeX Project Public
+License. Canonical source:
 <http://media.biomedcentral.com/content/production/bmc_article-tex.zip>
-(linked from the BMC LaTeX support page). The copies here were retrieved from a
-public mirror; **re-download the official zip before final submission** in case
-the class has been updated, and check the live guidelines page (see the guide).
+(linked from the BMC LaTeX support page). The copies here came from a public
+mirror; **re-download the official zip before final submission** in case the
+class has been updated, and check the live guidelines page.

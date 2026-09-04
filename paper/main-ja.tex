@@ -1,0 +1,288 @@
+% -*- coding: utf-8 -*-
+%
+% main-ja.tex — 日本語ドラフト(推敲・議論用)
+%
+% 投稿用の正本は main.tex(BMC bmcart クラス・英語)。こちらは同じ原稿の
+% 日本語版で、章立ては Journal of Cheminformatics(BMC)の research article
+% に合わせてある。数値は ../results/analysis/summary.md と
+% ../data/processed/<endpoint>/split_difficulty.csv に基づく。
+%
+% コンパイル: lualatex main-ja  →  bibtex main-ja  →  lualatex main-ja ×2
+%   (LuaLaTeX + luatexja。TeX Live なら追加インストール不要で日本語が出る)
+
+\documentclass[lualatex,ja=standard,a4paper,11pt]{bxjsarticle}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\title{TDC ADMET リーダーボードのモデル順位は\\訓練・テスト分割の選び方にどれだけ頑健か}
+\author{Keisuke Mizutani\thanks{[TODO] 所属・ORCID・共著者}}
+\date{ドラフト \today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent\textbf{背景}\quad
+Therapeutics Data Commons (TDC) の ADMET ベンチマークは、単一に固定した
+Bemis--Murcko スキャフォールド分割でモデルを順位付けする。この設計は汎化の
+難しさを「同じスキャフォールドか否か」という二値でしか捉えず、訓練・テスト
+境界を1本しか引かない。そのため、報告されるリーダーボード順位が境界の\emph{位置}
+や\emph{引き方}にどれだけ依存するかは分かっていない。
+
+\noindent\textbf{結果}\quad
+TDC ADMET の2エンドポイント(\texttt{BBB\_Martins}、分類;
+\texttt{Clearance\_Hepatocyte\_AZ}、回帰)を、独立な2つの難易度軸にまたがる
+8種類の分割で再評価した。構造的距離の軸(ランダム、ECFP4 の Butina クラスタ
+分割を Tanimoto カットオフ3水準、および標準スキャフォールド分割)と、
+物理化学的外挿の軸(標準化した8記述子空間で外れ値ほどテストに寄せる分割を
+3水準)である。3ファミリー(勾配ブースティング木、古典的 QSAR ベースライン、
+凍結した化学言語モデル埋め込み + MLP)から CPU で動く8モデルを、各分割
+5シードで評価した。
+回帰エンドポイントでは、分割が難しくなるにつれて1位のモデルが
+CatBoost $\rightarrow$ Random Forest $\rightarrow$ ChemBERTa+MLP と\emph{両軸で}
+移り変わった。分類エンドポイントでは木アンサンブルが上位を保ったが、
+最も極端な物理化学的外挿分割(\texttt{property\_0.25})では
+scaffold 順位との Spearman 順位相関が $\rho=0.38$ まで落ち、ChemBERTa+MLP が
+1位になった。この不安定性は非フィンガープリントの物理化学軸でも同様に現れ、
+Tanimoto 指標のアーティファクトではない。
+
+\noindent\textbf{結論}\quad
+少なくとも一部の TDC ADMET エンドポイントでは、リーダーボードの首位モデルは
+分割に依存する。ベンチマーク順位は単一の境界ではなく、難易度のスイープに対して
+報告すべきである。
+
+\bigskip
+\noindent\textbf{キーワード:}\quad
+ADMET 予測 $\cdot$ ベンチマーク $\cdot$ データ分割 $\cdot$ スキャフォールド分割
+$\cdot$ モデル評価 $\cdot$ Therapeutics Data Commons
+\end{abstract}
+
+
+\section{背景}
+% ../docs/motivation.md に対応
+
+ADMET 特性(吸収・分布・代謝・排泄・毒性)の早期予測は、開発後期での
+候補脱落を減らすうえで重要である。一方で ADME モデルの産業導入率は 29\% 程度に
+とどまり、その障壁は予測精度そのものよりも「予測をどこまで信頼して意思決定に
+使えるか」にあると指摘されている\cite{benchling2026}。この信頼性評価を支える
+ために、TDC ADMET ベンチマーク\cite{huang2021tdc}は Bemis--Murcko
+スキャフォールド分割でモデルを評価する。創薬プロジェクトでは化合物構造が
+絶えず新規領域へ移っていくため、既知集合から構造的に離れた分子へ汎化できる
+ことが求められる、という論拠である。
+
+この標準分割には十分に検討されていない限界が2つある。第一に\emph{二値的}で
+ある。汎化の難しさは「同じスキャフォールドか否か」でしか測られず、訓練・テスト
+間の構造的距離と性能の連続的な関係は評価されない。Guo ら\cite{guo2024scaffold}
+は、異なるスキャフォールドの分子どうしもしばしば類似しているためスキャフォールド
+分割はバーチャルスクリーニング性能を過大評価すると示し、UMAP に基づく連続的な
+クラスタリング分割を代替案として提案した。第二に\emph{境界が1本}である。
+異なる——しかし同程度に妥当な——分割にしたときにリーダーボードがどれだけ
+入れ替わるかは定量化されていない。分割が切り出す化学空間の中で信頼性が
+不均一であることの間接的な傍証は\cite{tursunbadalov2026conformal}にある
+(ただし当該論文の主題は conformal prediction の較正であり、この点への
+関連は弱い。本文の該当主張は原論文で要確認)。
+
+本研究は、Guo ら\cite{guo2024scaffold}がバーチャルスクリーニングにおいて
+スキャフォールド分割を1つの代替(UMAP クラスタリング)と比較したのに対し、
+\emph{独立な2軸にまたがる連続的な難易度スイープ}を行い、分類だけでなく回帰
+エンドポイントも含めて、TDC ADMET \emph{リーダーボード順位}の安定性そのものを
+測る。
+
+
+\section{方法}
+% ../docs/study-design.md に対応
+
+\subsection{エンドポイントと前処理}
+
+分類は \texttt{BBB\_Martins}(血液脳関門透過、ROC-AUC)、回帰は
+\texttt{Clearance\_Hepatocyte\_AZ}(肝細胞クリアランス、Spearman $\rho$)を
+用いた。いずれも TDC ADMET リーダーボード対象である。TDC の生データは
+重複構造を含むため、全 SMILES を RDKit で正準化し、完全一致の構造重複を
+統合した(回帰はレプリケート測定値の中央値、分類は多数決・同数はドロップ)。
+これによりランダム分割・クラスタ分割で生じうる訓練・テストのリークを除去した。
+結果として \texttt{BBB\_Martins} は 2030 $\rightarrow$ 1965 行、
+\texttt{Clearance\_Hepatocyte\_AZ} は 1213 $\rightarrow$ 1020 行となった。
+
+\subsection{分割軸}
+
+全分割は 70/10/20(訓練/検証/テスト)で、各分割を5シード生成した。
+
+\paragraph{軸1:構造的距離}\quad
+\texttt{random}、\texttt{cluster\_0.8}、\texttt{scaffold}、\texttt{cluster\_0.6}、
+\texttt{cluster\_0.4}。クラスタ分割は ECFP4 上の Butina クラスタリング
+(距離カットオフ $1-t$)で、クラスタ丸ごとを片側に置く。$t$ が小さいほど粗い
+クラスタになり、近傍ごと片側に寄るため訓練・テスト間の隔たりが大きくなる。
+\texttt{scaffold} は TDC 実装の Bemis--Murcko スキャフォールド分割
+(リーダーボードの基準)をそのまま用いる。
+
+\paragraph{軸2:物理化学的外挿}\quad
+\texttt{property\_0.6}、\texttt{property\_0.4}、\texttt{property\_0.25}。
+標準化した8記述子空間(分子量、cLogP、TPSA、水素結合供与体数・受容体数、
+回転可能結合数、FractionCSP3、芳香環数)で重心からのユークリッド距離が大きい
+上位 \texttt{tail} 割合からテストを抽出する。\texttt{tail} が小さいほどテストが
+物理化学的極値に寄り、難しくなる。この軸はフィンガープリントに基づかないため、
+順位の不安定性が Tanimoto 指標のアーティファクトでないことを確認できる。
+
+\subsection{難易度指標}
+
+各分割(両軸)について、テスト分子ごとに訓練集合への最近傍 Tanimoto 類似度を
+求め、その分布の中央値を用いて難易度を $1-\mathrm{median}$ と定義する。
+両スイープとも、両エンドポイントで難易度は単調に増加することを確認した
+(\texttt{experiments/check\_splits.py})。
+
+\subsection{モデル}
+
+3ファミリー、いずれも CPU のみ、共通の \texttt{fit}/\texttt{predict}
+インターフェース、軽量な固定ハイパーパラメータ(分割ごとのチューニングなし)。
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+ファミリー & モデル & 特徴量 \\
+\midrule
+勾配ブースティング木 & CatBoost, XGBoost, LightGBM, Random Forest
+  & ECFP4(1024 bit)+ RDKit 記述子 約210 \\
+カーネル/事例/線形 & SVM(RBF), $k$-NN, 線形(ロジスティック/Ridge)
+  & 同上(SVM/$k$-NN/線形は標準化) \\
+化学言語モデル & ChemBERTa 埋め込み + 2層 MLP
+  & 凍結 \texttt{DeepChem/ChemBERTa-77M-MLM} 平均プーリング \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+木アンサンブルは TDC ADMET で繰り返し検証された首位級モデルである
+\cite{tian2022admetboost,notwell2023fingerprints}。表形式基盤モデル
+(TabPFN)\cite{hollmann2025tabpfn,pinto2025tabpfn,benhicham2026tabpfn}は
+比較対象としてリポジトリに用意したが、対象ハードウェアでの CPU 推論が
+1フォールドあたり数分かかるため本グリッドからは除外した。グラフニューラル
+ネットワークも同じ制約で今後の課題とする。
+
+\subsection{評価と統計解析}
+
+グリッドは 8 モデル $\times$ 8 分割 $\times$ 2 エンドポイント $\times$ 5 シード
+$= 640$ セル。主指標は分類が ROC-AUC、回帰が Spearman $\rho$。各分割での
+モデル順位、scaffold 分割の順位に対する各分割の順位の Spearman 順位相関
+(シードのブートストラップによる95\% 信頼区間つき)、モデル対ごとの優劣と
+scaffold に対する逆転検出、難易度に対する性能の OLS 傾き(ブートストラップ CI
+つき、頑健性の指標)を算出した。
+
+
+\section{結果と考察}
+% ../docs/results.md と ../results/analysis/summary.md に対応
+
+\subsection{分類エンドポイント(\texttt{BBB\_Martins})}
+
+Random Forest が8分割中7分割で単独最良で、木アンサンブル4モデルがほぼ全分割で
+1--4位を占めた。scaffold 順位に対する各分割の順位相関は、構造軸および
+穏やかな物理化学分割では高い($\rho \approx 0.83$--$0.98$)。
+しかし最も極端な物理化学的外挿分割 \texttt{property\_0.25} では
+$\rho = 0.38$($95\%\,\mathrm{CI}\ [0.25,\,0.62]$)まで落ち、ChemBERTa+MLP が
+1位になる。頑健性(ROC-AUC の対難易度 OLS 傾き)は Random Forest が $-0.29$ と
+最も緩やかで、$k$-NN が $-0.59$ と最も急、ChemBERTa+MLP は $-0.38$ で中間である。
+すなわち木アンサンブルの優位は構造軸に沿っては安定だが、強い物理化学的外挿
+分割はそれを覆すのに十分である。
+
+\subsection{回帰エンドポイント(\texttt{Clearance\_Hepatocyte\_AZ})}
+
+1位のモデルは難易度とともに移り変わる。易しい/中程度の分割では CatBoost、
+\texttt{scaffold} と \texttt{cluster\_0.6} では Random Forest、最も難しい2分割
+(\texttt{cluster\_0.4} と \texttt{property\_0.25})では ChemBERTa+MLP が1位で、
+\emph{これは両軸で起こる}。ファミリー平均は、木アンサンブルが
+$\rho \approx 0.50$(\texttt{random})から $\rho \approx 0.28$
+(\texttt{cluster\_0.4})へ急落する一方、ChemBERTa+MLP は $0.46$ から $0.40$
+へしか下がらない。scaffold 順位との相関は最難2分割で $\rho \approx 0.48$--$0.50$
+(信頼区間の下限は $0$ 付近)まで落ちる。頑健性の傾きは ChemBERTa+MLP が
+$-0.35$($\mathrm{CI}\ [-0.59,-0.10]$)、線形が $-0.33$ で最も緩やかであり、
+木アンサンブルが最も急(CatBoost $-0.94$、LightGBM $-0.98$、XGBoost $-1.17$、
+XGBoost は \texttt{cluster\_0.4} で7位まで落ちる)。木アンサンブルの優位は
+どちらの軸でも難しい分割に耐えず、凍結化学言語モデル + MLP は約3分の1の緩さで
+劣化し、最終的に最良となる。
+
+\subsection{不安定性は Tanimoto 指標のアーティファクトではない}
+
+フィンガープリントに依らない物理化学軸は、構造的なクラスタ軸と質的に同じ
+順位シフトを生む。したがって観測された順位の入れ替わりは、難易度を測るのに
+最近傍 Tanimoto 統計量を用いたことの副産物ではない。
+
+\subsection{限界}
+
+エンドポイントは分類・回帰各1つで、結果がエンドポイント依存であること自体が、
+一般化にはより多くのエンドポイントが必要なことを示している。ハイパーパラメータ
+は軽量な固定値であり、タスクごとにチューニングした木ベースライン(ADMETboost
+系の系譜)はより頑健かもしれない。グラフニューラルネットワークは含めておらず、
+TabPFN も未実行(いずれも CPU コスト)。難易度軸は最近傍 Tanimoto 統計量であり、
+物理化学分割で部分的に切り離せてはいるが、完全に独立な難易度指標
+(例:訓練対テストのドメイン識別器 AUC)は今後の課題である。
+
+
+\section{結論}
+
+TDC ADMET リーダーボードで少なくとも \texttt{Clearance\_Hepatocyte\_AZ} の
+首位モデルは、単一のスキャフォールド分割が訓練・テスト境界をどこに・どう引くかに
+依存する。より厳しい境界、あるいは構造類似度でなく物理化学的極値に沿って引いた
+境界は、別のモデルを首位にする。\texttt{BBB\_Martins} の順位はより頑健だが
+免れてはおらず、極端な物理化学的外挿分割は順位を組み替える。ベンチマーク順位は
+単一境界ではなく難易度スイープに対して報告し、モデル選択の主張には分割感度を
+併記すべきである。
+
+
+\section*{Declarations}
+
+\paragraph{Ethics approval and consent to participate}\quad Not applicable.
+
+\paragraph{Consent for publication}\quad Not applicable.
+
+\paragraph{Availability of data and materials}\quad
+ソースコード・設定・解析スクリプトは
+\url{https://github.com/keikeimm/admet-split-robustness} に MIT ライセンスで
+公開しており、採択時に Zenodo へアーカイブする(DOI:~[TODO]、リリースタグ
+\texttt{v[TODO]})。全データセットは TDC ADMET ベンチマークのもので、
+パイプラインが \texttt{PyTDC} 経由で自動取得する。実行環境(Python 3.11、
+CPU のみ)は \texttt{pyproject.toml} と \texttt{uv.lock} に固定されており、
+\texttt{make reproduce} が生データから全表・全図を再生成する。
+
+\paragraph{Competing interests}\quad The authors declare that they have no competing interests.
+
+\paragraph{Funding}\quad [TODO]
+
+\paragraph{Authors' contributions}\quad [TODO — CRediT]
+
+\paragraph{Acknowledgements}\quad [TODO]
+
+
+\bibliographystyle{unsrt} % 日本語ドラフト用。投稿用 main.tex は bmc-mathphys
+\bibliography{references}
+
+
+\section*{図}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{../results/figures/degradation.png}
+\caption{\textbf{分割難易度に対する性能。}
+テストの主指標(\texttt{BBB\_Martins} は ROC-AUC、
+\texttt{Clearance\_Hepatocyte\_AZ} は Spearman $\rho$)を、分割難易度
+($1-{}$テスト最近傍 Tanimoto 類似度の中央値)に対して示す。太線はモデル
+ファミリー平均、細線は個々のモデル、破線は標準スキャフォールド分割。}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{../results/figures/ranking_stability.png}
+\caption{\textbf{分割ごとのモデル順位。}
+各モデルの各分割での順位(1が最良)。列は測定難易度の昇順(易しい$\rightarrow$
+難しい)。}
+\end{figure}
+
+
+\section*{表(未作成)}
+% [TODO] ../results/analysis/*.csv から作成
+%  表1: 分割ごとのファミリー平均スコア + 最良モデル
+%  表2: scaffold に対する順位相関(95\% CI つき)
+%  表3: モデルごとの頑健性の傾き(95\% CI つき)
+
+\end{document}

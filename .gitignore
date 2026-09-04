@@ -27,14 +27,28 @@ results/figures/*
 *.pt
 *.pkl
 
-# LaTeX build artefacts
+# LaTeX: keep .tex / .bib / .pdf (+ figures live in results/); ignore everything
+# else the compile produces.
 paper/*.aux
 paper/*.bbl
 paper/*.blg
 paper/*.log
 paper/*.out
-paper/*.pdf
+paper/*.toc
+paper/*.lof
+paper/*.lot
+paper/*.fls
+paper/*.fdb_latexmk
 paper/*.synctex.gz
+paper/*.run.xml
+paper/*.bcf
+paper/*-blx.bib
+paper/*.nav
+paper/*.snm
+paper/*.vrb
+paper/*.spl
+paper/*.dvi
+paper/*.xdv
 
 # OS
 .DS_Store
