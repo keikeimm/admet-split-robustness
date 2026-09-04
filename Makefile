@@ -2,7 +2,7 @@
 # Every step is deterministic (fixed seeds); intermediate artefacts are cached
 # under data/processed/ and results/, so re-running only redoes what changed.
 
-.PHONY: reproduce splits features evaluate analysis tabpfn test check clean
+.PHONY: reproduce splits features evaluate analysis tabpfn test check paper clean
 
 reproduce: analysis
 
@@ -30,6 +30,13 @@ check:
 
 test:
 	uv run pytest
+
+# build both manuscript PDFs (needs a TeX Live install with luatex + lang-japanese)
+paper:
+	cd paper && lualatex -interaction=nonstopmode main-ja && bibtex main-ja && \
+	  lualatex -interaction=nonstopmode main-ja && lualatex -interaction=nonstopmode main-ja
+	cd paper && pdflatex -interaction=nonstopmode main && bibtex main && \
+	  pdflatex -interaction=nonstopmode main && pdflatex -interaction=nonstopmode main
 
 clean:
 	rm -rf data/processed/* results/raw_metrics/* results/analysis/* results/figures/*

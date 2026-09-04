@@ -16,17 +16,21 @@ Tracked in git: `.tex`, `.bib`, `.pdf`. All other compile artefacts (`.aux`,
 
 ## Build
 
+`make paper` (from the repo root) builds both PDFs. Or manually, from `paper/`:
+
 ```bash
-# Japanese draft
+# Japanese draft (LuaLaTeX + luatexja)
 lualatex main-ja && bibtex main-ja && lualatex main-ja && lualatex main-ja
 
-# English submission version
+# English submission version (pdfLaTeX + BMC bmcart)
 pdflatex main && bibtex main && pdflatex main && pdflatex main
 ```
 
-Neither is compile-tested in this repo (no TeX distribution on the dev machine).
-`main.tex` follows `template/bmc_article.tex`; `main-ja.tex` uses `bxjsarticle`
-so a standard TeX Live install renders the Japanese without extra fonts.
+Both compile cleanly (TeX Live 2024/2025: `texlive-latex-recommended`,
+`texlive-latex-extra`, `texlive-fonts-recommended`, `texlive-luatex`,
+`texlive-lang-japanese`). `main-ja.pdf` is 7 pages, `main.pdf` 3.
+`main.tex` follows `template/bmc_article.tex`; `main-ja.tex` uses `bxjsarticle`,
+so a standard TeX Live renders the Japanese with no extra fonts.
 
 ## Provenance of the LaTeX template
 
