@@ -52,10 +52,10 @@ coefficient (slope of performance vs difficulty) per model.
 ## Pipeline
 
 ```
-data_loading  ──►  build_splits  ──►  features  ──►  evaluate  ──►  analysis
-   raw TDC          splits +           ECFP4 /        metrics +      rankings,
-   + dedup          difficulty         ChemBERTa      predictions    curves, CIs
- [implemented]     [implemented]      [ planned ]    [ planned ]    [ planned ]
+data_loading  ──►  build_splits  ──►  build_features  ──►  evaluate  ──►  analysis
+   raw TDC          splits +           ECFP4+desc /          metrics +      rankings,
+   + dedup          difficulty         ChemBERTa             predictions    curves, CIs
+ [implemented]     [implemented]      [implemented]         [ planned ]    [ planned ]
 ```
 
 ## Repository layout
@@ -69,13 +69,15 @@ admet-split-robustness/
 │   ├── data_loading.py    # TDC retrieval + canonical-SMILES deduplication
 │   ├── splits.py          # the four split strategies + nearest-neighbour similarity
 │   ├── build_splits.py    # generate and cache every split + its difficulty profile
-│   ├── features.py        # ECFP4 / RDKit descriptors / frozen ChemBERTa embeddings
+│   ├── features.py        # ECFP4 + RDKit descriptors; frozen ChemBERTa embeddings
+│   ├── build_features.py  # compute both feature matrices once per endpoint and cache them
 │   ├── models/            # tree_model, tabpfn_model, clm_model
 │   ├── evaluate.py        # model × split × endpoint × seed → metrics + predictions
 │   └── analysis.py        # rankings, degradation curves, rank-correlation CIs
 ├── experiments/
 │   ├── configs/           # experiment settings (YAML)
-│   └── check_splits.py    # validates the generated splits (sizes, coverage, monotonic difficulty)
+│   ├── check_splits.py    # validates the generated splits (sizes, coverage, monotonic difficulty)
+│   └── check_features.py  # validates the cached features (row alignment, finiteness)
 └── results/
     ├── raw_metrics/       # one record per model × split × endpoint × seed
     └── figures/           # degradation curves, ranking-stability plots
@@ -88,7 +90,13 @@ uv sync                                        # locked env: Python 3.11, CPU-on
 
 uv run python -m src.build_splits              # data/processed/<endpoint>/{splits,nn_sim}/, split_difficulty.csv
 uv run python -m experiments.check_splits      # sanity checks on the above
+
+uv run python -m src.build_features            # data/processed/<endpoint>/features/{fingerprint_descriptors,chemberta}.npy
+uv run python -m experiments.check_features    # sanity checks on the above
 ```
+
+Feature extraction is CPU-only; ChemBERTa embeddings for both endpoints
+(~3,000 molecules total) take a few minutes.
 
 A one-command `make reproduce` (data download → figures) will wrap these as the
 remaining stages land.
