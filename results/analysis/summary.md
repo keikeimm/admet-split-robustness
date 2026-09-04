@@ -21,7 +21,7 @@ Spearman rank correlation of each split's full model order vs scaffold (seed-boo
 
 - random: rho = +0.88 [+0.73, +0.95]
 - cluster_0.8: rho = +0.88 [+0.83, +0.99]
-- property_0.6: rho = +0.98 [+0.80, +0.99]
+- property_0.6: rho = +0.98 [+0.81, +0.99]
 - cluster_0.6: rho = +0.88 [+0.57, +0.97]
 - property_0.4: rho = +0.83 [+0.55, +0.99]
 - cluster_0.4: rho = +0.98 [+0.83, +1.00]
@@ -75,10 +75,10 @@ Best model per split — random: catboost / cluster_0.8: catboost / property_0.6
 
 Spearman rank correlation of each split's full model order vs scaffold (seed-bootstrap 95% CI):
 
-- random: rho = +0.52 [+0.37, +0.86]
+- random: rho = +0.52 [+0.38, +0.86]
 - cluster_0.8: rho = +0.74 [+0.31, +0.86]
 - property_0.6: rho = +0.76 [+0.56, +0.88]
-- cluster_0.6: rho = +0.81 [+0.44, +0.87]
+- cluster_0.6: rho = +0.81 [+0.46, +0.87]
 - property_0.4: rho = +0.74 [+0.55, +0.86]
 - cluster_0.4: rho = +0.50 [-0.02, +0.68]
 - property_0.25: rho = +0.48 [+0.02, +0.85]

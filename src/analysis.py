@@ -43,7 +43,10 @@ METHOD_ORDER = [
     "random", "cluster_0.8", "property_0.6", "scaffold",
     "cluster_0.6", "property_0.4", "cluster_0.4", "property_0.25",
 ]
-N_BOOT = 10_000
+# Bootstrap resamples for the CIs. The underlying precision is set by the 5
+# seeds, not by the resample count, so 2000 is plenty and keeps `make reproduce`
+# to well under a minute for this step.
+N_BOOT = 2_000
 
 # Models group into three families; figures colour by family (three validated
 # categorical slots) and separate members within a family by line style.
@@ -431,7 +434,11 @@ def main() -> None:
         ANALYSIS_DIR / "robustness_slopes.csv",
         summ, f1, f2,
     ):
-        print(f"  {p.relative_to(ROOT)}")
+        try:
+            p = p.relative_to(ROOT)
+        except ValueError:
+            pass
+        print(f"  {p}")
     print("\n" + summ.read_text())
 
 

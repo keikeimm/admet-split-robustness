@@ -2,7 +2,7 @@ endpoint,method_a,method_b,spearman,ci_low,ci_high
 BBB_Martins,random,random,1.0,,
 BBB_Martins,random,cluster_0.8,1.0,,
 BBB_Martins,random,property_0.6,0.8571428571428572,,
-BBB_Martins,random,scaffold,0.880952380952381,0.730552019767088,0.9461247469114745
+BBB_Martins,random,scaffold,0.880952380952381,0.7348300655544181,0.9461247469114745
 BBB_Martins,random,cluster_0.6,1.0,,
 BBB_Martins,random,property_0.4,0.6904761904761906,,
 BBB_Martins,random,cluster_0.4,0.9047619047619048,,
@@ -18,7 +18,7 @@ BBB_Martins,cluster_0.8,property_0.25,0.6666666666666669,,
 BBB_Martins,property_0.6,random,0.8571428571428572,,
 BBB_Martins,property_0.6,cluster_0.8,0.8571428571428572,,
 BBB_Martins,property_0.6,property_0.6,1.0,,
-BBB_Martins,property_0.6,scaffold,0.9761904761904763,0.8024095954818835,0.9940297973880049
+BBB_Martins,property_0.6,scaffold,0.9761904761904763,0.8095238095238096,0.9940297973880049
 BBB_Martins,property_0.6,cluster_0.6,0.8571428571428572,,
 BBB_Martins,property_0.6,property_0.4,0.8095238095238096,,
 BBB_Martins,property_0.6,cluster_0.4,0.9523809523809524,,
@@ -66,7 +66,7 @@ BBB_Martins,property_0.25,property_0.25,1.0,,
 Clearance_Hepatocyte_AZ,random,random,1.0,,
 Clearance_Hepatocyte_AZ,random,cluster_0.8,0.7380952380952381,,
 Clearance_Hepatocyte_AZ,random,property_0.6,0.8095238095238096,,
-Clearance_Hepatocyte_AZ,random,scaffold,0.523809523809524,0.37126414119311024,0.8571428571428572
+Clearance_Hepatocyte_AZ,random,scaffold,0.523809523809524,0.38095238095238104,0.8571428571428572
 Clearance_Hepatocyte_AZ,random,cluster_0.6,0.6190476190476191,,
 Clearance_Hepatocyte_AZ,random,property_0.4,0.9285714285714287,,
 Clearance_Hepatocyte_AZ,random,cluster_0.4,0.261904761904762,,
@@ -74,7 +74,7 @@ Clearance_Hepatocyte_AZ,random,property_0.25,0.523809523809524,,
 Clearance_Hepatocyte_AZ,cluster_0.8,random,0.7380952380952381,,
 Clearance_Hepatocyte_AZ,cluster_0.8,cluster_0.8,1.0,,
 Clearance_Hepatocyte_AZ,cluster_0.8,property_0.6,0.9285714285714287,,
-Clearance_Hepatocyte_AZ,cluster_0.8,scaffold,0.7380952380952381,0.3113828280974473,0.8571428571428572
+Clearance_Hepatocyte_AZ,cluster_0.8,scaffold,0.7380952380952381,0.3113828280974473,0.8554837795635868
 Clearance_Hepatocyte_AZ,cluster_0.8,cluster_0.6,0.880952380952381,,
 Clearance_Hepatocyte_AZ,cluster_0.8,property_0.4,0.8095238095238096,,
 Clearance_Hepatocyte_AZ,cluster_0.8,cluster_0.4,0.6666666666666669,,
@@ -82,7 +82,7 @@ Clearance_Hepatocyte_AZ,cluster_0.8,property_0.25,0.8333333333333335,,
 Clearance_Hepatocyte_AZ,property_0.6,random,0.8095238095238096,,
 Clearance_Hepatocyte_AZ,property_0.6,cluster_0.8,0.9285714285714287,,
 Clearance_Hepatocyte_AZ,property_0.6,property_0.6,1.0,,
-Clearance_Hepatocyte_AZ,property_0.6,scaffold,0.7619047619047621,0.5628843430992316,0.880952380952381
+Clearance_Hepatocyte_AZ,property_0.6,scaffold,0.7619047619047621,0.5628843430992316,0.8780487804878049
 Clearance_Hepatocyte_AZ,property_0.6,cluster_0.6,0.8333333333333335,,
 Clearance_Hepatocyte_AZ,property_0.6,property_0.4,0.9047619047619048,,
 Clearance_Hepatocyte_AZ,property_0.6,cluster_0.4,0.5476190476190477,,
@@ -98,7 +98,7 @@ Clearance_Hepatocyte_AZ,scaffold,property_0.25,0.4761904761904762,,
 Clearance_Hepatocyte_AZ,cluster_0.6,random,0.6190476190476191,,
 Clearance_Hepatocyte_AZ,cluster_0.6,cluster_0.8,0.880952380952381,,
 Clearance_Hepatocyte_AZ,cluster_0.6,property_0.6,0.8333333333333335,,
-Clearance_Hepatocyte_AZ,cluster_0.6,scaffold,0.8095238095238096,0.4431217169079058,0.8742671711966791
+Clearance_Hepatocyte_AZ,cluster_0.6,scaffold,0.8095238095238096,0.45509797952703834,0.8742671711966791
 Clearance_Hepatocyte_AZ,cluster_0.6,cluster_0.6,1.0,,
 Clearance_Hepatocyte_AZ,cluster_0.6,property_0.4,0.7857142857142858,,
 Clearance_Hepatocyte_AZ,cluster_0.6,cluster_0.4,0.6666666666666669,,
@@ -106,7 +106,7 @@ Clearance_Hepatocyte_AZ,cluster_0.6,property_0.25,0.8571428571428572,,
 Clearance_Hepatocyte_AZ,property_0.4,random,0.9285714285714287,,
 Clearance_Hepatocyte_AZ,property_0.4,cluster_0.8,0.8095238095238096,,
 Clearance_Hepatocyte_AZ,property_0.4,property_0.6,0.9047619047619048,,
-Clearance_Hepatocyte_AZ,property_0.4,scaffold,0.7380952380952381,0.5476190476190477,0.86144578313253
+Clearance_Hepatocyte_AZ,property_0.4,scaffold,0.7380952380952381,0.554257096618662,0.8615979597262504
 Clearance_Hepatocyte_AZ,property_0.4,cluster_0.6,0.7857142857142858,,
 Clearance_Hepatocyte_AZ,property_0.4,property_0.4,1.0,,
 Clearance_Hepatocyte_AZ,property_0.4,cluster_0.4,0.4523809523809524,,
