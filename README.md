@@ -113,6 +113,8 @@ admet-split-robustness/
 │   ├── check_features.py  # validates the cached features (row alignment, finiteness)
 │   └── run_tabpfn.py      # runs the optional TabPFN cells
 ├── tests/                 # pytest correctness suite (see below)
+├── docs/                  # motivation, related work, study design, results, references
+├── paper/                 # Journal of Cheminformatics manuscript (BMC LaTeX) + submission guide
 └── results/
     ├── raw_metrics/       # one JSON per model × split × endpoint × seed, + all_metrics.csv
     ├── analysis/          # rankings, rank correlation, dominance, robustness slopes, summary.md

@@ -1,0 +1,254 @@
+%% BioMed_Central_Tex_Template_v1.06
+%%                                      %
+%  main.tex                             %
+%                                       %
+%% IMPORTANT: do not delete the first line of this template — the BMC
+%% submission system checks for it.
+%%
+%% Draft manuscript for Journal of Cheminformatics. Sections mirror the
+%% documentation in ../docs/. [TODO] marks text or numbers still to finalise
+%% against ../results/analysis/summary.md.
+
+\documentclass{bmcart}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{url}
+
+%% BMC requires \includegraphics to be disabled on submission — figures go in
+%% as separate files, legends stay in the text. Comment out locally to preview.
+\def\includegraphic{}
+\def\includegraphics{}
+
+\startlocaldefs
+\newcommand{\repo}{\texttt{github.com/keikeimm/admet-split-robustness}}
+\endlocaldefs
+
+\begin{document}
+
+\begin{frontmatter}
+\begin{fmbox}
+\dochead{Research}
+
+\title{How robust is the TDC ADMET leaderboard ranking to the choice of
+train/test split?}
+
+\author[
+  addressref={aff1},
+  corref={aff1},
+  email={keimizu1119@gmail.com}
+]{\inits{K.M.}\fnm{Keisuke} \snm{Mizutani}}
+% [TODO] confirm author name, add co-authors, ORCID(s)
+
+\address[id=aff1]{%
+  \orgname{[TODO institution]},
+  \city{[TODO]},
+  \cny{Japan}
+}
+
+\end{fmbox}
+
+\begin{abstractbox}
+\begin{abstract}
+\parttitle{Background}
+The Therapeutics Data Commons (TDC) ADMET benchmark ranks models on a single,
+fixed Bemis--Murcko scaffold split. That design measures generalisation only as
+``same scaffold or not'' and draws exactly one train/test boundary, so it is
+unknown how much a reported leaderboard ranking depends on where, and how, that
+boundary is placed.
+
+\parttitle{Results}
+We re-evaluate model rankings on two TDC ADMET endpoints
+(\texttt{BBB\_Martins}, classification; \texttt{Clearance\_Hepatocyte\_AZ},
+regression) under eight train/test splits spanning two independent difficulty
+axes: structural distance (random, ECFP4 Butina cluster splits at three Tanimoto
+cutoffs, and the standard scaffold split) and physicochemical extrapolation
+(test sets drawn from progressively more property-outlying molecules). Eight
+CPU-only models from three families (boosted trees, classic QSAR baselines, a
+frozen chemical-language-model MLP) are evaluated with five seeds per split.
+% [TODO] one or two sentences of the headline result, e.g.:
+For the regression endpoint the rank-1 model changes with split difficulty
+along both axes [TODO numbers]; for the classification endpoint the tree
+ensembles hold their lead except under the most extreme
+property-extrapolation split [TODO number].
+
+\parttitle{Conclusion}
+% [TODO] finalise
+The model that tops the leaderboard for at least one TDC ADMET endpoint is
+contingent on the split. Benchmark rankings should be reported against a sweep
+of split difficulties, not a single boundary.
+\end{abstract}
+
+\begin{keyword}
+\kwd{ADMET prediction}
+\kwd{benchmarking}
+\kwd{data splitting}
+\kwd{scaffold split}
+\kwd{model evaluation}
+\kwd{Therapeutics Data Commons}
+\end{keyword}
+\end{abstractbox}
+\end{frontmatter}
+
+
+\section*{Background}
+% see ../docs/motivation.md
+Early prediction of ADMET properties is central to reducing late-stage attrition
+in drug discovery, yet industrial adoption of ADME models remains limited --- of
+the order of 29\% --- with trust in the predictions, rather than headline
+accuracy, cited as the barrier \cite{benchling2026}. To support that trust, the
+TDC ADMET benchmark \cite{huang2021tdc} evaluates models under a Bemis--Murcko
+scaffold split, on the rationale that medicinal-chemistry programmes move
+continually into new chemical territory.
+
+This standard split has two under-examined limitations. First, it is
+\emph{binary}: generalisation difficulty is captured only as ``same scaffold or
+not'', and the continuous relationship between train/test structural distance
+and performance is not measured --- a point made by Guo et al.\
+\cite{guo2024scaffold}, who show scaffold splits overestimate virtual-screening
+performance and propose a continuous clustering alternative. Second, it is a
+\emph{single boundary}: how much a leaderboard would reshuffle under a
+different, equally defensible split is unquantified. % [TODO] cite [4] carefully
+
+% [TODO] state the contribution relative to Guo et al.: a continuous sweep along
+% two independent axes, focused on leaderboard ranking stability, on a
+% regression endpoint as well as a classification one.
+
+
+\section*{Methods}
+% see ../docs/study-design.md
+
+\subsection*{Endpoints and preprocessing}
+% [TODO] BBB_Martins (n=1965 after dedup), Clearance_Hepatocyte_AZ (n=1020).
+% Canonical-SMILES deduplication: regression = median over replicates,
+% classification = majority vote, ties dropped.
+
+\subsection*{Split axes}
+% [TODO] structural: random / cluster_0.8 / scaffold / cluster_0.6 / cluster_0.4
+% (ECFP4 Butina, cutoff 1 - t) + TDC scaffold split.
+% physicochemical: property_0.6 / 0.4 / 0.25 -- test drawn from the most
+% property-outlying `tail` fraction in a standardised 8-descriptor space
+% (MW, cLogP, TPSA, HBD, HBA, RotB, FractionCSP3, aromatic rings).
+% 70/10/20, five seeds each.
+
+\subsection*{Difficulty metric}
+% [TODO] 1 - median of the test-set nearest-neighbour Tanimoto similarity to
+% train. Monotonic along both sweeps (checked).
+
+\subsection*{Models}
+% [TODO] boosted trees: CatBoost, XGBoost, LightGBM (+ Random Forest);
+% classic QSAR: SVM (RBF), k-NN, linear; CLM: frozen ChemBERTa-77M-MLM
+% embeddings + 2-layer MLP. Light fixed hyperparameters, no per-split tuning.
+% Tree ensembles are the repeatedly validated TDC ADMET front-runners
+% \cite{tian2022admetboost,notwell2023fingerprints}; a tabular foundation model
+% (TabPFN) \cite{hollmann2025tabpfn,pinto2025tabpfn,benhicham2026tabpfn} is
+% provided as an optional comparator but excluded from the main grid on CPU-cost
+% grounds.
+
+\subsection*{Evaluation and statistical analysis}
+% [TODO] grid = 8 models x 8 splits x 2 endpoints x 5 seeds. Primary metric:
+% ROC-AUC (classification) / Spearman rho (regression). Per-split rankings;
+% Spearman rank correlation of each split's model order vs the scaffold order
+% with a seed-bootstrap 95% CI; pairwise model-dominance with flip detection;
+% robustness = OLS slope of score vs difficulty with a bootstrap CI.
+
+
+\section*{Results and discussion}
+% see ../docs/results.md and ../results/analysis/summary.md
+
+\subsection*{[TODO] Classification endpoint (BBB\_Martins)}
+% Random Forest best on 7/8 splits; tree ensembles hold ranks 1-4 across the
+% structural axis; at property_0.25 the rank correlation vs scaffold falls to
+% [TODO rho] and ChemBERTa + MLP takes rank 1.
+
+\subsection*{[TODO] Regression endpoint (Clearance\_Hepatocyte\_AZ)}
+% Rank-1 model migrates CatBoost -> Random Forest -> ChemBERTa + MLP as the
+% split hardens, on both axes. Robustness slopes: trees [TODO], ChemBERTa [TODO].
+
+\subsection*{[TODO] The instability is not an artefact of the Tanimoto metric}
+% The non-fingerprint property axis produces the same qualitative ranking shifts
+% as the structural cluster axis.
+
+\subsection*{Limitations}
+% [TODO] two endpoints; light untuned hyperparameters; no GNN; TabPFN not run;
+% difficulty metric is a Tanimoto statistic.
+
+
+\section*{Conclusions}
+% [TODO] finalise from results
+
+
+\begin{backmatter}
+
+\section*{List of abbreviations}
+ADMET: absorption, distribution, metabolism, excretion, toxicity;
+AUROC / ROC-AUC: area under the receiver operating characteristic curve;
+CLM: chemical language model; ECFP4: extended-connectivity fingerprint,
+diameter 4; MLP: multilayer perceptron; QSAR: quantitative
+structure--activity relationship; TDC: Therapeutics Data Commons.
+
+\section*{Declarations}
+
+\subsection*{Ethics approval and consent to participate}
+Not applicable.
+
+\subsection*{Consent for publication}
+Not applicable.
+
+\subsection*{Availability of data and materials}
+The source code, experiment configuration, and analysis scripts are available at
+\url{https://github.com/keikeimm/admet-split-robustness} under the MIT licence,
+and will be archived at Zenodo on acceptance
+(DOI:~[TODO], release tag~\texttt{v[TODO]}). All datasets are from the
+Therapeutics Data Commons ADMET benchmark and are downloaded automatically by
+the pipeline through \texttt{PyTDC}. The computational environment
+(Python~3.11, CPU only) is pinned in \texttt{pyproject.toml} and
+\texttt{uv.lock}; \texttt{make reproduce} regenerates every table and figure
+from the raw data.
+
+\subsection*{Competing interests}
+The authors declare that they have no competing interests.
+
+\subsection*{Funding}
+[TODO]
+
+\subsection*{Authors' contributions}
+[TODO — CRediT roles]
+
+\subsection*{Acknowledgements}
+[TODO]
+
+\bibliographystyle{bmc-mathphys}
+\bibliography{references}
+
+\section*{Figures}
+
+\begin{figure}[h!]
+\caption{\csentence{Performance versus split difficulty.}
+Test-set primary metric (ROC-AUC for \texttt{BBB\_Martins}, Spearman $\rho$ for
+\texttt{Clearance\_Hepatocyte\_AZ}) against split difficulty
+($1-\mathrm{median}$ test-set nearest-neighbour Tanimoto similarity to train).
+Thick lines: model-family means; thin lines: individual models; dashed vertical:
+the standard scaffold split. Source: \texttt{results/figures/degradation.png}.}
+\end{figure}
+
+\begin{figure}[h!]
+\caption{\csentence{Model rank per split.}
+Rank (1 = best) of each model on each split, with splits ordered by measured
+difficulty (easy $\rightarrow$ hard). Source:
+\texttt{results/figures/ranking\_stability.png}.}
+\end{figure}
+
+\section*{Tables}
+% [TODO] Table 1: per-split family-mean scores + best model
+%        Table 2: rank correlation vs scaffold (+ 95% CI) per split
+%        Table 3: robustness slopes per model (+ 95% CI)
+% built from results/analysis/*.csv
+
+\section*{Additional Files}
+\subsection*{Additional file 1 --- Full per-cell metrics}
+CSV, \texttt{results/analysis/} (rankings, rank correlation, pairwise dominance,
+robustness slopes) plus \texttt{results/raw\_metrics/all\_metrics.csv}.
+
+\end{backmatter}
+\end{document}
