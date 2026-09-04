@@ -15,11 +15,18 @@ import pytest
 from src.data_loading import ENDPOINTS
 from src.splits import (
     _ecfp,
+    _property_outlyingness,
     cluster_split,
     make_split,
     nearest_neighbor_similarity,
+    property_split,
     random_split,
 )
+
+ALL_METHODS = [
+    "random", "cluster_0.8", "scaffold", "cluster_0.6", "cluster_0.4",
+    "property_0.6", "property_0.4", "property_0.25",
+]
 from tests.conftest import PROCESSED, require_processed
 
 # a set with clear structural families: alkanes, benzenes, carboxylic acids
@@ -72,6 +79,29 @@ def test_lower_threshold_gives_coarser_clusters():
     assert n_clusters[2] < n_clusters[0]  # strictly coarser at the hard end
 
 
+def test_property_split_puts_outliers_in_test():
+    # build a set with a clear property gradient: small alkanes ... large PEG-ish
+    smi = (
+        ["C", "CC", "CCC", "CCCC", "CCCCC", "CCCCCC"]
+        + ["c1ccccc1", "Cc1ccccc1", "CCc1ccccc1"]
+        + ["OCCOCCOCCOCCOCCOCCO", "OCCOCCOCCOCCOCCOCCOCCOCCO",
+           "O=C(O)CCCCCCCCCCCCCCCCC", "NCCNCCNCCNCCNCCN"]
+    ) * 3
+    d = _property_outlyingness(smi)
+    idx = property_split(smi, seed=0, tail=0.25)
+    _disjoint_and_complete(idx, len(smi))
+    # test molecules are, on average, more property-outlying than training ones
+    assert d[idx["test"]].mean() > d[idx["train"]].mean()
+
+
+def test_property_split_tail_controls_concentration():
+    smi = FAMILY_SMILES * 4
+    d = _property_outlyingness(smi)
+    mild = property_split(smi, seed=0, tail=0.6)
+    strict = property_split(smi, seed=0, tail=0.25)
+    assert d[strict["test"]].mean() >= d[mild["test"]].mean()
+
+
 def test_nearest_neighbor_similarity_values():
     # identical molecule in train -> similarity 1.0; unrelated -> low
     smi = ["c1ccccc1", "CCCCCCCC", "c1ccccc1"]
@@ -93,7 +123,7 @@ def test_unparseable_smiles_are_placed_not_dropped():
 # --------------------------------------------------------------------------- #
 @pytest.mark.slow
 @pytest.mark.parametrize("endpoint", list(ENDPOINTS))
-@pytest.mark.parametrize("method", ["random", "cluster_0.8", "scaffold", "cluster_0.6", "cluster_0.4"])
+@pytest.mark.parametrize("method", ALL_METHODS)
 def test_real_splits_are_leak_free(endpoint, method):
     require_processed(endpoint)
     from src.data_loading import load_endpoint

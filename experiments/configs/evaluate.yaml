@@ -10,15 +10,28 @@ endpoints:
   - Clearance_Hepatocyte_AZ
 
 methods:
+  # structural-distance axis
   - random
   - cluster_0.8
   - scaffold
   - cluster_0.6
   - cluster_0.4
+  # physicochemical-extrapolation axis
+  - property_0.6
+  - property_0.4
+  - property_0.25
 
 models:
+  # boosted trees
   - catboost
   - xgboost
+  - lightgbm
+  # classic QSAR baselines
+  - random_forest
+  - svm
+  - knn
+  - linear
+  # chemical language model + MLP head
   - chemberta_mlp
 
 seeds: [0, 1, 2, 3, 4]

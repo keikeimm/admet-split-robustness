@@ -25,7 +25,11 @@ import pandas as pd
 from src.data_loading import ENDPOINTS
 
 PROCESSED = Path(__file__).resolve().parents[1] / "data" / "processed"
-CLUSTER_ORDER = ["cluster_0.8", "cluster_0.6", "cluster_0.4"]  # easy -> hard
+# each sweep should get harder (higher difficulty) left -> right
+SWEEPS = {
+    "cluster": ["cluster_0.8", "cluster_0.6", "cluster_0.4"],
+    "property": ["property_0.6", "property_0.4", "property_0.25"],
+}
 
 
 def _check_sizes(endpoint: str) -> list[str]:
@@ -58,11 +62,12 @@ def main() -> int:
             print(f"  [FAIL] {p}")
         ok &= not size_problems
 
-        diffs = [by_method[m] for m in CLUSTER_ORDER]
-        monotonic = all(a < b for a, b in pairwise(diffs))
-        print(f"  cluster difficulty {CLUSTER_ORDER} = {[round(d, 3) for d in diffs]} "
-              f"-> {'monotonic increasing OK' if monotonic else '[FAIL] not monotonic'}")
-        ok &= monotonic
+        for name, order in SWEEPS.items():
+            diffs = [by_method[mm] for mm in order]
+            monotonic = all(a < b for a, b in pairwise(diffs))
+            print(f"  {name:8s} sweep {[round(d, 3) for d in diffs]} "
+                  f"-> {'monotonic increasing OK' if monotonic else '[FAIL] not monotonic'}")
+            ok &= monotonic
 
     print("\n" + ("ALL CHECKS PASSED" if ok else "CHECKS FAILED"))
     return 0 if ok else 1

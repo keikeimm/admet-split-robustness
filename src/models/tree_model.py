@@ -1,4 +1,4 @@
-"""Gradient-boosted decision trees (CatBoost or XGBoost).
+"""Gradient-boosted decision trees (CatBoost, XGBoost, or LightGBM).
 
 These are the models reported to top the TDC ADMET leaderboard, so they are the
 reference this study checks for ranking stability.
@@ -16,6 +16,7 @@ import numpy as np
 from src.models.base import BaseModel
 
 _COMMON = {"depth": 6, "n_estimators": 500, "learning_rate": 0.1, "early_stopping_rounds": 50}
+_BACKENDS = ("catboost", "xgboost", "lightgbm")
 
 
 class TreeModel(BaseModel):
@@ -23,8 +24,8 @@ class TreeModel(BaseModel):
 
     def __init__(self, task: str, seed: int = 0, backend: str = "catboost"):
         super().__init__(task, seed)
-        if backend not in ("catboost", "xgboost"):
-            raise ValueError(f"backend must be 'catboost' or 'xgboost', got {backend!r}")
+        if backend not in _BACKENDS:
+            raise ValueError(f"backend must be one of {_BACKENDS}, got {backend!r}")
         self.backend = backend
         self._model = None
 
@@ -58,17 +59,34 @@ class TreeModel(BaseModel):
             eval_metric="logloss" if self.task == "classification" else "rmse",
         )
 
+    def _make_lightgbm(self):
+        from lightgbm import LGBMClassifier, LGBMRegressor
+
+        cls = LGBMClassifier if self.task == "classification" else LGBMRegressor
+        return cls(
+            max_depth=_COMMON["depth"],
+            num_leaves=2 ** _COMMON["depth"] - 1,
+            n_estimators=_COMMON["n_estimators"],
+            learning_rate=_COMMON["learning_rate"],
+            n_jobs=-1,
+            random_state=self.seed,
+            verbosity=-1,
+        )
+
     # -- interface --------------------------------------------------------- #
     def fit(self, X, y, X_valid=None, y_valid=None) -> TreeModel:
         X = np.asarray(X, dtype=np.float32)
         y = np.asarray(y, dtype=float)
         has_valid = X_valid is not None and y_valid is not None
-        eval_set = [(np.asarray(X_valid, dtype=np.float32), np.asarray(y_valid, dtype=float))] if has_valid else None
+        xv = np.asarray(X_valid, dtype=np.float32) if has_valid else None
+        yv = np.asarray(y_valid, dtype=float) if has_valid else None
+        eval_set = [(xv, yv)] if has_valid else None
 
         if self.backend == "catboost":
             self._model = self._make_catboost()
             self._model.fit(X, y, eval_set=eval_set, use_best_model=has_valid)
-        else:
+
+        elif self.backend == "xgboost":
             self._model = self._make_xgboost()
             if has_valid:
                 self._model.fit(X, y, eval_set=eval_set, verbose=False)
@@ -77,6 +95,22 @@ class TreeModel(BaseModel):
                 # fixed round count when no validation data is supplied.
                 self._model.set_params(early_stopping_rounds=None)
                 self._model.fit(X, y, verbose=False)
+
+        else:  # lightgbm
+            from lightgbm import early_stopping, log_evaluation
+
+            self._model = self._make_lightgbm()
+            kw = {}
+            if has_valid:
+                kw = {
+                    "eval_X": xv,
+                    "eval_y": yv,
+                    "callbacks": [
+                        early_stopping(_COMMON["early_stopping_rounds"], verbose=False),
+                        log_evaluation(0),
+                    ],
+                }
+            self._model.fit(X, y, **kw)
         return self
 
     def predict(self, X) -> np.ndarray:

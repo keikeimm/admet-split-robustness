@@ -14,7 +14,8 @@ difficulty varies continuously, and asks how stable the resulting ranking is.
 
 ## Result so far
 
-*(2 endpoints, 3 models, 5 seeds/split — draft; full numbers in [`results/analysis/`](results/analysis/summary.md))*
+*(being regenerated for the expanded 8-model / 8-split grid; the summary below is
+from the earlier 3-model / 5-split run — full numbers in [`results/analysis/`](results/analysis/summary.md))*
 
 The answer is endpoint-dependent. On **`BBB_Martins`** (classification) the
 gradient-boosted trees stay ahead of the ChemBERTa MLP at every difficulty level
@@ -36,27 +37,26 @@ both** on the two strictest cluster splits.
 | `BBB_Martins` | blood–brain-barrier penetration (binary) | AUROC |
 | `Clearance_Hepatocyte_AZ` | hepatocyte clearance (real-valued) | Spearman ρ |
 
-**Split sweep** (easy → hard), 5 seeds each:
+**Split sweep** — two independent difficulty axes, 8 splits, 5 seeds each:
 
-| split | construction |
-| --- | --- |
-| `random` | uniform 70/10/20 — lower bound on difficulty |
-| `cluster_0.8` | Butina clustering of ECFP4 at Tanimoto 0.8, whole clusters kept together |
-| `scaffold` | TDC's own Bemis–Murcko scaffold split (the leaderboard anchor) |
-| `cluster_0.6` | as above, Tanimoto 0.6 |
-| `cluster_0.4` | as above, Tanimoto 0.4 — coarsest clusters, largest train/test gap |
+| axis | splits (easy → hard) | construction |
+| --- | --- | --- |
+| structural distance | `random`, `cluster_0.8`, `scaffold`, `cluster_0.6`, `cluster_0.4` | Butina clustering of ECFP4 at a Tanimoto cutoff (whole clusters kept together; lower cutoff → larger gap) + TDC's Bemis–Murcko scaffold split |
+| physicochemical extrapolation | `property_0.6`, `property_0.4`, `property_0.25` | test drawn from the most property-outlying `tail` fraction in a standardised 8-descriptor space (MW, cLogP, TPSA, HBD, HBA, RotB, FractionCSP3, aromatic rings); smaller tail → deeper into the extremes |
 
-Difficulty is quantified per split as **`1 − median`** of each test molecule's
-nearest-neighbour Tanimoto similarity to the training set. Measured difficulty
-increases monotonically along the sweep on both endpoints
-(`random < cluster_0.8 < {scaffold ≈ cluster_0.6} < cluster_0.4`).
+The property axis is deliberately **not** fingerprint-based, so it checks that
+any ranking instability is not an artefact of the Tanimoto metric. Difficulty is
+still quantified for every split as **`1 − median`** of each test molecule's
+nearest-neighbour Tanimoto similarity to the training set, and increases
+monotonically along both sweeps on both endpoints.
 
 **Models** (feature vector → prediction, unified interface):
 
-| model | input features |
-| --- | --- |
-| CatBoost, XGBoost | ECFP4 (1024 bit) + ~210 RDKit descriptors |
-| ChemBERTa + MLP | frozen `DeepChem/ChemBERTa-77M-MLM` mean-pooled embeddings |
+| family | models | input features |
+| --- | --- | --- |
+| boosted trees | CatBoost, XGBoost, LightGBM | ECFP4 (1024 bit) + ~210 RDKit descriptors |
+| classic QSAR | Random Forest, SVM (RBF), k-NN, linear (logistic / ridge) | same, standardised for SVM / k-NN / linear |
+| chemical language model | ChemBERTa embeddings + 2-layer MLP | frozen `DeepChem/ChemBERTa-77M-MLM` mean-pooled embeddings |
 
 Hyperparameters are fixed at light defaults (no per-split tuning), so the sweep
 measures ranking stability rather than tuning effort. A tabular-foundation-model

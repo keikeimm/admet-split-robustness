@@ -10,11 +10,16 @@ fraction: [0.7, 0.1, 0.2]   # train / valid / test
 seeds: [0, 1, 2, 3, 4]
 
 methods:
+  # structural-distance axis (ECFP4 Tanimoto / Murcko scaffold)
   - random
   - cluster_0.8
   - scaffold
   - cluster_0.6
   - cluster_0.4
+  # physicochemical-extrapolation axis (descriptor-space outlyingness)
+  - property_0.6
+  - property_0.4
+  - property_0.25
 
 fingerprint:
   type: ECFP4
@@ -23,3 +28,5 @@ fingerprint:
 
 # Butina distance cutoff for cluster_<t> is (1 - t); lower t => coarser
 # clusters => harder split.
+# property_<tail>: test drawn from the most property-outlying <tail> fraction;
+# smaller tail => test packed further into the extremes => harder split.

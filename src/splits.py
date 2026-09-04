@@ -1,19 +1,24 @@
 """Train/valid/test split strategies of varying generalisation difficulty.
 
-The study sweeps a split from "easy" to "hard":
+The study sweeps the split from "easy" to "hard" along two independent axes:
 
-    random  <  cluster(0.8)  <  scaffold  ~  cluster(0.6)  <  cluster(0.4)
+* **structural distance** — ``random`` < ``cluster_0.8`` < ``scaffold`` ~
+  ``cluster_0.6`` < ``cluster_0.4`` (ECFP4 Tanimoto + Bemis-Murcko scaffold);
+* **physicochemical extrapolation** — ``property_0.6`` < ``property_0.4`` <
+  ``property_0.25``: the test set is increasingly concentrated on the molecules
+  furthest from the dataset centroid in a standardised 8-descriptor property
+  space (MW, cLogP, TPSA, HBD, HBA, rotatable bonds, FractionCSP3, aromatic
+  rings). This axis is deliberately *not* fingerprint-based, so it checks that
+  any ranking instability is not an artefact of the Tanimoto metric.
 
 Every strategy takes a list of SMILES (``scaffold`` additionally needs the TDC
 endpoint name, since it re-uses TDC's own implementation) plus a seed, and
 returns positional indices ``{"train": [...], "valid": [...], "test": [...]}``
 into that SMILES list, using a 70/10/20 fraction.
 
-For every generated split we also record the distribution of each test
-molecule's nearest-neighbour Tanimoto similarity to the training set.  That
-distribution is the difficulty axis of the degradation curves: the lower the
-similarity, the further the test molecules sit from anything the model has
-seen.
+For every generated split we record the distribution of each test molecule's
+nearest-neighbour Tanimoto similarity to the training set; ``1 - median`` of it
+is the difficulty axis of the degradation curves.
 
 Design notes
 ------------
@@ -22,8 +27,12 @@ Design notes
   clusters, which are then kept intact on one side of the split -> large
   train/test gap -> hard.  A *high* threshold yields many tiny clusters, so
   near-duplicates end up on opposite sides -> small gap -> easy.
-* Seeds only shuffle the order in which clusters / scaffolds are poured into
-  test -> valid -> train, matching TDC's convention of 5 seeded repeats.
+* ``property_split(tail)`` puts the test set inside the most property-outlying
+  ``tail`` fraction of the data; a *smaller* tail packs it further into the
+  extremes -> harder.
+* Seeds shuffle the order in which clusters / scaffolds are poured into
+  test -> valid -> train (and which outliers land in test), matching TDC's
+  convention of 5 seeded repeats.
 """
 
 from __future__ import annotations
@@ -37,16 +46,27 @@ FRAC: tuple[float, float, float] = (0.7, 0.1, 0.2)
 ECFP_RADIUS = 2
 ECFP_BITS = 2048
 
-# The concrete split configurations evaluated in the paper.
+# The concrete split configurations evaluated in the paper, in rough
+# easy -> hard order (analysis.py re-orders by measured difficulty).
 SPLIT_METHODS: list[str] = [
     "random",
     "cluster_0.8",
+    "property_0.6",
     "scaffold",
     "cluster_0.6",
+    "property_0.4",
     "cluster_0.4",
+    "property_0.25",
 ]
 CLUSTER_THRESHOLDS = (0.4, 0.6, 0.8)
+PROPERTY_TAILS = (0.25, 0.4, 0.6)
 SEEDS = (0, 1, 2, 3, 4)
+
+# ADMET-relevant physicochemical descriptors for the property-extrapolation axis
+PROPERTY_DESCRIPTORS = (
+    "MolWt", "MolLogP", "TPSA", "NumHDonors", "NumHAcceptors",
+    "NumRotatableBonds", "FractionCSP3", "NumAromaticRings",
+)
 
 Indices = dict[str, list[int]]
 
@@ -177,6 +197,48 @@ def cluster_split(smiles: Sequence[str], seed: int, *, threshold: float) -> Indi
     return _assign_groups(groups, len(smiles), seed)
 
 
+def _property_outlyingness(smiles: Sequence[str]) -> np.ndarray:
+    """Euclidean distance of each molecule from the dataset centroid in a
+    standardised physicochemical-property space (see PROPERTY_DESCRIPTORS)."""
+    from rdkit import Chem
+    from rdkit.Chem import Descriptors
+
+    funcs = [getattr(Descriptors, name) for name in PROPERTY_DESCRIPTORS]
+    rows = []
+    for smi in smiles:
+        mol = Chem.MolFromSmiles(smi)
+        rows.append([np.nan] * len(funcs) if mol is None else [fn(mol) for fn in funcs])
+
+    x = np.asarray(rows, dtype=float)
+    mean = np.nanmean(x, axis=0)
+    std = np.nanstd(x, axis=0)
+    std[std == 0] = 1.0
+    z = (x - mean) / std
+    z[~np.isfinite(z)] = 0.0
+    return np.linalg.norm(z, axis=1)
+
+
+def property_split(smiles: Sequence[str], seed: int, *, tail: float) -> Indices:
+    """Physicochemical-extrapolation split: the test set is drawn from the most
+    property-outlying ``tail`` fraction of the data. Smaller ``tail`` -> the test
+    molecules sit further into the property extremes -> stricter split."""
+    n = len(smiles)
+    n_test = round(FRAC[2] * n)
+    n_valid = round(FRAC[1] * n)
+
+    order = np.argsort(-_property_outlyingness(smiles))  # most outlying first
+    pool = order[: max(n_test, round(tail * n))]
+
+    rng = np.random.default_rng(seed)
+    test = rng.choice(pool, size=n_test, replace=False)
+    rest = rng.permutation(np.setdiff1d(np.arange(n), test))
+    return {
+        "train": sorted(rest[n_valid:].tolist()),
+        "valid": sorted(rest[:n_valid].tolist()),
+        "test": sorted(test.tolist()),
+    }
+
+
 # --------------------------------------------------------------------------- #
 # dispatch
 # --------------------------------------------------------------------------- #
@@ -188,6 +250,8 @@ def make_split(method: str, smiles: Sequence[str], seed: int, *, endpoint: str) 
         return scaffold_split(smiles, seed, endpoint=endpoint)
     if method.startswith("cluster_"):
         return cluster_split(smiles, seed, threshold=float(method.split("_", 1)[1]))
+    if method.startswith("property_"):
+        return property_split(smiles, seed, tail=float(method.split("_", 1)[1]))
     raise ValueError(f"unknown split method {method!r}; known: {SPLIT_METHODS}")
 
 

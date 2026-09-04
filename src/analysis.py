@@ -39,11 +39,24 @@ ANALYSIS_DIR = ROOT / "results" / "analysis"
 FIG_DIR = ROOT / "results" / "figures"
 
 REFERENCE = "scaffold"  # the current TDC leaderboard split
-METHOD_ORDER = ["random", "cluster_0.8", "scaffold", "cluster_0.6", "cluster_0.4"]
+METHOD_ORDER = [
+    "random", "cluster_0.8", "property_0.6", "scaffold",
+    "cluster_0.6", "property_0.4", "cluster_0.4", "property_0.25",
+]
 N_BOOT = 10_000
 
-# fixed model -> colour (data-viz categorical slots 1-3, validated all-pairs)
-MODEL_COLOR = {"catboost": "#2a78d6", "xgboost": "#eb6834", "chemberta_mlp": "#1baf7a"}
+# Models group into three families; figures colour by family (three validated
+# categorical slots) and separate members within a family by line style.
+MODEL_FAMILY = {
+    "catboost": "boosted trees", "xgboost": "boosted trees", "lightgbm": "boosted trees",
+    "random_forest": "classic QSAR", "svm": "classic QSAR", "knn": "classic QSAR",
+    "linear": "classic QSAR",
+    "chemberta_mlp": "ChemBERTa + MLP",
+}
+FAMILY_COLOR = {
+    "boosted trees": "#2a78d6", "classic QSAR": "#eb6834", "ChemBERTa + MLP": "#1baf7a",
+}
+_MEMBER_STYLE = ["-", "--", ":", "-."]
 
 
 # --------------------------------------------------------------------------- #
@@ -220,10 +233,18 @@ def _style_axis(ax):
     ax.set_axisbelow(True)
 
 
-def _shared_legend(fig, ax):
+def _member_styles(models: list[str]) -> dict[str, str]:
+    style = {}
+    for fam in FAMILY_COLOR:
+        members = [mm for mm in models if MODEL_FAMILY.get(mm) == fam]
+        for i, mm in enumerate(members):
+            style[mm] = _MEMBER_STYLE[i % len(_MEMBER_STYLE)]
+    return style
+
+
+def _family_legend(fig):
     handles = [
-        plt.Line2D([], [], color=MODEL_COLOR[mdl], lw=2, marker="o", ms=6, label=mdl)
-        for mdl in MODEL_COLOR
+        plt.Line2D([], [], color=col, lw=2.5, label=fam) for fam, col in FAMILY_COLOR.items()
     ]
     fig.legend(
         handles=handles, loc="lower center", ncol=len(handles),
@@ -231,21 +252,40 @@ def _shared_legend(fig, ax):
     )
 
 
-def figure_degradation(m: pd.DataFrame, slopes: pd.DataFrame) -> Path:
+def _difficulty_order(mep: pd.DataFrame) -> list[str]:
+    d = mep.groupby("method")["difficulty"].mean().sort_values()
+    return list(d.index)
+
+
+def figure_degradation(m: pd.DataFrame) -> Path:
     eps = [e for e in ENDPOINTS if e in m["endpoint"].unique()]
-    fig, axes = plt.subplots(1, len(eps), figsize=(6.2 * len(eps), 4.6), squeeze=False)
+    fig, axes = plt.subplots(1, len(eps), figsize=(6.4 * len(eps), 4.8), squeeze=False)
+    styles = _member_styles(sorted(m["model"].unique()))
 
     for ax, ep in zip(axes[0], eps):
         mep = m[m["endpoint"] == ep]
         metric = mep["primary_metric"].iloc[0]
+
         for model, sub in mep.groupby("model"):
-            c = MODEL_COLOR.get(model, "0.4")
-            ax.scatter(sub["difficulty"], sub["primary_score"], s=14, color=c, alpha=0.35, linewidths=0)
-            per = sub.groupby("method").agg(d=("difficulty", "mean"), s=("primary_score", "mean")).sort_values("d")
-            ax.plot(per["d"], per["s"], "-o", color=c, lw=2, ms=5, label=model)
-            row = slopes[(slopes.endpoint == ep) & (slopes.model == model)].iloc[0]
-            xs = np.array([mep["difficulty"].min(), mep["difficulty"].max()])
-            ax.plot(xs, row["score_at_easiest"] + (row["slope"]) * (xs - xs[0]), color=c, lw=1, ls=":")
+            fam = MODEL_FAMILY.get(model, "?")
+            c = FAMILY_COLOR.get(fam, "0.4")
+            per = (
+                sub.groupby("method")
+                .agg(d=("difficulty", "mean"), s=("primary_score", "mean"))
+                .sort_values("d")
+            )
+            ax.plot(per["d"], per["s"], styles.get(model, "-"), color=c, lw=1.3, alpha=0.85)
+
+        # bold family-mean line
+        for fam, col in FAMILY_COLOR.items():
+            fam_models = [mm for mm in mep["model"].unique() if MODEL_FAMILY.get(mm) == fam]
+            fsub = mep[mep["model"].isin(fam_models)]
+            per = (
+                fsub.groupby("method")
+                .agg(d=("difficulty", "mean"), s=("primary_score", "mean"))
+                .sort_values("d")
+            )
+            ax.plot(per["d"], per["s"], "-", color=col, lw=3, marker="o", ms=5)
 
         d_scaf = mep.loc[mep["method"] == REFERENCE, "difficulty"].mean()
         ax.axvline(d_scaf, color="0.5", lw=1, ls="--")
@@ -256,8 +296,11 @@ def figure_degradation(m: pd.DataFrame, slopes: pd.DataFrame) -> Path:
         ax.set_xlabel("split difficulty  (1 − median nearest-neighbour Tanimoto)")
         ax.set_ylabel(f"test {metric}")
 
-    _shared_legend(fig, axes[0][0])
-    fig.suptitle("Performance vs split difficulty  (dotted = OLS fit; dashed = scaffold)", fontsize=12, y=1.02)
+    _family_legend(fig)
+    fig.suptitle(
+        "Performance vs split difficulty  (thick = family mean; thin = individual models)",
+        fontsize=12, y=1.02,
+    )
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     out = FIG_DIR / "degradation.png"
@@ -266,32 +309,41 @@ def figure_degradation(m: pd.DataFrame, slopes: pd.DataFrame) -> Path:
     return out
 
 
-def figure_ranking_stability(ranks: pd.DataFrame) -> Path:
+def figure_ranking_stability(ranks: pd.DataFrame, m: pd.DataFrame) -> Path:
+    """Rank heatmap: models (rows, grouped by family) x splits (columns, ordered
+    by measured difficulty). Darker = better rank; the eye checks whether the
+    dark band stays in the same rows from left (easy) to right (hard)."""
     eps = [e for e in ENDPOINTS if e in ranks["endpoint"].unique()]
-    fig, axes = plt.subplots(1, len(eps), figsize=(5.6 * len(eps), 4.2), squeeze=False)
+    n_models = ranks["model"].nunique()
+    fig, axes = plt.subplots(
+        1, len(eps), figsize=(6.6 * len(eps), 0.5 * n_models + 1.6), squeeze=False
+    )
+    model_order = [mm for fam in FAMILY_COLOR for mm in sorted(MODEL_FAMILY) if MODEL_FAMILY[mm] == fam]
 
     for ax, ep in zip(axes[0], eps):
         rep = ranks[ranks["endpoint"] == ep]
-        methods = [x for x in METHOD_ORDER if x in set(rep["method"])]
-        xpos = {meth: i for i, meth in enumerate(methods)}
-        for model, sub in rep.groupby("model"):
-            sub = sub.set_index("method").reindex(methods)
-            ax.plot(
-                [xpos[x] for x in methods], sub["rank"], "-o",
-                color=MODEL_COLOR.get(model, "0.4"), lw=2, ms=7, label=model,
-            )
-        ax.set_yticks(range(1, rep["rank"].max() + 1))
-        ax.invert_yaxis()
-        ax.set_xticks(list(xpos.values()))
-        ax.set_xticklabels(methods, rotation=30, ha="right")
-        _style_axis(ax)
-        ax.grid(True, axis="y", color="0.9", linewidth=0.6)
+        methods = _difficulty_order(m[m["endpoint"] == ep])
+        grid = rep.pivot_table("rank", "model", "method", observed=False).reindex(
+            index=[mm for mm in model_order if mm in set(rep["model"])], columns=methods
+        )
+        ax.imshow(grid.values, cmap="Blues_r", aspect="auto", vmin=1, vmax=n_models)
+        for i in range(grid.shape[0]):
+            for j in range(grid.shape[1]):
+                ax.text(j, i, int(grid.values[i, j]), ha="center", va="center", fontsize=8,
+                        color="white" if grid.values[i, j] <= n_models / 2 else "0.2")
+        ax.set_xticks(range(len(methods)))
+        ax.set_xticklabels(methods, rotation=35, ha="right", fontsize=8)
+        ax.set_yticks(range(grid.shape[0]))
+        ax.set_yticklabels(
+            [f"{mm}" for mm in grid.index], fontsize=8,
+        )
+        for tick, mm in zip(ax.get_yticklabels(), grid.index):
+            tick.set_color(FAMILY_COLOR.get(MODEL_FAMILY.get(mm), "0.2"))
         ax.set_title(ep, fontsize=11)
-        ax.set_ylabel("model rank  (1 = best)")
+        ax.spines[:].set_visible(False)
 
-    _shared_legend(fig, axes[0][0])
-    fig.suptitle("Model ranking across splits (nominal difficulty order, easy → hard)", fontsize=12, y=1.02)
-    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.suptitle("Model rank per split  (1 = best; columns ordered easy → hard)", fontsize=12, y=1.03)
+    fig.tight_layout()
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     out = FIG_DIR / "ranking_stability.png"
     fig.savefig(out, dpi=150, bbox_inches="tight")
@@ -306,31 +358,37 @@ def _write_summary(ranks, rc, slopes, dom) -> Path:
     lines = ["# Analysis summary\n"]
     for ep in ranks["endpoint"].unique():
         lines.append(f"\n## {ep}\n")
-        lines.append("Ranking by split (mean primary score, rank in brackets):\n")
-        piv = ranks[ranks.endpoint == ep].pivot_table(
-            "mean_score", "model", "method", observed=False
-        )
-        lines.append("```\n" + piv.round(3).to_string() + "\n```\n")
+
+        rep = ranks[ranks.endpoint == ep].copy()
+        rep["family"] = rep["model"].map(MODEL_FAMILY)
+        fam_piv = rep.pivot_table("mean_score", "family", "method", observed=False)
+        lines.append("Family-mean primary score by split (columns easy → hard):\n")
+        lines.append("```\n" + fam_piv.round(3).to_string() + "\n```\n")
+
+        best_model = rep.loc[rep.groupby("method", observed=True)["mean_score"].idxmax()]
+        line = " / ".join(f"{r.method}: {r.model}" for _, r in best_model.iterrows())
+        lines.append(f"\nBest model per split — {line}\n")
 
         rcep = rc[(rc.endpoint == ep) & (rc.method_b == REFERENCE) & (rc.method_a != REFERENCE)]
-        lines.append("\nRank correlation of each split's model order vs scaffold "
+        lines.append("\nSpearman rank correlation of each split's full model order vs scaffold "
                      "(seed-bootstrap 95% CI):\n")
         for _, r in rcep.iterrows():
             lines.append(f"- {r.method_a}: rho = {r.spearman:+.2f} "
                          f"[{r.get('ci_low', float('nan')):+.2f}, {r.get('ci_high', float('nan')):+.2f}]")
 
         flips = dom[(dom.endpoint == ep) & (dom.flips_vs_scaffold)]
+        flips = flips[flips["p_a_beats_b"].sub(0.5).abs() >= 0.3]  # decisive flips only
         if len(flips):
-            lines.append("\nModel-pair orderings that flip vs scaffold:\n")
+            lines.append(f"\nDecisive model-pair flips vs scaffold ({len(flips)}):\n")
             for _, r in flips.iterrows():
                 lines.append(f"- {r.method}: {r.model_a} vs {r.model_b} "
                              f"(P({r.model_a}>{r.model_b}) = {r.p_a_beats_b:.2f})")
         else:
-            lines.append("\nNo model-pair ordering flips vs scaffold.")
+            lines.append("\nNo decisive model-pair flips vs scaffold.")
 
         lines.append("\nRobustness (slope of score vs difficulty, less negative = more robust):\n")
         for _, r in slopes[slopes.endpoint == ep].iterrows():
-            lines.append(f"- {r.model}: slope = {r.slope:+.3f} "
+            lines.append(f"- {r.model:14s} slope = {r.slope:+.3f} "
                          f"[{r.slope_ci_low:+.3f}, {r.slope_ci_high:+.3f}]  (r = {r.r:+.2f})")
         lines.append("")
 
@@ -354,8 +412,8 @@ def main() -> None:
     dom.to_csv(ANALYSIS_DIR / "pairwise_dominance.csv", index=False)
     slopes.to_csv(ANALYSIS_DIR / "robustness_slopes.csv", index=False)
 
-    f1 = figure_degradation(m, slopes)
-    f2 = figure_ranking_stability(ranks)
+    f1 = figure_degradation(m)
+    f2 = figure_ranking_stability(ranks, m)
     summ = _write_summary(ranks, rc, slopes, dom)
 
     print("wrote:")

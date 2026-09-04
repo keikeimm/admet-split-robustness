@@ -23,6 +23,7 @@ dependencies = [
     "scikit-learn>=1.3.0",
     "catboost>=1.2",
     "xgboost>=2.0",
+    "lightgbm>=4.0",
     # (TabPFN was planned as the tabular-foundation-model baseline but dropped:
     #  CPU inference on the target hardware is minutes per fold. See docs/motivation.md.)
     # Chemical language model embeddings
