@@ -86,4 +86,15 @@ def test_predictions_depend_only_on_training_data(name, synthetic_classification
 
 def test_unknown_model_name_raises():
     with pytest.raises(KeyError):
-        build_model("tabpfn", "classification")
+        build_model("not_a_model", "classification")
+
+
+def test_tabpfn_is_registered_but_optional():
+    """`tabpfn` builds (so `evaluate --model tabpfn` works) but only errors,
+    with a helpful message, at fit time if the extra is not installed."""
+    from src.models import ALL_MODEL_NAMES, OPTIONAL_MODEL_NAMES
+
+    assert "tabpfn" in ALL_MODEL_NAMES and "tabpfn" in OPTIONAL_MODEL_NAMES
+    assert "tabpfn" not in MODEL_NAMES
+    model = build_model("tabpfn", "classification")  # construction must not import tabpfn
+    assert model.feature_kind == "fingerprint_descriptors"

@@ -47,14 +47,21 @@ N_BOOT = 10_000
 
 # Models group into three families; figures colour by family (three validated
 # categorical slots) and separate members within a family by line style.
+# Random forest sits with the tree ensembles -- the study's question is whether
+# tree-based models keep their lead, and RF is a tree ensemble.
 MODEL_FAMILY = {
-    "catboost": "boosted trees", "xgboost": "boosted trees", "lightgbm": "boosted trees",
-    "random_forest": "classic QSAR", "svm": "classic QSAR", "knn": "classic QSAR",
-    "linear": "classic QSAR",
+    "catboost": "tree ensembles", "xgboost": "tree ensembles",
+    "lightgbm": "tree ensembles", "random_forest": "tree ensembles",
+    "svm": "kernel / instance / linear", "knn": "kernel / instance / linear",
+    "linear": "kernel / instance / linear",
     "chemberta_mlp": "ChemBERTa + MLP",
+    "tabpfn": "tabular foundation model",  # optional; only if TabPFN cells exist
 }
 FAMILY_COLOR = {
-    "boosted trees": "#2a78d6", "classic QSAR": "#eb6834", "ChemBERTa + MLP": "#1baf7a",
+    "tree ensembles": "#2a78d6",
+    "kernel / instance / linear": "#eb6834",
+    "ChemBERTa + MLP": "#1baf7a",
+    "tabular foundation model": "#eda100",
 }
 _MEMBER_STYLE = ["-", "--", ":", "-."]
 

@@ -24,8 +24,8 @@ dependencies = [
     "catboost>=1.2",
     "xgboost>=2.0",
     "lightgbm>=4.0",
-    # (TabPFN was planned as the tabular-foundation-model baseline but dropped:
-    #  CPU inference on the target hardware is minutes per fold. See docs/motivation.md.)
+    # TabPFN (tabular foundation model) is an OPTIONAL extra, not in the default
+    # grid: CPU inference is minutes per fold. See docs/related-work.md.
     # Chemical language model embeddings
     "transformers>=4.30,<4.45",  # keep compatible with huggingface-hub <1
     "torch>=2.2.0,<2.6",
@@ -38,6 +38,11 @@ dependencies = [
     "pyyaml>=6.0",
     "tqdm>=4.65.0",
 ]
+
+[project.optional-dependencies]
+# `uv sync --extra tabpfn` — the optional tabular-foundation-model baseline.
+# tabpfn 2.0.x needs scikit-learn <1.7 (compatible with the pinned 1.6.x).
+tabpfn = ["tabpfn>=2.0,<2.1"]
 
 [dependency-groups]
 dev = [

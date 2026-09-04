@@ -26,7 +26,7 @@ import yaml
 from src.build_features import load_features
 from src.data_loading import ENDPOINTS, load_endpoint
 from src.metrics import PRIMARY_METRIC, compute_metrics
-from src.models import MODEL_FEATURE_KIND, MODEL_NAMES, build_model
+from src.models import ALL_MODEL_NAMES, MODEL_FEATURE_KIND, build_model
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_METRICS = ROOT / "results" / "raw_metrics"
@@ -116,7 +116,7 @@ def main() -> None:
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     ap.add_argument("--endpoint", action="append", choices=list(ENDPOINTS))
     ap.add_argument("--method", action="append")
-    ap.add_argument("--model", action="append", choices=list(MODEL_NAMES))
+    ap.add_argument("--model", action="append", choices=list(ALL_MODEL_NAMES))
     ap.add_argument("--seed", action="append", type=int)
     ap.add_argument("--smoke", action="store_true", help="run only the first cell of the grid")
     ap.add_argument("--overwrite", action="store_true")
