@@ -14,19 +14,24 @@ difficulty varies continuously, and asks how stable the resulting ranking is.
 
 ## Result so far
 
-*(being regenerated for the expanded 8-model / 8-split grid; the summary below is
-from the earlier 3-model / 5-split run — full numbers in [`results/analysis/`](results/analysis/summary.md))*
+*(8 models, 8 splits, 5 seeds, 2 endpoints — draft; full numbers in
+[`docs/results.md`](docs/results.md) and [`results/analysis/`](results/analysis/summary.md))*
 
-The answer is endpoint-dependent. On **`BBB_Martins`** (classification) the
-gradient-boosted trees stay ahead of the ChemBERTa MLP at every difficulty level
-— the leaderboard order is stable. On **`Clearance_Hepatocyte_AZ`** (regression)
-it is not: the trees lead on the scaffold split and easier, but degrade steeply
-as the split tightens (slope of ρ vs difficulty ≈ −0.85 CatBoost, −1.24 XGBoost)
-while the ChemBERTa MLP is almost flat (≈ −0.26, CI spanning 0) and **overtakes
-both** on the two strictest cluster splits.
+The ranking is far less stable for the regression endpoint than the
+classification one, and the instability appears on the **non-Tanimoto** property
+split axis too — so it is not an artefact of the difficulty metric.
+
+- **`BBB_Martins`** (classification): tree ensembles (Random Forest best on 7/8
+  splits) hold ranks 1–4 across the sweep — *except* the most extreme
+  property-extrapolation split, where the model order vs scaffold drops to
+  ρ = 0.38 and ChemBERTa + MLP takes first.
+- **`Clearance_Hepatocyte_AZ`** (regression): the rank-1 model migrates
+  CatBoost → Random Forest → ChemBERTa + MLP as the split hardens (both axes).
+  Boosted trees degrade steeply (slope of ρ vs difficulty −0.9 to −1.2);
+  ChemBERTa + MLP is near-flat (−0.35) and ends up best.
 
 ![performance vs split difficulty](results/figures/degradation.png)
-![model ranking across splits](results/figures/ranking_stability.png)
+![model rank per split](results/figures/ranking_stability.png)
 
 ## Study design
 
@@ -54,14 +59,16 @@ monotonically along both sweeps on both endpoints.
 
 | family | models | input features |
 | --- | --- | --- |
-| boosted trees | CatBoost, XGBoost, LightGBM | ECFP4 (1024 bit) + ~210 RDKit descriptors |
-| classic QSAR | Random Forest, SVM (RBF), k-NN, linear (logistic / ridge) | same, standardised for SVM / k-NN / linear |
+| tree ensembles | CatBoost, XGBoost, LightGBM, Random Forest | ECFP4 (1024 bit) + ~210 RDKit descriptors |
+| kernel / instance / linear | SVM (RBF), k-NN, linear (logistic / ridge) | same, standardised |
 | chemical language model | ChemBERTa embeddings + 2-layer MLP | frozen `DeepChem/ChemBERTa-77M-MLM` mean-pooled embeddings |
+| *(optional)* tabular foundation model | TabPFN | same; `uv sync --extra tabpfn`, run via `experiments/run_tabpfn.py` |
 
 Hyperparameters are fixed at light defaults (no per-split tuning), so the sweep
-measures ranking stability rather than tuning effort. A tabular-foundation-model
-baseline (TabPFN) was planned but dropped: CPU inference on the target hardware
-is minutes per fold, prohibitive at the full grid scale.
+measures ranking stability rather than tuning effort. TabPFN is optional and not
+in the default grid — CPU inference is minutes per fold. A graph neural network
+is left for a follow-up (same constraint). Rationale and citations for the model
+choices: [`docs/related-work.md`](docs/related-work.md).
 
 **Analysis:** per-split model rankings; degradation curves (performance vs split
 difficulty); Spearman rank correlation between the leaderboard (scaffold) order
@@ -97,17 +104,19 @@ admet-split-robustness/
 │   ├── features.py        # ECFP4 + RDKit descriptors; frozen ChemBERTa embeddings
 │   ├── build_features.py  # compute both feature matrices once per endpoint and cache them
 │   ├── metrics.py         # ROC-AUC / Spearman scoring (primary + secondary)
-│   ├── models/            # base + tree_model (CatBoost/XGBoost) + clm_model + registry
+│   ├── models/            # base + tree_model, sklearn_model, clm_model, tabpfn_model + registry
 │   ├── evaluate.py        # model × split × endpoint × seed → metrics + predictions
-│   └── analysis.py        # rankings, degradation curves, rank-correlation CIs
+│   └── analysis.py        # rankings, degradation curves, rank-correlation CIs, robustness slopes
 ├── experiments/
 │   ├── configs/           # experiment settings (YAML)
 │   ├── check_splits.py    # validates the generated splits (sizes, coverage, monotonic difficulty)
-│   └── check_features.py  # validates the cached features (row alignment, finiteness)
+│   ├── check_features.py  # validates the cached features (row alignment, finiteness)
+│   └── run_tabpfn.py      # runs the optional TabPFN cells
 ├── tests/                 # pytest correctness suite (see below)
 └── results/
     ├── raw_metrics/       # one JSON per model × split × endpoint × seed, + all_metrics.csv
-    └── figures/           # degradation curves, ranking-stability plots
+    ├── analysis/          # rankings, rank correlation, dominance, robustness slopes, summary.md
+    └── figures/           # degradation.png, ranking_stability.png
 ```
 
 ## Reproduce
@@ -132,7 +141,15 @@ uv run python -m src.analysis                  # results/analysis/*.csv + summar
 ```
 
 Feature extraction is CPU-only; ChemBERTa embeddings for both endpoints
-(~3,000 molecules total) take a few minutes.
+(~3,000 molecules total) take a few minutes. The full grid is ~30 min on a
+4-core CPU (CatBoost cells dominate).
+
+Optional TabPFN cells (not in the default grid):
+
+```bash
+uv sync --extra tabpfn
+uv run python -m experiments.run_tabpfn        # writes into results/raw_metrics/; re-run src.analysis after
+```
 
 ### Tests
 
@@ -143,9 +160,6 @@ uv run pytest -m "not slow"    # quick subset (synthetic data only, no artefacts
 
 `slow` tests cross-check the live extractors against the cached artefacts and
 need `build_splits` / `build_features` to have run (they skip cleanly otherwise).
-
-A one-command `make reproduce` (data download → figures) will wrap these as the
-remaining stages land.
 
 ### Data preprocessing
 

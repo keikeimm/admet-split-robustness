@@ -2,7 +2,7 @@
 # Every step is deterministic (fixed seeds); intermediate artefacts are cached
 # under data/processed/ and results/, so re-running only redoes what changed.
 
-.PHONY: reproduce splits features evaluate analysis test check clean
+.PHONY: reproduce splits features evaluate analysis tabpfn test check clean
 
 reproduce: analysis
 
@@ -19,6 +19,10 @@ evaluate: features
 
 analysis: evaluate
 	uv run python -m src.analysis
+
+# optional: the TabPFN cells (needs `uv sync --extra tabpfn`); re-run analysis after
+tabpfn: features
+	uv run python -m experiments.run_tabpfn
 
 check:
 	uv run python -m experiments.check_splits

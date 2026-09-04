@@ -72,3 +72,48 @@ Class-Conditional Fix Recovers It.*** arXiv:2607.06605, 7 July 2026.
   that point.*
 - Limitation ② otherwise has no direct prior work and is stated as this study's
   own contribution.
+
+---
+
+## Model-choice justification (cited in [`related-work.md`](related-work.md))
+
+**[5] Tian, Ketkar, Tao. *ADMETboost: a web server for accurate ADMET
+prediction.*** J. Mol. Model. 28, 408 (2022). Based on the winning entry to the
+2022 TDC ADMET prediction challenge.
+
+- An XGBoost pipeline: 1st on 18 / 22 TDC ADMET tasks, top-3 on 21 / 22 *(per
+  user; verify task counts against the paper)*.
+- Supports: gradient-boosted trees as the repeatedly validated TDC ADMET
+  front-runner.
+
+**[6] Notwell & Wood. *ADMET property prediction through combinations of
+molecular fingerprints.*** arXiv:2310.00174, 2023.
+
+- Random forest / SVM on ECFP beat the deep-learning methods of the time;
+  CatBoost + multiple fingerprints reached top-3 on 19 / 22 tasks *(per user;
+  verify against the paper)*.
+- Supports: tree ensembles / classical models over contemporary DL on TDC ADMET.
+
+**[7] Hollmann, Müller, Purucker, Krishnakumar, Körfer, Hoo, Schirrmeister,
+Hutter. *Accurate predictions on small data with a tabular foundation model.***
+Nature 637, 319–326 (2025). DOI 10.1038/s41586-024-08328-6.
+
+- TabPFN, a transformer pre-trained on synthetic tabular tasks, outperforms tuned
+  gradient-boosted trees (XGBoost, CatBoost, LightGBM) on datasets up to ~10k
+  rows / ~500 features, without dataset-specific tuning.
+- Supports: TabPFN as a serious comparator to boosted trees.
+
+**[8] Pinto (2025).** *(citation details per user — to be completed.)*
+
+- On 16 of 22 TDC ADMET tasks: TabPFN on par with CatBoost, ahead on 5.
+- Supports: TabPFN benchmarked directly against boosted trees on TDC ADMET.
+
+**[9] Ben Hicham et al. (2026).** *(citation details per user — to be
+completed.)*
+
+- On Polaris and MoleculeACE (some TDC tasks included): TabPFN with a good
+  molecular representation beat CatBoost / XGBoost / RF, win rate 86.2% vs 19.0%.
+- Supports: TabPFN + representation over tree ensembles on molecular benchmarks.
+
+> [8] and [9] could not be independently verified here; fill in the full
+> bibliographic details and re-check the figures before submission.

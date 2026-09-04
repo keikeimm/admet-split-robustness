@@ -64,9 +64,10 @@ light fixed hyperparameters (no per-split tuning). See
 
 | family | models | features |
 | --- | --- | --- |
-| boosted trees | CatBoost, XGBoost, LightGBM | ECFP4 (1024 bit) + ~210 RDKit descriptors |
-| classic QSAR | Random Forest, SVM (RBF), k-NN, linear | same; standardised for SVM / k-NN / linear |
+| tree ensembles | CatBoost, XGBoost, LightGBM, Random Forest | ECFP4 (1024 bit) + ~210 RDKit descriptors |
+| kernel / instance / linear | SVM (RBF), k-NN, linear (logistic / ridge) | same; standardised |
 | chemical language model | ChemBERTa embeddings + 2-layer MLP | frozen `DeepChem/ChemBERTa-77M-MLM`, mean-pooled |
+| *(optional)* tabular foundation model | TabPFN | same; not in the default grid (`uv sync --extra tabpfn`, `python -m experiments.run_tabpfn`) |
 
 ## Analysis
 

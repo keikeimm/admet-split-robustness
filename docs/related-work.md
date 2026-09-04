@@ -19,13 +19,47 @@ k-NN + a linear model. The **recurring learned-representation set** is a message
 passing GNN (D-MPNN / AttentiveFP) plus a pretrained GNN or chemical language
 model.
 
-## What this study includes
+## What this study includes, and why
 
-- **Boosted trees**: CatBoost, XGBoost, LightGBM — the leaderboard front-runners.
-- **Classic QSAR baselines**: Random Forest, SVM (RBF), k-NN, linear
-  (logistic / ridge) — the recurring classical set, all CPU-cheap.
-- **Chemical language model**: frozen `ChemBERTa-77M-MLM` embeddings + a small
-  MLP head — the learned-representation entry.
+### Gradient-boosted trees (CatBoost, XGBoost, LightGBM)
+
+The repeatedly validated front-runners on the TDC ADMET benchmark:
+
+- **Tian, Ketkar & Tao (2022), ADMETboost** [5] — an XGBoost pipeline that placed
+  first on 18 of 22 TDC ADMET tasks and in the top three on 21 of 22.
+- **Notwell & Wood (2023)** [6] — random forest / SVM on ECFP consistently beat
+  the deep-learning methods of the time; a CatBoost + multi-fingerprint
+  combination reached the top three on 19 of 22 tasks.
+
+Random Forest is grouped with these as a fourth tree-ensemble model.
+
+### Classic QSAR baselines (SVM (RBF), k-NN, linear)
+
+The recurring classical comparators from MoleculeNet, Jiang et al. 2021 and
+van Tilborg et al. 2022 (table above); all CPU-cheap.
+
+### TabPFN — tabular foundation model (optional; run separately)
+
+A repeatedly benchmarked comparator against boosted trees in recent TDC ADMET
+work:
+
+- **Hollmann et al. (2025), *Nature*** [7] — TabPFN outperforms tuned
+  gradient-boosted trees on tabular data with up to ~10k rows and ~500 features,
+  with no tuning.
+- **Pinto (2025)** [8] — on 16 of 22 TDC ADMET tasks, TabPFN was on par with
+  CatBoost and ahead on 5.
+- **Ben Hicham et al. (2026)** [9] — on Polaris and MoleculeACE (which include
+  some TDC tasks), TabPFN with a good molecular representation beat
+  CatBoost / XGBoost / RF with an 86.2% vs 19.0% win rate.
+
+TabPFN is **not in the default grid** — CPU inference on the target hardware is
+minutes per fold. It is a registered optional model
+(`uv sync --extra tabpfn`, `python -m experiments.run_tabpfn`), meant to be run
+on a faster machine; `src/analysis.py` merges any TabPFN cells it finds.
+
+### Chemical language model (frozen ChemBERTa embeddings + MLP)
+
+The learned-representation entry, kept CPU-feasible by freezing the encoder.
 
 ## What this study omits, and why
 
@@ -33,8 +67,6 @@ model.
   includes one; here it is left for a follow-up because CPU training is 1–5 min
   per fold, which is prohibitive across the full grid of splits × seeds ×
   endpoints on the target hardware.
-- **TabPFN** (tabular foundation model). Planned, but CPU inference is minutes
-  per fold — the same constraint.
 - **Per-split hyperparameter tuning.** Deliberate: the study measures how
   rankings move with split difficulty, and tuning each split separately would
   confound that. All models use light fixed defaults.
