@@ -44,14 +44,20 @@ sweep of train/test splits whose difficulty varies continuously — from a rando
 split, through loose structural-cluster splits, the standard scaffold split, and
 on to strict cluster splits. Split difficulty is made explicit as the
 distribution of each test molecule's nearest-neighbour Tanimoto similarity to
-the training set. For each split we compare several CPU-only model families
-(CatBoost, XGBoost, TabPFN, and a frozen-ChemBERTa-embedding MLP) on:
+the training set. For each split we compare CPU-only models from two families —
+gradient-boosted trees on fingerprints+descriptors (CatBoost, XGBoost) and a
+chemical language model used as a frozen feature extractor (ChemBERTa embeddings
++ a small MLP) — on:
 
 1. the ranking they produce at each difficulty level;
 2. how steeply each model degrades as difficulty increases (a robustness
    coefficient);
 3. the rank correlation between the standard-scaffold ("leaderboard") ordering
    and every other split's ordering, with confidence intervals over seeds.
+
+A tabular foundation model (TabPFN) was part of the original plan but is not
+included: its CPU inference cost on the target hardware (minutes per fold) is
+prohibitive across the full grid of splits, seeds and endpoints.
 
 **Findings.** *(to be completed from results — e.g. whether tree ensembles keep
 their lead across the sweep, at what similarity level rankings destabilise, and

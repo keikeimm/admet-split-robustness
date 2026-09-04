@@ -40,9 +40,13 @@ increases monotonically along the sweep on both endpoints
 
 | model | input features |
 | --- | --- |
-| CatBoost, XGBoost | ECFP4 + ~200 RDKit descriptors |
-| TabPFN | same, no tuning |
-| ChemBERTa + MLP | frozen `DeepChem/ChemBERTa-77M-MLM` embeddings |
+| CatBoost, XGBoost | ECFP4 (1024 bit) + ~210 RDKit descriptors |
+| ChemBERTa + MLP | frozen `DeepChem/ChemBERTa-77M-MLM` mean-pooled embeddings |
+
+Hyperparameters are fixed at light defaults (no per-split tuning), so the sweep
+measures ranking stability rather than tuning effort. A tabular-foundation-model
+baseline (TabPFN) was planned but dropped: CPU inference on the target hardware
+is minutes per fold, prohibitive at the full grid scale.
 
 **Analysis:** per-split model rankings; degradation curves (performance vs split
 difficulty); Spearman rank correlation between the leaderboard (scaffold) order
@@ -55,8 +59,14 @@ coefficient (slope of performance vs difficulty) per model.
 data_loading  ──►  build_splits  ──►  build_features  ──►  evaluate  ──►  analysis
    raw TDC          splits +           ECFP4+desc /          metrics +      rankings,
    + dedup          difficulty         ChemBERTa             predictions    curves, CIs
- [implemented]     [implemented]      [implemented]         [ planned ]    [ planned ]
+ [implemented]     [implemented]      [implemented]         [implemented]  [ planned ]
 ```
+
+Correctness is guarded by a `pytest` suite (`tests/`): split leak-freeness and
+difficulty ordering, feature row-alignment and batch-order invariance, metric
+sign/range, per-model sanity (learns a known signal, deterministic per seed),
+and an end-to-end pipeline check on a synthetic endpoint that fails if
+train/test leak or features/labels get misaligned.
 
 ## Repository layout
 
@@ -71,15 +81,17 @@ admet-split-robustness/
 │   ├── build_splits.py    # generate and cache every split + its difficulty profile
 │   ├── features.py        # ECFP4 + RDKit descriptors; frozen ChemBERTa embeddings
 │   ├── build_features.py  # compute both feature matrices once per endpoint and cache them
-│   ├── models/            # tree_model, tabpfn_model, clm_model
+│   ├── metrics.py         # ROC-AUC / Spearman scoring (primary + secondary)
+│   ├── models/            # base + tree_model (CatBoost/XGBoost) + clm_model + registry
 │   ├── evaluate.py        # model × split × endpoint × seed → metrics + predictions
 │   └── analysis.py        # rankings, degradation curves, rank-correlation CIs
 ├── experiments/
 │   ├── configs/           # experiment settings (YAML)
 │   ├── check_splits.py    # validates the generated splits (sizes, coverage, monotonic difficulty)
 │   └── check_features.py  # validates the cached features (row alignment, finiteness)
+├── tests/                 # pytest correctness suite (see below)
 └── results/
-    ├── raw_metrics/       # one record per model × split × endpoint × seed
+    ├── raw_metrics/       # one JSON per model × split × endpoint × seed, + all_metrics.csv
     └── figures/           # degradation curves, ranking-stability plots
 ```
 
@@ -93,10 +105,23 @@ uv run python -m experiments.check_splits      # sanity checks on the above
 
 uv run python -m src.build_features            # data/processed/<endpoint>/features/{fingerprint_descriptors,chemberta}.npy
 uv run python -m experiments.check_features    # sanity checks on the above
+
+uv run python -m src.evaluate --smoke          # one grid cell, end-to-end check
+uv run python -m src.evaluate                  # full grid -> results/raw_metrics/*.json + all_metrics.csv
 ```
 
 Feature extraction is CPU-only; ChemBERTa embeddings for both endpoints
 (~3,000 molecules total) take a few minutes.
+
+### Tests
+
+```bash
+uv run pytest                  # full correctness suite
+uv run pytest -m "not slow"    # quick subset (synthetic data only, no artefacts/model needed)
+```
+
+`slow` tests cross-check the live extractors against the cached artefacts and
+need `build_splits` / `build_features` to have run (they skip cleanly otherwise).
 
 A one-command `make reproduce` (data download → figures) will wrap these as the
 remaining stages land.

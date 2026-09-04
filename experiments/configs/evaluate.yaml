@@ -1,0 +1,24 @@
+# Evaluation grid.
+# Consumed by: python -m src.evaluate --config experiments/configs/evaluate.yaml
+#
+# The full grid is: models x split methods x endpoints x seeds.
+# Seed k selects both the split (data/processed/<endpoint>/splits/<method>__seed<k>.json)
+# and the model's RNG, so each seed is one complete repeat.
+
+endpoints:
+  - BBB_Martins
+  - Clearance_Hepatocyte_AZ
+
+methods:
+  - random
+  - cluster_0.8
+  - scaffold
+  - cluster_0.6
+  - cluster_0.4
+
+models:
+  - catboost
+  - xgboost
+  - chemberta_mlp
+
+seeds: [0, 1, 2, 3, 4]

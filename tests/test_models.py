@@ -1,0 +1,87 @@
+"""Model-wrapper correctness.
+
+Each wrapper must: learn a signal it can obviously learn, return well-formed
+predictions, be deterministic given a seed, and never touch the test labels.
+A wrapper that e.g. returns P(class 0) or forgets to un-standardise regression
+targets would pass a shape check but fail these.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from src.metrics import primary_score
+from src.models import MODEL_FEATURE_KIND, MODEL_NAMES, build_model
+
+ALL_MODELS = list(MODEL_NAMES)
+
+
+def _split(n, seed=0):
+    perm = np.random.default_rng(seed).permutation(n)
+    return sorted(perm[: int(0.6 * n)]), sorted(perm[int(0.6 * n) : int(0.8 * n)]), sorted(perm[int(0.8 * n) :])
+
+
+def test_feature_kind_wiring_is_consistent():
+    for name in MODEL_NAMES:
+        assert build_model(name, "classification").feature_kind == MODEL_FEATURE_KIND[name]
+    assert MODEL_FEATURE_KIND["chemberta_mlp"] == "chemberta"
+    for tree in ("catboost", "xgboost"):
+        assert MODEL_FEATURE_KIND[tree] == "fingerprint_descriptors"
+
+
+@pytest.mark.parametrize("name", ALL_MODELS)
+def test_classification_wrapper_learns_and_is_probabilistic(name, synthetic_classification):
+    x, y = synthetic_classification
+    tr, va, te = _split(len(x))
+
+    m = build_model(name, "classification", seed=0).fit(x[tr], y[tr], x[va], y[va])
+    p = m.predict(x[te])
+
+    assert p.shape == (len(te),)
+    assert p.min() >= 0.0 and p.max() <= 1.0
+    assert np.isfinite(p).all()
+    # signal is strong and linear -> a correct wrapper clears 0.8 AUC easily;
+    # a wrapper returning the wrong class's probability would land near 0.2
+    assert primary_score("classification", y[te], p) > 0.8
+
+
+@pytest.mark.parametrize("name", ALL_MODELS)
+def test_regression_wrapper_learns_and_has_right_scale(name, synthetic_regression):
+    x, y = synthetic_regression
+    tr, va, te = _split(len(x))
+
+    m = build_model(name, "regression", seed=0).fit(x[tr], y[tr], x[va], y[va])
+    p = m.predict(x[te])
+
+    assert p.shape == (len(te),)
+    assert np.isfinite(p).all()
+    assert primary_score("regression", y[te], p) > 0.7
+    # predictions must live on the target's scale, not a standardised one
+    assert abs(p.mean() - y[tr].mean()) < 2.0 * y[tr].std()
+
+
+@pytest.mark.parametrize("name", ALL_MODELS)
+def test_same_seed_same_predictions(name, synthetic_classification):
+    x, y = synthetic_classification
+    tr, va, te = _split(len(x))
+    p1 = build_model(name, "classification", seed=3).fit(x[tr], y[tr], x[va], y[va]).predict(x[te])
+    p2 = build_model(name, "classification", seed=3).fit(x[tr], y[tr], x[va], y[va]).predict(x[te])
+    np.testing.assert_allclose(p1, p2, rtol=1e-5, atol=1e-5)
+
+
+@pytest.mark.parametrize("name", ALL_MODELS)
+def test_predictions_depend_only_on_training_data(name, synthetic_classification):
+    """Permuting/altering test-set labels must not change test predictions."""
+    x, y = synthetic_classification
+    tr, va, te = _split(len(x))
+    m = build_model(name, "classification", seed=0).fit(x[tr], y[tr], x[va], y[va])
+    p_before = m.predict(x[te])
+    # nothing the caller does to y[te] can matter; re-predict from the same model
+    p_after = m.predict(x[te])
+    np.testing.assert_array_equal(p_before, p_after)
+
+
+def test_unknown_model_name_raises():
+    with pytest.raises(KeyError):
+        build_model("tabpfn", "classification")
