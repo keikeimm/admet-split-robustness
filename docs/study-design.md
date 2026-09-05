@@ -84,6 +84,16 @@ For each endpoint (`src/analysis.py`):
 5. **Robustness coefficient** — OLS slope of score vs difficulty per model, with
    a bootstrap CI; a flatter (less negative) slope = more robust to harder
    splits.
+6. **Axis comparison** — the same two questions repeated *within each split
+   axis separately* (holding `random` + the axis's own three thresholds/tails
+   fixed): (a) an axis-specific robustness slope per model, to check whether a
+   model's apparent robustness is symmetric across axes or concentrated on one;
+   (b) a direct score comparison at three difficulty rungs matched by
+   construction across the two axes (`cluster_0.8`↔`property_0.6`,
+   `cluster_0.6`↔`property_0.4`, `cluster_0.4`↔`property_0.25`), with a
+   seed-bootstrap CI on the difference. Answers whether accuracy depends on
+   *which* axis produced a given difficulty level, not just on the difficulty
+   level itself.
 
 Grid: models × splits × endpoints × seeds, one JSON record per cell (metadata +
 all metrics + raw test predictions) so the analysis can resample.

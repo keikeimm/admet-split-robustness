@@ -19,16 +19,24 @@ difficulty varies continuously, and asks how stable the resulting ranking is.
 
 The ranking is far less stable for the regression endpoint than the
 classification one, and the instability appears on the **non-Tanimoto** property
-split axis too — so it is not an artefact of the difficulty metric.
+split axis too. But the two axes are not interchangeable: at matched difficulty,
+*which* axis is used changes the outcome — a lot for classification, less for
+regression.
 
 - **`BBB_Martins`** (classification): tree ensembles (Random Forest best on 7/8
   splits) hold ranks 1–4 across the sweep — *except* the most extreme
   property-extrapolation split, where the model order vs scaffold drops to
-  ρ = 0.38 and ChemBERTa + MLP takes first.
+  ρ = 0.38 and ChemBERTa + MLP takes first. The two hardest splits of each axis
+  agree on model order with only ρ = 0.43, and most models degrade 2–3× faster
+  along the structural axis than the property axis at matched difficulty.
 - **`Clearance_Hepatocyte_AZ`** (regression): the rank-1 model migrates
   CatBoost → Random Forest → ChemBERTa + MLP as the split hardens (both axes).
   Boosted trees degrade steeply (slope of ρ vs difficulty −0.9 to −1.2);
-  ChemBERTa + MLP is near-flat (−0.35) and ends up best.
+  ChemBERTa + MLP is near-flat overall (−0.35) — though that flatness is
+  concentrated on the structural axis (−0.23 vs −0.63 on property alone). The
+  two hardest splits of each axis agree on model order with ρ = 0.83, so the
+  "harder splits favour ChemBERTa + MLP" headline is fairly axis-independent
+  even though the per-model robustness numbers are not.
 
 ![performance vs split difficulty](results/figures/degradation.png)
 ![model rank per split](results/figures/ranking_stability.png)

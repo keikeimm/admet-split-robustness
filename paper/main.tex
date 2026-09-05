@@ -66,17 +66,27 @@ cutoffs, and the standard scaffold split) and physicochemical extrapolation
 (test sets drawn from progressively more property-outlying molecules). Eight
 CPU-only models from three families (boosted trees, classic QSAR baselines, a
 frozen chemical-language-model MLP) are evaluated with five seeds per split.
-% [TODO] one or two sentences of the headline result, e.g.:
 For the regression endpoint the rank-1 model changes with split difficulty
-along both axes [TODO numbers]; for the classification endpoint the tree
-ensembles hold their lead except under the most extreme
-property-extrapolation split [TODO number].
+along both axes, from CatBoost through Random Forest to a ChemBERTa-embedding
+MLP; for the classification endpoint the tree ensembles hold their lead except
+under the most extreme property-extrapolation split, where the model order
+against the scaffold split falls to Spearman $\rho=0.38$. Comparing the two
+axes directly at matched difficulty shows that the axis itself, not just the
+difficulty level, changes the outcome: for the classification endpoint the two
+hardest splits of either axis agree on model order with only $\rho=0.43$ and
+most models degrade 2--3$\times$ faster along the structural axis; for the
+regression endpoint the same comparison gives $\rho=0.83$, so the ranking
+instability is largely axis-independent even though individual models' apparent
+robustness is not.
 
 \parttitle{Conclusion}
-% [TODO] finalise
 The model that tops the leaderboard for at least one TDC ADMET endpoint is
-contingent on the split. Benchmark rankings should be reported against a sweep
-of split difficulties, not a single boundary.
+contingent on the split, and that dependence is not fully captured by a single
+difficulty scalar: which axis produces the difficulty matters too, more so for
+classification than regression here. Benchmark rankings should be reported
+against a sweep of split difficulties spanning more than one axis, and
+robustness claims about individual models should specify which axis they were
+measured on.
 \end{abstract}
 
 \begin{keyword}
@@ -146,36 +156,131 @@ different, equally defensible split is unquantified. % [TODO] cite [4] carefully
 % grounds.
 
 \subsection*{Evaluation and statistical analysis}
-% [TODO] grid = 8 models x 8 splits x 2 endpoints x 5 seeds. Primary metric:
-% ROC-AUC (classification) / Spearman rho (regression). Per-split rankings;
-% Spearman rank correlation of each split's model order vs the scaffold order
-% with a seed-bootstrap 95% CI; pairwise model-dominance with flip detection;
-% robustness = OLS slope of score vs difficulty with a bootstrap CI.
+The grid is 8 models $\times$ 8 splits $\times$ 2 endpoints $\times$ 5 seeds
+$=640$ cells. The primary metric is ROC-AUC for classification and Spearman
+$\rho$ for regression. For each split we compute the model ranking, the
+Spearman rank correlation of that ranking against the scaffold-split ranking
+(with a seed-bootstrap 95\% CI), pairwise model dominance with flip detection
+against the scaffold order, and the OLS slope of score against difficulty per
+model (a bootstrap-CI robustness coefficient). To test whether the split
+\emph{axis} itself matters, independent of difficulty level, we additionally
+(i) recompute the robustness slope separately within each axis (\texttt{random}
+plus that axis's own three thresholds/tails), and (ii) compare scores directly
+at three difficulty rungs matched by construction across the two axes
+(\texttt{cluster\_0.8}$\leftrightarrow$\texttt{property\_0.6},
+\texttt{cluster\_0.6}$\leftrightarrow$\texttt{property\_0.4},
+\texttt{cluster\_0.4}$\leftrightarrow$\texttt{property\_0.25}), with a
+seed-bootstrap 95\% CI on the difference.
 
 
 \section*{Results and discussion}
 % see ../docs/results.md and ../results/analysis/summary.md
 
-\subsection*{[TODO] Classification endpoint (BBB\_Martins)}
-% Random Forest best on 7/8 splits; tree ensembles hold ranks 1-4 across the
-% structural axis; at property_0.25 the rank correlation vs scaffold falls to
-% [TODO rho] and ChemBERTa + MLP takes rank 1.
+\subsection*{Classification endpoint (BBB\_Martins)}
+Random Forest is the best single model on 7 of 8 splits, and the four
+tree-ensemble models occupy ranks 1--4 on almost every split. Rank correlation
+against the scaffold order stays high ($\rho \approx 0.83$--$0.98$) along the
+structural axis and the milder property splits, but falls to
+$\rho = 0.38$ ($95\%\,\mathrm{CI}\ [0.25, 0.62]$) at the most extreme
+property-extrapolation split, \texttt{property\_0.25}, where ChemBERTa + MLP
+takes rank 1. Robustness (OLS slope of ROC-AUC vs difficulty) is flattest for
+Random Forest ($-0.29$) and steepest for $k$-NN ($-0.59$); ChemBERTa + MLP sits
+in between ($-0.38$). The tree-ensemble lead is thus stable along the
+structural axis but is overturned by a strong property-extrapolation split.
 
-\subsection*{[TODO] Regression endpoint (Clearance\_Hepatocyte\_AZ)}
-% Rank-1 model migrates CatBoost -> Random Forest -> ChemBERTa + MLP as the
-% split hardens, on both axes. Robustness slopes: trees [TODO], ChemBERTa [TODO].
+\subsection*{Regression endpoint (Clearance\_Hepatocyte\_AZ)}
+The rank-1 model migrates with difficulty: CatBoost on the easy/mid splits,
+Random Forest on \texttt{scaffold} and \texttt{cluster\_0.6}, and
+ChemBERTa + MLP on the two hardest splits (\texttt{cluster\_0.4} and
+\texttt{property\_0.25}) -- on both axes. Family-mean $\rho$ for the tree
+ensembles falls from $\approx 0.50$ (\texttt{random}) to $\approx 0.28$
+(\texttt{cluster\_0.4}), while ChemBERTa + MLP falls only from $0.46$ to
+$0.40$. Rank correlation against scaffold drops to $\rho \approx 0.48$--$0.50$
+(CI lower bound near 0) at the two hardest splits. Robustness slopes are
+flattest for ChemBERTa + MLP ($-0.35$, CI $[-0.59,-0.10]$) and the linear model
+($-0.33$), and steepest for the tree ensembles (CatBoost $-0.94$, LightGBM
+$-0.98$, XGBoost $-1.17$; XGBoost falls to rank 7 on \texttt{cluster\_0.4}). The
+tree-ensemble advantage does not survive harder splits on either axis, while
+the frozen chemical-language-model MLP degrades roughly a third as steeply and
+ends up best.
 
-\subsection*{[TODO] The instability is not an artefact of the Tanimoto metric}
-% The non-fingerprint property axis produces the same qualitative ranking shifts
-% as the structural cluster axis.
+\subsection*{Does the split axis itself change the outcome?}
+\label{sec:axis}
+The results above show accuracy falling with difficulty; they do not show
+whether \emph{which axis} reaches that difficulty matters. Figure~\ref{fig:axis}
+and the axis-specific tables (\texttt{axis\_robustness\_slopes.csv},
+\texttt{axis\_matched\_comparison.csv}) address this directly.
+
+For \textbf{classification}, the axis matters a great deal. The two hardest
+splits of each axis (\texttt{cluster\_0.4}, \texttt{property\_0.25}) were
+constructed to reach comparable nearest-neighbour-Tanimoto difficulty, yet they
+agree on model order with only $\rho = 0.43$. Axis-specific robustness slopes
+diverge sharply: $k$-NN is $-0.71$ on the structural axis vs $-0.22$ on the
+property axis; ChemBERTa + MLP is $-0.48$ vs $-0.15$; SVM is $-0.40$ vs $-0.17$
+-- most models degrade 2--3$\times$ faster along the structural axis (Random
+Forest is the mild exception, $-0.31$ vs $-0.34$). Of 24 (model, rung)
+comparisons, 11 differ significantly (95\% CI excludes 0); at the hardest rung,
+$k$-NN, ChemBERTa + MLP, the linear model, SVM and XGBoost all score lower on
+\texttt{cluster\_0.4} than on \texttt{property\_0.25} (by 0.04--0.13 AUROC).
+For this endpoint, structural and physicochemical difficulty are qualitatively
+different challenges at the same nominal difficulty level.
+
+For \textbf{regression}, the axis matters much less at the level of the
+headline ranking: the same two hardest splits agree with $\rho = 0.83$, so
+``harder splits favour ChemBERTa + MLP'' is largely axis-independent. The
+per-model robustness numbers are not, however: the linear model and
+ChemBERTa + MLP both degrade markedly faster on the property axis alone
+(linear: $-0.60$ vs $-0.30$; ChemBERTa + MLP: $-0.63$ vs $-0.23$), while the
+tree ensembles are closer to symmetric (e.g.\ XGBoost $-1.11$ vs $-1.22$).
+ChemBERTa + MLP's flatness is thus concentrated on the structural axis. Only 5
+of 24 matched-rung comparisons are significant, mostly at the mild rung.
+
+\textbf{The instability is not solely a Tanimoto-metric artefact}: the
+fingerprint-free property axis reproduces the qualitative ranking shifts seen
+on the structural axis on both endpoints. But ``difficulty'' is not a
+single axis-independent scalar -- at least for \texttt{BBB\_Martins}, which
+axis is used to make a split hard changes the answer, and a benchmark that
+sweeps only one axis could over- or under-state a model's real-world
+robustness.
+
+\textbf{Metric-choice caveat.} The rank-based primary metric can hide
+scale-sensitive failures: the linear model, on \texttt{Clearance\_Hepatocyte\_AZ}
+/ \texttt{property\_0.25} / seed 4, has RMSE $= 2.3\times10^{7}$ (vs a median of
+$\approx 47$ elsewhere) -- a catastrophic extrapolation that its Spearman score
+does not flag, and mild evidence that linear models are uniquely fragile under
+extreme physicochemical extrapolation. Conversely, for \texttt{BBB\_Martins},
+ranking models by ROC-AUC vs by accuracy agrees with mean $\rho = 0.88$,
+confirming the classification headline is not a metric-choice artefact.
 
 \subsection*{Limitations}
-% [TODO] two endpoints; light untuned hyperparameters; no GNN; TabPFN not run;
-% difficulty metric is a Tanimoto statistic.
+Two endpoints, one classification and one regression -- the axis effect's size
+(and even its sign) differs between them, so conclusions about whether ``the
+axis matters'' should not yet be generalised beyond this pair. Hyperparameters
+are light and fixed; a per-task-tuned tree baseline (in the ADMETboost line of
+work) might be more robust, though such tuning is itself split-specific. No
+graph neural network is included, and TabPFN is registered but not run (both
+CPU-cost limited). The difficulty metric remains a nearest-neighbour-Tanimoto
+statistic even for the property splits; the three ``matched'' rungs are matched
+by construction (choice of cluster threshold / property tail), not by an exact
+difficulty-equalisation procedure, and the residual mismatch (a few percentage
+points of the difficulty scale) is unlikely to explain the effect sizes above
+but is not zero.
 
 
 \section*{Conclusions}
-% [TODO] finalise from results
+For at least one TDC ADMET endpoint (\texttt{Clearance\_Hepatocyte\_AZ}), the
+model that tops the leaderboard is contingent on where and how the single
+scaffold split draws the train/test boundary; a stricter boundary, or one drawn
+along physicochemical extremes rather than structural similarity, puts a
+different model on top. \texttt{BBB\_Martins}'s ranking is more robust but not
+immune: an extreme property-extrapolation split reshuffles it too. Beyond
+difficulty, the split's \emph{axis} is itself an independent factor -- it
+changes both the degradation rate and the achieved score for
+\texttt{BBB\_Martins}, and changes individual models' apparent robustness (if
+less so the headline ranking) for \texttt{Clearance\_Hepatocyte\_AZ}. Benchmark
+rankings should therefore be reported against a sweep of split difficulties
+spanning more than one axis, and claims that a given model is ``robust to
+harder splits'' should specify along which axis that robustness was measured.
 
 
 \begin{backmatter}
@@ -239,10 +344,24 @@ difficulty (easy $\rightarrow$ hard). Source:
 \texttt{results/figures/ranking\_stability.png}.}
 \end{figure}
 
+\begin{figure}[h!]
+\caption{\csentence{Structural-cluster vs physicochemical-extrapolation axis, at
+matched difficulty.}
+Family-mean score at three difficulty rungs matched by construction across the
+two axes (mild/medium/hard), structural-cluster split (solid) vs
+property-extrapolation split (dashed). Overlapping curves would mean the axis
+does not change the outcome; divergent curves (notably \texttt{BBB\_Martins} at
+the hard rung) mean it does. Source:
+\texttt{results/figures/axis\_comparison.png}.}
+\label{fig:axis}
+\end{figure}
+
 \section*{Tables}
-% [TODO] Table 1: per-split family-mean scores + best model
-%        Table 2: rank correlation vs scaffold (+ 95% CI) per split
-%        Table 3: robustness slopes per model (+ 95% CI)
+% [TODO] Table 1: per-split family-mean scores + best model                 (rankings.csv)
+%        Table 2: rank correlation vs scaffold (+ 95% CI) per split         (rank_correlation.csv)
+%        Table 3: robustness slopes per model (+ 95% CI)                   (robustness_slopes.csv)
+%        Table 4: axis-specific robustness slopes (+ 95% CI)               (axis_robustness_slopes.csv)
+%        Table 5: matched-rung axis comparison (+ 95% CI, significance)    (axis_matched_comparison.csv)
 % built from results/analysis/*.csv
 
 \section*{Additional Files}

@@ -13,8 +13,15 @@ import pytest
 
 from src import analysis as an
 
-METHODS = ["random", "cluster_0.8", "scaffold", "cluster_0.6", "cluster_0.4"]
-DIFF = {"random": 0.30, "cluster_0.8": 0.40, "scaffold": 0.50, "cluster_0.6": 0.60, "cluster_0.4": 0.70}
+METHODS = [
+    "random", "cluster_0.8", "scaffold", "cluster_0.6", "cluster_0.4",
+    "property_0.6", "property_0.4", "property_0.25",
+]
+DIFF = {
+    "random": 0.30, "cluster_0.8": 0.40, "scaffold": 0.50, "cluster_0.6": 0.60, "cluster_0.4": 0.70,
+    # matched rungs, mirroring MATCHED_RUNGS: (cluster_0.8, property_0.6), etc.
+    "property_0.6": 0.42, "property_0.4": 0.55, "property_0.25": 0.68,
+}
 
 
 def _frame(score_fn, models=("A", "B", "C"), seeds=range(5)):
@@ -84,6 +91,45 @@ def test_robustness_slope_sign_and_flatness():
     assert by.loc["flat", "robustness_rank"] == 1
 
 
+def test_axis_robustness_slopes_isolates_each_axis():
+    """A model that only degrades along the property axis (flat on the
+    structural sweep) must show that asymmetry in axis_robustness_slopes, not
+    get averaged away as it would in the pooled robustness_slopes."""
+
+    def score(mdl, me, s):
+        d = DIFF[me]
+        if me.startswith("property"):
+            return 0.8 - 1.0 * d
+        return 0.8 - 0.01 * d  # ~flat: random and the structural sweep
+
+    out = an.axis_robustness_slopes(_frame(score, models=("sensitive",)))
+    struct = out[(out.model == "sensitive") & (out.axis == "structural")].iloc[0]
+    prop = out[(out.model == "sensitive") & (out.axis == "property")].iloc[0]
+
+    assert abs(struct.slope) < 0.1
+    assert prop.slope < -0.7
+    assert struct.slope_diff_structural_minus_property == pytest.approx(struct.slope - prop.slope)
+    assert struct.slope_diff_structural_minus_property > 0.5
+
+
+def test_axis_matched_comparison_detects_systematic_offset():
+    """If a model scores a fixed amount higher on the property split than on
+    the structural split at every matched-difficulty rung, the comparison must
+    report that offset (roughly, since the two axes' difficulty is only
+    approximately matched) and flag it as significant."""
+
+    def score(mdl, me, s):
+        base = 0.8 - 0.5 * DIFF[me]
+        return base + 0.10 if me.startswith("property") else base
+
+    out = an.axis_matched_comparison(_frame(score, models=("only",)))
+    sub = out[out.model == "only"]
+
+    assert len(sub) == 3  # mild / medium / hard
+    assert (sub["diff_structural_minus_property"] < -0.05).all()
+    assert sub["significant"].all()
+
+
 def test_pairwise_dominance_probability_and_flip():
     def score(mdl, me, s):
         # A beats B everywhere; on cluster_0.4 that reverses
@@ -130,5 +176,11 @@ def test_full_analysis_pipeline_on_real_results(tmp_path, monkeypatch):
     for _, g in ranks.groupby(["endpoint", "method"]):
         assert g["rank"].min() == 1 and g["rank"].max() <= len(g)
         assert g.loc[g["rank"].idxmin(), "mean_score"] == g["mean_score"].max()
-    for name in ("degradation.png", "ranking_stability.png"):
+    for name in ("degradation.png", "ranking_stability.png", "axis_comparison.png"):
         assert (tmp_path / "figures" / name).stat().st_size > 5000
+
+    axis_slopes = pd.read_csv(tmp_path / "analysis" / "axis_robustness_slopes.csv")
+    assert set(axis_slopes["axis"]) == {"structural", "property"}
+    axis_cmp = pd.read_csv(tmp_path / "analysis" / "axis_matched_comparison.csv")
+    assert set(axis_cmp["rung"]) == {"mild", "medium", "hard"}
+    assert axis_cmp["diff_ci_low"].le(axis_cmp["diff_ci_high"]).all()

@@ -56,6 +56,31 @@ Robustness (slope of score vs difficulty, less negative = more robust):
 - linear         slope = -0.514 [-0.613, -0.420]  (r = -0.78)
 - knn            slope = -0.591 [-0.713, -0.462]  (r = -0.75)
 
+Cross-axis check: the two hardest splits of each axis (`cluster_0.4` vs `property_0.25`) agree on model order with rho = +0.43 (1.0 would mean the axis identity does not matter once matched for difficulty).
+
+Axis comparison at matched difficulty (structural cluster split minus property-extrapolation split, same rung): 11/24 (model, rung) cells differ significantly (95% CI excludes 0).
+- knn @ hard: structural harder than property by 0.126 [-0.178, -0.079]
+- chemberta_mlp @ hard: structural harder than property by 0.081 [-0.101, -0.055]
+- linear @ hard: structural harder than property by 0.068 [-0.114, -0.022]
+- svm @ hard: structural harder than property by 0.061 [-0.090, -0.031]
+- xgboost @ hard: structural harder than property by 0.044 [-0.066, -0.016]
+- knn @ medium: structural harder than property by 0.038 [-0.072, -0.001]
+
+Robustness slope by axis (structural vs property; large |diff| = a model is much more sensitive to one axis than the other):
+
+```
+axis           property  structural
+model                              
+catboost         -0.283      -0.367
+chemberta_mlp    -0.149      -0.476
+knn              -0.216      -0.711
+lightgbm         -0.261      -0.366
+linear           -0.371      -0.551
+random_forest    -0.337      -0.305
+svm              -0.169      -0.401
+xgboost          -0.272      -0.412
+```
+
 
 ## Clearance_Hepatocyte_AZ
 
@@ -128,3 +153,32 @@ Robustness (slope of score vs difficulty, less negative = more robust):
 - catboost       slope = -0.941 [-1.109, -0.766]  (r = -0.73)
 - lightgbm       slope = -0.984 [-1.293, -0.642]  (r = -0.66)
 - xgboost        slope = -1.165 [-1.245, -1.034]  (r = -0.77)
+
+Cross-axis check: the two hardest splits of each axis (`cluster_0.4` vs `property_0.25`) agree on model order with rho = +0.83 (1.0 would mean the axis identity does not matter once matched for difficulty).
+
+Axis comparison at matched difficulty (structural cluster split minus property-extrapolation split, same rung): 5/24 (model, rung) cells differ significantly (95% CI excludes 0).
+- lightgbm @ mild: structural harder than property by 0.081 [-0.144, -0.026]
+- random_forest @ mild: structural harder than property by 0.076 [-0.154, -0.032]
+- svm @ mild: structural harder than property by 0.070 [-0.125, -0.000]
+- catboost @ mild: structural harder than property by 0.062 [-0.123, -0.001]
+- chemberta_mlp @ medium: structural easier than property by 0.077 [+0.031, +0.109]
+
+Robustness slope by axis (structural vs property; large |diff| = a model is much more sensitive to one axis than the other):
+
+```
+axis           property  structural
+model                              
+catboost         -1.077      -0.800
+chemberta_mlp    -0.625      -0.230
+knn              -0.578      -0.736
+lightgbm         -1.043      -0.895
+linear           -0.603      -0.295
+random_forest    -0.788      -0.569
+svm              -1.265      -0.733
+xgboost          -1.107      -1.215
+```
+
+## Metric-choice robustness
+
+- Caution: RMSE (unlike Spearman rho) is not scale-free. The `linear` model on `Clearance_Hepatocyte_AZ` / `property_0.25` (seed 4) has RMSE = 2.33e+07 (vs a median of 47.0), i.e. a small number of (model, split, seed) cells extrapolate to extreme raw values even though their rank-based score looks unremarkable -- a caution for reading the raw-scale metrics in `results/raw_metrics/all_metrics.csv`.
+- Classification ranking is consistent across metrics: mean-over-splits model order by ROC-AUC vs by accuracy has Spearman rho = 0.88 (averaged over endpoints).
