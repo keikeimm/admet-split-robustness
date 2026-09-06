@@ -1,6 +1,10 @@
 # One-command reproduction: raw TDC data -> tables and figures.
 # Every step is deterministic (fixed seeds); intermediate artefacts are cached
 # under data/processed/ and results/, so re-running only redoes what changed.
+#
+# `make reproduce` regenerates the 8-model grid (640 cells, ~30 min).
+# The committed results also include TabPFN: for the full 9-model set run
+#   uv sync --extra tabpfn && make tabpfn && make analysis   (adds ~3.7 h)
 
 .PHONY: reproduce splits features evaluate analysis tabpfn test check paper clean
 

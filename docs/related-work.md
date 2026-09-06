@@ -38,7 +38,7 @@ Random Forest is grouped with these as a fourth tree-ensemble model.
 The recurring classical comparators from MoleculeNet, Jiang et al. 2021 and
 van Tilborg et al. 2022 (table above); all CPU-cheap.
 
-### TabPFN — tabular foundation model (optional; run separately)
+### TabPFN — tabular foundation model (included; run as a separate step)
 
 A repeatedly benchmarked comparator against boosted trees in recent TDC ADMET
 work:
@@ -52,14 +52,22 @@ work:
   some TDC tasks), TabPFN with a good molecular representation beat
   CatBoost / XGBoost / RF with an 86.2% vs 19.0% win rate.
 
-TabPFN is **not in the default grid** — even trimmed to its cheapest sensible
-configuration (PCA to 100 features, training context capped at 1000 rows,
-`n_estimators=1`), one fold measured at **≈ 136 s** on the target 4-core CPU
-(`BBB_Martins` / scaffold / seed 0), so its 80-cell sub-grid (8 splits ×
-2 endpoints × 5 seeds) is **≈ 3 h**. It is a registered optional model
-(`uv sync --extra tabpfn`, `make tabpfn` / `python -m experiments.run_tabpfn`),
-meant to be run as a background job or on a faster machine; `src/analysis.py`
-merges any TabPFN cells it finds (it has a reserved family and colour).
+TabPFN **is in the results**, but as a **separate opt-in run**: even trimmed to
+its cheapest sensible configuration (PCA to 100 features, training context
+capped at 1000 rows, `n_estimators=1`), one fold measured at **≈ 136 s** on the
+target 4-core CPU (`BBB_Martins` / scaffold / seed 0), and its 80-cell sub-grid
+(8 splits × 2 endpoints × 5 seeds) took **≈ 3.7 h**.
+`uv sync --extra tabpfn && make tabpfn` runs it (a background job) and
+`src/analysis.py` then merges the cells (they have a reserved family and
+colour); `make reproduce` on its own regenerates the 8-model grid.
+
+**What TabPFN did:** it never tops a single split on either endpoint. On
+`BBB_Martins` it tracks the tree ensembles (robustness slope −0.34, tied). On
+`Clearance_Hepatocyte_AZ` it is mid-pack and collapses on the hard splits like
+the trees. The "TabPFN > trees" result from the tabular-ML literature does not
+reproduce under this untuned CPU-trimmed evaluation on these two ADMET
+endpoints — and, importantly, adding it changes none of the paper's
+conclusions.
 
 ### Chemical language model (frozen ChemBERTa embeddings + MLP)
 

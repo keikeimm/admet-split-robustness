@@ -67,7 +67,7 @@ light fixed hyperparameters (no per-split tuning). See
 | tree ensembles | CatBoost, XGBoost, LightGBM, Random Forest | ECFP4 (1024 bit) + ~210 RDKit descriptors |
 | kernel / instance / linear | SVM (RBF), k-NN, linear (logistic / ridge) | same; standardised |
 | chemical language model | ChemBERTa embeddings + 2-layer MLP | frozen `DeepChem/ChemBERTa-77M-MLM`, mean-pooled |
-| *(optional)* tabular foundation model | TabPFN | same; not in the default grid (`uv sync --extra tabpfn`, `python -m experiments.run_tabpfn`) |
+| tabular foundation model | TabPFN (PCA-100, 1000-row context, 1 estimator) | same; run as a separate ≈ 3.7 h step (`uv sync --extra tabpfn`, `make tabpfn`) |
 
 ## Analysis
 
@@ -95,5 +95,7 @@ For each endpoint (`src/analysis.py`):
    *which* axis produced a given difficulty level, not just on the difficulty
    level itself.
 
-Grid: models × splits × endpoints × seeds, one JSON record per cell (metadata +
-all metrics + raw test predictions) so the analysis can resample.
+Grid: 9 models × 8 splits × 2 endpoints × 5 seeds = 720 cells (8 models = 640
+via `make reproduce`, plus TabPFN's 80 via `make tabpfn`), one JSON record per
+cell (metadata + all metrics + raw test predictions) so the analysis can
+resample.

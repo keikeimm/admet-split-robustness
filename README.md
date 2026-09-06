@@ -14,27 +14,30 @@ difficulty varies continuously, and asks how stable the resulting ranking is.
 
 ## Result so far
 
-*(8 models, 8 splits, 5 seeds, 2 endpoints — draft; full numbers in
+*(9 models, 8 splits, 5 seeds, 2 endpoints — draft; full numbers in
 [`docs/results.md`](docs/results.md) and [`results/analysis/`](results/analysis/summary.md))*
 
 The ranking is far less stable for the regression endpoint than the
 classification one, and the instability appears on the **non-Tanimoto** property
 split axis too. But the two axes are not interchangeable: at matched difficulty,
 *which* axis is used changes the outcome — a lot for classification, less for
-regression.
+regression. **TabPFN**, the modern tabular-foundation-model comparator, never
+tops a single split on either endpoint.
 
 - **`BBB_Martins`** (classification): tree ensembles (Random Forest best on 7/8
   splits) hold ranks 1–4 across the sweep — *except* the most extreme
   property-extrapolation split, where the model order vs scaffold drops to
-  ρ = 0.38 and ChemBERTa + MLP takes first. The two hardest splits of each axis
-  agree on model order with only ρ = 0.43, and most models degrade 2–3× faster
-  along the structural axis than the property axis at matched difficulty.
+  ρ = 0.43 and ChemBERTa + MLP takes first. The two hardest splits of each axis
+  agree on model order with only ρ = 0.47, and most models degrade 2–3× faster
+  along the structural axis than the property axis at matched difficulty. TabPFN
+  tracks the tree ensembles (robustness slope −0.34, tied).
 - **`Clearance_Hepatocyte_AZ`** (regression): the rank-1 model migrates
   CatBoost → Random Forest → ChemBERTa + MLP as the split hardens (both axes).
   Boosted trees degrade steeply (slope of ρ vs difficulty −0.9 to −1.2);
   ChemBERTa + MLP is near-flat overall (−0.35) — though that flatness is
-  concentrated on the structural axis (−0.23 vs −0.63 on property alone). The
-  two hardest splits of each axis agree on model order with ρ = 0.83, so the
+  concentrated on the structural axis (−0.23 vs −0.63 on property alone). TabPFN
+  is mid-pack (−0.66) and collapses on the hard splits like the trees. The two
+  hardest splits of each axis agree on model order with ρ = 0.77, so the
   "harder splits favour ChemBERTa + MLP" headline is fairly axis-independent
   even though the per-model robustness numbers are not.
 
@@ -70,15 +73,15 @@ monotonically along both sweeps on both endpoints.
 | tree ensembles | CatBoost, XGBoost, LightGBM, Random Forest | ECFP4 (1024 bit) + ~210 RDKit descriptors |
 | kernel / instance / linear | SVM (RBF), k-NN, linear (logistic / ridge) | same, standardised |
 | chemical language model | ChemBERTa embeddings + 2-layer MLP | frozen `DeepChem/ChemBERTa-77M-MLM` mean-pooled embeddings |
-| *(optional)* tabular foundation model | TabPFN | same; `uv sync --extra tabpfn`, run via `experiments/run_tabpfn.py` |
+| tabular foundation model | TabPFN (CPU-trimmed: PCA-100, 1000-row context, 1 estimator) | same |
 
 Hyperparameters are fixed at light defaults (no per-split tuning), so the sweep
-measures ranking stability rather than tuning effort. TabPFN is optional and not
-in the default grid — one fold is ≈ 136 s on the 4-core CPU here even in its
-cheapest configuration, so its 80-cell sub-grid is ≈ 3 h (`make tabpfn` runs it
-as a background job; `src.analysis` then picks the cells up). A graph neural
-network is left for a follow-up (same constraint). Rationale and citations for
-the model choices: [`docs/related-work.md`](docs/related-work.md).
+measures ranking stability rather than tuning effort. TabPFN is run separately
+(`uv sync --extra tabpfn && make tabpfn`) because one fold is ≈ 136 s on the
+4-core CPU here (its 80-cell sub-grid took ≈ 3.7 h); the committed results and
+figures include it. A graph neural network is left for a follow-up (same
+constraint). Rationale and citations for the model choices:
+[`docs/related-work.md`](docs/related-work.md).
 
 **Analysis:** per-split model rankings; degradation curves (performance vs split
 difficulty); Spearman rank correlation between the leaderboard (scaffold) order

@@ -63,19 +63,22 @@ We re-evaluate model rankings on two TDC ADMET endpoints
 regression) under eight train/test splits spanning two independent difficulty
 axes: structural distance (random, ECFP4 Butina cluster splits at three Tanimoto
 cutoffs, and the standard scaffold split) and physicochemical extrapolation
-(test sets drawn from progressively more property-outlying molecules). Eight
-CPU-only models from three families (boosted trees, classic QSAR baselines, a
-frozen chemical-language-model MLP) are evaluated with five seeds per split.
+(test sets drawn from progressively more property-outlying molecules). Nine
+CPU-only models from four families (boosted trees, classic QSAR baselines, a
+frozen chemical-language-model MLP, and the tabular foundation model TabPFN) are
+evaluated with five seeds per split.
 For the regression endpoint the rank-1 model changes with split difficulty
 along both axes, from CatBoost through Random Forest to a ChemBERTa-embedding
 MLP; for the classification endpoint the tree ensembles hold their lead except
 under the most extreme property-extrapolation split, where the model order
-against the scaffold split falls to Spearman $\rho=0.38$. Comparing the two
+against the scaffold split falls to Spearman $\rho=0.43$. TabPFN, which the
+literature reports beating tree ensembles on tabular data, never tops a single
+split on either endpoint. Comparing the two
 axes directly at matched difficulty shows that the axis itself, not just the
 difficulty level, changes the outcome: for the classification endpoint the two
-hardest splits of either axis agree on model order with only $\rho=0.43$ and
+hardest splits of either axis agree on model order with only $\rho=0.47$ and
 most models degrade 2--3$\times$ faster along the structural axis; for the
-regression endpoint the same comparison gives $\rho=0.83$, so the ranking
+regression endpoint the same comparison gives $\rho=0.77$, so the ranking
 instability is largely axis-independent even though individual models' apparent
 robustness is not.
 
@@ -170,25 +173,25 @@ difficulty is $1-\mathrm{median}$ of that distribution. Difficulty increases
 monotonically along both sweeps on both endpoints.
 
 \subsection*{Models}
-Eight CPU-only models with a unified interface and light fixed hyperparameters
+Nine CPU-only models with a unified interface and light fixed hyperparameters
 (no per-split tuning): four \emph{tree ensembles} (CatBoost, XGBoost, LightGBM,
 Random Forest) and three \emph{kernel/instance/linear} baselines
 (SVM with an RBF kernel, $k$-NN, a linear model --- logistic regression or ridge)
-on the ECFP4-plus-descriptor matrix (standardised for the latter three), and a
+on the ECFP4-plus-descriptor matrix (standardised for the latter three), a
 \emph{chemical language model} (a two-layer MLP on frozen, mean-pooled
-\texttt{DeepChem/ChemBERTa-77M-MLM} embeddings). Tree ensembles are the
-repeatedly validated TDC ADMET front-runners
-\cite{tian2022admetboost,notwell2023fingerprints}. A tabular foundation model,
-TabPFN \cite{hollmann2025tabpfn,pinto2025tabpfn,benhicham2026tabpfn}, is
-implemented as an optional comparator but excluded from the main grid: even in
-its cheapest sensible configuration (PCA to 100 features, training context
-capped at 1000 rows, a single estimator), one fold takes $\approx 136$\,s on the
-target four-core CPU, i.e.\ $\approx 3$\,h for its 80-cell sub-grid. A graph
-neural network is left for a follow-up on the same grounds.
+\texttt{DeepChem/ChemBERTa-77M-MLM} embeddings), and the \emph{tabular foundation
+model} TabPFN \cite{hollmann2025tabpfn,pinto2025tabpfn,benhicham2026tabpfn} on
+the same fingerprint matrix. Tree ensembles are the repeatedly validated TDC
+ADMET front-runners \cite{tian2022admetboost,notwell2023fingerprints}; TabPFN is
+reported to beat them on tabular data. TabPFN is run in its cheapest sensible
+configuration (PCA to 100 features, training context capped at 1000 rows, a
+single estimator) and as a separate step: one fold takes $\approx 136$\,s on the
+target four-core CPU, i.e.\ $\approx 3.7$\,h for its 80-cell sub-grid. A graph
+neural network is left for a follow-up on the same CPU-cost grounds.
 
 \subsection*{Evaluation and statistical analysis}
-The grid is 8 models $\times$ 8 splits $\times$ 2 endpoints $\times$ 5 seeds
-$=640$ cells. The primary metric is ROC-AUC for classification and Spearman
+The grid is 9 models $\times$ 8 splits $\times$ 2 endpoints $\times$ 5 seeds
+$=720$ cells (the 640 non-TabPFN cells plus TabPFN's 80). The primary metric is ROC-AUC for classification and Spearman
 $\rho$ for regression. For each split we compute the model ranking, the
 Spearman rank correlation of that ranking against the scaffold-split ranking
 (with a seed-bootstrap 95\% CI), pairwise model dominance with flip detection
@@ -210,14 +213,18 @@ seed-bootstrap 95\% CI on the difference.
 \subsection*{Classification endpoint (BBB\_Martins)}
 Random Forest is the best single model on 7 of 8 splits, and the four
 tree-ensemble models occupy ranks 1--4 on almost every split. Rank correlation
-against the scaffold order stays high ($\rho \approx 0.83$--$0.98$) along the
+against the scaffold order stays high ($\rho \approx 0.78$--$0.98$) along the
 structural axis and the milder property splits, but falls to
-$\rho = 0.38$ ($95\%\,\mathrm{CI}\ [0.25, 0.62]$) at the most extreme
+$\rho = 0.43$ ($95\%\,\mathrm{CI}\ [0.30, 0.58]$) at the most extreme
 property-extrapolation split, \texttt{property\_0.25}, where ChemBERTa + MLP
 takes rank 1. Robustness (OLS slope of ROC-AUC vs difficulty) is flattest for
 Random Forest ($-0.29$) and steepest for $k$-NN ($-0.59$); ChemBERTa + MLP sits
-in between ($-0.38$). The tree-ensemble lead is thus stable along the
-structural axis but is overturned by a strong property-extrapolation split.
+in between ($-0.38$), and TabPFN ($-0.34$) is tied with the boosted trees.
+TabPFN tracks the tree ensembles closely (family-mean AUROC within $\approx
+0.01$ of them on most splits) but never tops a single split, and at
+\texttt{property\_0.25} drops below even SVM. The tree-ensemble lead is thus
+stable along the structural axis but is overturned by a strong
+property-extrapolation split.
 
 \subsection*{Regression endpoint (Clearance\_Hepatocyte\_AZ)}
 The rank-1 model migrates with difficulty: CatBoost on the easy/mid splits,
@@ -226,14 +233,16 @@ ChemBERTa + MLP on the two hardest splits (\texttt{cluster\_0.4} and
 \texttt{property\_0.25}) -- on both axes. Family-mean $\rho$ for the tree
 ensembles falls from $\approx 0.50$ (\texttt{random}) to $\approx 0.28$
 (\texttt{cluster\_0.4}), while ChemBERTa + MLP falls only from $0.46$ to
-$0.40$. Rank correlation against scaffold drops to $\rho \approx 0.48$--$0.50$
+$0.40$; TabPFN falls from $0.41$ to $0.29$, tracking the trees. Rank correlation
+against scaffold drops to $\rho \approx 0.40$--$0.45$
 (CI lower bound near 0) at the two hardest splits. Robustness slopes are
 flattest for ChemBERTa + MLP ($-0.35$, CI $[-0.59,-0.10]$) and the linear model
-($-0.33$), and steepest for the tree ensembles (CatBoost $-0.94$, LightGBM
-$-0.98$, XGBoost $-1.17$; XGBoost falls to rank 7 on \texttt{cluster\_0.4}). The
-tree-ensemble advantage does not survive harder splits on either axis, while
-the frozen chemical-language-model MLP degrades roughly a third as steeply and
-ends up best.
+($-0.33$), steepest for the tree ensembles (CatBoost $-0.94$, LightGBM
+$-0.98$, XGBoost $-1.17$; XGBoost falls to rank 8 on \texttt{cluster\_0.4}), with
+TabPFN mid-pack at $-0.66$. The tree-ensemble advantage does not survive harder
+splits on either axis, and neither does TabPFN's; the frozen
+chemical-language-model MLP degrades roughly a third as steeply and ends up
+best, beating TabPFN on the two hardest splits of each axis with $P = 1$.
 
 \subsection*{Does the split axis itself change the outcome?}
 \label{sec:axis}
@@ -245,26 +254,28 @@ and the axis-specific tables (\texttt{axis\_robustness\_slopes.csv},
 For \textbf{classification}, the axis matters a great deal. The two hardest
 splits of each axis (\texttt{cluster\_0.4}, \texttt{property\_0.25}) were
 constructed to reach comparable nearest-neighbour-Tanimoto difficulty, yet they
-agree on model order with only $\rho = 0.43$. Axis-specific robustness slopes
+agree on model order with only $\rho = 0.47$. Axis-specific robustness slopes
 diverge sharply: $k$-NN is $-0.71$ on the structural axis vs $-0.22$ on the
 property axis; ChemBERTa + MLP is $-0.48$ vs $-0.15$; SVM is $-0.40$ vs $-0.17$
 -- most models degrade 2--3$\times$ faster along the structural axis (Random
-Forest is the mild exception, $-0.31$ vs $-0.34$). Of 24 (model, rung)
-comparisons, 11 differ significantly (95\% CI excludes 0); at the hardest rung,
+Forest and TabPFN are the near-symmetric exceptions, $-0.31$ vs $-0.34$ and
+$-0.38$ vs $-0.35$). Of 27 (model, rung)
+comparisons, 13 differ significantly (95\% CI excludes 0); at the hardest rung,
 $k$-NN, ChemBERTa + MLP, the linear model, SVM and XGBoost all score lower on
 \texttt{cluster\_0.4} than on \texttt{property\_0.25} (by 0.04--0.13 AUROC).
 For this endpoint, structural and physicochemical difficulty are qualitatively
 different challenges at the same nominal difficulty level.
 
 For \textbf{regression}, the axis matters much less at the level of the
-headline ranking: the same two hardest splits agree with $\rho = 0.83$, so
+headline ranking: the same two hardest splits agree with $\rho = 0.77$, so
 ``harder splits favour ChemBERTa + MLP'' is largely axis-independent. The
-per-model robustness numbers are not, however: the linear model and
-ChemBERTa + MLP both degrade markedly faster on the property axis alone
-(linear: $-0.60$ vs $-0.30$; ChemBERTa + MLP: $-0.63$ vs $-0.23$), while the
-tree ensembles are closer to symmetric (e.g.\ XGBoost $-1.11$ vs $-1.22$).
-ChemBERTa + MLP's flatness is thus concentrated on the structural axis. Only 5
-of 24 matched-rung comparisons are significant, mostly at the mild rung.
+per-model robustness numbers are not, however: the linear model, ChemBERTa + MLP
+and TabPFN all degrade markedly faster on the property axis alone
+(linear: $-0.60$ vs $-0.30$; ChemBERTa + MLP: $-0.63$ vs $-0.23$; TabPFN:
+$-0.93$ vs $-0.41$), while the boosted trees are closer to symmetric (e.g.\
+XGBoost $-1.11$ vs $-1.22$). ChemBERTa + MLP's flatness is thus concentrated on
+the structural axis. Only 6 of 27 matched-rung comparisons are significant,
+mostly at the mild rung.
 
 \textbf{The instability is not solely a Tanimoto-metric artefact}: the
 fingerprint-free property axis reproduces the qualitative ranking shifts seen
@@ -280,7 +291,7 @@ scale-sensitive failures: the linear model, on \texttt{Clearance\_Hepatocyte\_AZ
 $\approx 47$ elsewhere) -- a catastrophic extrapolation that its Spearman score
 does not flag, and mild evidence that linear models are uniquely fragile under
 extreme physicochemical extrapolation. Conversely, for \texttt{BBB\_Martins},
-ranking models by ROC-AUC vs by accuracy agrees with mean $\rho = 0.88$,
+ranking models by ROC-AUC vs by accuracy agrees with mean $\rho = 0.90$,
 confirming the classification headline is not a metric-choice artefact.
 
 \subsection*{Limitations}
@@ -288,9 +299,11 @@ Two endpoints, one classification and one regression -- the axis effect's size
 (and even its sign) differs between them, so conclusions about whether ``the
 axis matters'' should not yet be generalised beyond this pair. Hyperparameters
 are light and fixed; a per-task-tuned tree baseline (in the ADMETboost line of
-work) might be more robust, though such tuning is itself split-specific. No
-graph neural network is included, and TabPFN is registered but not run (both
-CPU-cost limited). The difficulty metric remains a nearest-neighbour-Tanimoto
+work) might be more robust, though such tuning is itself split-specific. TabPFN
+is used untuned and CPU-trimmed (PCA to 100 features, a 1000-row training
+context, a single estimator); a GPU / full-context TabPFN might do better. No
+graph neural network is included (CPU-cost limited). The difficulty metric
+remains a nearest-neighbour-Tanimoto
 statistic even for the property splits; the three ``matched'' rungs are matched
 by construction (choice of cluster threshold / property tail), not by an exact
 difficulty-equalisation procedure, and the residual mismatch (a few percentage
@@ -308,7 +321,10 @@ immune: an extreme property-extrapolation split reshuffles it too. Beyond
 difficulty, the split's \emph{axis} is itself an independent factor -- it
 changes both the degradation rate and the achieved score for
 \texttt{BBB\_Martins}, and changes individual models' apparent robustness (if
-less so the headline ranking) for \texttt{Clearance\_Hepatocyte\_AZ}. Benchmark
+less so the headline ranking) for \texttt{Clearance\_Hepatocyte\_AZ}. Adding
+TabPFN, the tabular foundation model reported to beat tree ensembles, does not
+change any of this: in this untuned CPU-trimmed evaluation it never tops a
+single split on either endpoint. Benchmark
 rankings should therefore be reported against a sweep of split difficulties
 spanning more than one axis, and claims that a given model is ``robust to
 harder splits'' should specify along which axis that robustness was measured.
