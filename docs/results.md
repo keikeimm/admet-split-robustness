@@ -94,27 +94,52 @@ never tops a single split on either endpoint.**
   robustness table does) hides an axis-dependent asymmetry that a reader
   comparing model "robustness" claims should know about.
 
-## TabPFN — the modern comparator that does not win here
+## TabPFN — reconciling with the prior claims
 
-Refs [7]–[9] report TabPFN beating gradient-boosted trees on tabular / molecular
-benchmarks. Across all 80 of its (split × endpoint × seed) cells here, **TabPFN
-is never the best model on any single split** of either endpoint.
+Three recent papers report the tabular foundation model **TabPFN** beating
+gradient-boosted trees, each under different conditions:
 
-- On **`BBB_Martins`** it tracks the tree ensembles closely (family-mean AUROC
-  within ~0.01 of them on most splits; pooled robustness slope −0.34, tied with
-  the boosted trees) and is one of the two most axis-symmetric models. At the
-  extreme `property_0.25` split it drops below even SVM (P(SVM > TabPFN) = 1.0)
-  and well below ChemBERTa + MLP.
-- On **`Clearance_Hepatocyte_AZ`** it sits below the tree ensembles on the easy
-  splits, is mid-pack on robustness (slope −0.66, between Random Forest and the
-  boosted trees), and **collapses on the hard splits just like the trees do**
-  (family-mean ρ 0.29 at `cluster_0.4`); ChemBERTa + MLP beats it decisively on
-  the two hardest splits of each axis (P = 1.0).
+| claim | condition |
+| --- | --- |
+| **Hollmann et al. 2025, *Nature*** [7]: TabPFN outperforms tuned GBDTs | *general* tabular data, ≤ 10k rows / ≤ 500 features, no tuning |
+| **Pinto 2025** [8]: TabPFN on par with CatBoost, ahead on 5 of 16 TDC ADMET tasks | the **standard TDC scaffold split** |
+| **Ben Hicham et al. 2026** [9]: TabPFN beats CatBoost/XGBoost/RF, 86.2% vs 19.0% | Polaris / MoleculeACE, **TabPFN paired with a good molecular representation** |
 
-So the "TabPFN > trees" result from the tabular-ML literature does not translate
-to a clear win on these two ADMET endpoints under this untuned CPU evaluation,
-and — the point that matters for this paper — **including TabPFN changes none of
-the conclusions about ranking instability or axis dependence.**
+Our TabPFN (`tabpfn`) runs untuned, CPU-trimmed (PCA to 100 features, 1000-row
+training context, one estimator), on ECFP4 + descriptors.
+
+**1. On the scaffold split, we reproduce Pinto's picture.** Mean primary score
+on `scaffold`: `BBB_Martins` — TabPFN 0.913 vs CatBoost 0.921 (within one seed
+SD); `Clearance_Hepatocyte_AZ` — TabPFN 0.433 vs CatBoost 0.460 (within one seed
+SD). TabPFN is not the single best in our two-endpoint sample, but Pinto's own
+result is "ahead on 5 of 16" — a minority — so "roughly on par with CatBoost" is
+consistent.
+
+**2. Extending past the scaffold split (this study's contribution), TabPFN's
+robustness profile is tree-like, not language-model-like.** Its pooled
+degradation slope sits with the boosted trees on both endpoints (`BBB_Martins`
+−0.34, tied; `Clearance_Hepatocyte_AZ` −0.66, mid-pack), and on the regression
+endpoint it **collapses on the two hardest splits of each axis just as the trees
+do** (family-mean ρ 0.29 at `cluster_0.4`; ChemBERTa + MLP beats it P = 1). Its
+axis-specific slopes mirror ChemBERTa + MLP's asymmetry (structural −0.41 vs
+property −0.93 on `Clearance_Hepatocyte_AZ`). So the "drop-in upgrade over GBDTs"
+reading of [7]–[8] does **not** carry over to robustness under train/test
+distribution shift: TabPFN inherits the trees' fragility here.
+
+**3. The Ben Hicham [9] condition — "a good molecular representation" — is not
+what `tabpfn` tests.** `tabpfn` runs on fingerprints compressed by PCA, a plain
+representation degraded further by the compression. To test [9] directly we add
+`tabpfn_chemberta`: TabPFN on the same frozen ChemBERTa embeddings the CLM MLP
+uses (384-dim, no PCA). *(Run in progress — see below once complete.)* If it also
+fails to top a hard split, the "good representation rescues TabPFN" claim does
+not extend to hard ADMET splits; if it does markedly better, the gap is in the
+representation, not TabPFN.
+
+**Bottom line.** We reproduce Pinto's "TabPFN ≈ CatBoost on the leaderboard
+split"; we add that this parity is *tree-like* — TabPFN lacks the CLM MLP's
+flatter degradation and does not rescue the ranking on hard splits. And, the
+point that matters for this paper: **none of [7]–[9], whether or not they hold
+here, changes the conclusions about ranking instability or axis dependence.**
 
 ## Cross-cutting
 

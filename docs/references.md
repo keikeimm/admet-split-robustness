@@ -99,21 +99,32 @@ Hutter. *Accurate predictions on small data with a tabular foundation model.***
 Nature 637, 319–326 (2025). DOI 10.1038/s41586-024-08328-6.
 
 - TabPFN, a transformer pre-trained on synthetic tabular tasks, outperforms tuned
-  gradient-boosted trees (XGBoost, CatBoost, LightGBM) on datasets up to ~10k
-  rows / ~500 features, without dataset-specific tuning.
-- Supports: TabPFN as a serious comparator to boosted trees.
+  gradient-boosted trees (XGBoost, CatBoost, LightGBM) on *general* tabular
+  datasets up to ~10k rows / ~500 features, without dataset-specific tuning.
+- **Condition:** general tabular data, not molecular; untuned.
+- Supports: TabPFN as a serious comparator to boosted trees. *This study reproduces
+  the "TabPFN ≈ CatBoost" picture only on the standard split; past it TabPFN's
+  robustness is tree-like (see `results.md`).*
 
 **[8] Pinto (2025).** *(citation details per user — to be completed.)*
 
 - On 16 of 22 TDC ADMET tasks: TabPFN on par with CatBoost, ahead on 5.
+- **Condition:** TDC ADMET, the **standard scaffold split**.
 - Supports: TabPFN benchmarked directly against boosted trees on TDC ADMET.
+  *This study reproduces "TabPFN ≈ CatBoost" on `scaffold` (both endpoints,
+  within one seed SD).*
 
 **[9] Ben Hicham et al. (2026).** *(citation details per user — to be
 completed.)*
 
-- On Polaris and MoleculeACE (some TDC tasks included): TabPFN with a good
-  molecular representation beat CatBoost / XGBoost / RF, win rate 86.2% vs 19.0%.
+- On Polaris and MoleculeACE (some TDC tasks included): TabPFN **paired with a
+  good molecular representation** beat CatBoost / XGBoost / RF, win rate
+  86.2% vs 19.0%.
+- **Condition:** a *good* (learned) molecular representation, not raw
+  fingerprints.
 - Supports: TabPFN + representation over tree ensembles on molecular benchmarks.
+  *This study's `tabpfn` uses PCA-compressed fingerprints (does not test [9]);
+  `tabpfn_chemberta` uses the ChemBERTa embeddings and does (see `results.md`).*
 
 > [8] and [9] could not be independently verified here; fill in the full
 > bibliographic details and re-check the figures before submission.

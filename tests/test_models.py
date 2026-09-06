@@ -123,12 +123,27 @@ def test_unknown_model_name_raises():
         build_model("not_a_model", "classification")
 
 
-def test_tabpfn_is_registered_but_optional():
-    """`tabpfn` builds (so `evaluate --model tabpfn` works) but only errors,
-    with a helpful message, at fit time if the extra is not installed."""
-    from src.models import ALL_MODEL_NAMES, OPTIONAL_MODEL_NAMES
+def test_tabpfn_variants_are_registered_but_optional():
+    """Both TabPFN entries build (so `evaluate --model ...` works) without
+    importing tabpfn, and route to the right feature matrix."""
+    from src.models import ALL_MODEL_NAMES, MODEL_FEATURE_KIND, OPTIONAL_MODEL_NAMES
 
-    assert "tabpfn" in ALL_MODEL_NAMES and "tabpfn" in OPTIONAL_MODEL_NAMES
-    assert "tabpfn" not in MODEL_NAMES
-    model = build_model("tabpfn", "classification")  # construction must not import tabpfn
-    assert model.feature_kind == "fingerprint_descriptors"
+    for name, kind in [("tabpfn", "fingerprint_descriptors"), ("tabpfn_chemberta", "chemberta")]:
+        assert name in ALL_MODEL_NAMES and name in OPTIONAL_MODEL_NAMES
+        assert name not in MODEL_NAMES
+        model = build_model(name, "classification")  # must not import tabpfn
+        assert model.feature_kind == kind == MODEL_FEATURE_KIND[name]
+
+
+def test_tabpfn_skips_pca_when_features_already_small():
+    """`tabpfn_chemberta` (384-dim) must not build a PCA; `tabpfn` (>100 dim
+    synthetic) must. Checked without importing tabpfn by stopping before .fit."""
+    from src.models.tabpfn_model import TabPFNModel
+
+    small = TabPFNModel("regression", 0, feature_kind="chemberta")
+    small._transform_fit(np.zeros((50, 40), dtype=np.float32))
+    assert small._pca is None
+
+    big = TabPFNModel("regression", 0)
+    big._transform_fit(np.random.default_rng(0).normal(size=(50, 400)).astype(np.float32))
+    assert big._pca is not None

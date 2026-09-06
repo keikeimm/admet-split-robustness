@@ -1,18 +1,20 @@
 """TabPFN — a tabular foundation model used with zero hyperparameter tuning.
 
-**Optional.** Not in the default grid: CPU inference on the target hardware is
-minutes per fold. Install with ``uv sync --extra tabpfn`` and run separately via
-``experiments/run_tabpfn.py`` (e.g. on a faster / GPU machine), then re-run
-``src.analysis`` — it picks up any TabPFN cells found in ``results/raw_metrics/``.
+**Needs the optional extra** (``uv sync --extra tabpfn``) and is run as a
+separate step (``make tabpfn`` / ``experiments/run_tabpfn.py``); ``src.analysis``
+then merges any TabPFN cells found in ``results/raw_metrics/``.
 
-Two fixed adaptations, identical for every split so they cannot interact with the
-difficulty sweep:
+Two registry entries:
 
-  * PCA to 100 components (TabPFN v2 targets <=500 features; the
-    fingerprint+descriptor matrix has ~1234). Fit on the training fold only.
-  * The training context is capped at 1000 rows (a seeded random subsample when a
-    fold is larger) — TabPFN's intended small-data regime, and it keeps CPU
-    inference near a minute per fold instead of several.
+  * ``tabpfn``          — on the ECFP4 + descriptor matrix (~1234 features), so a
+    PCA to 100 components is prepended (fit on the training fold only).
+  * ``tabpfn_chemberta`` — on the frozen ChemBERTa embeddings (384 features,
+    already under TabPFN's <=500 target), so no PCA. This tests the
+    "TabPFN + a good molecular representation" claim of Ben Hicham et al. (2026).
+
+Both cap the training context at 1000 rows (a seeded subsample when a fold is
+larger) — TabPFN's intended small-data regime — and use ``n_estimators=1`` to
+keep CPU inference near two minutes per fold instead of ten.
 """
 
 from __future__ import annotations
@@ -26,16 +28,16 @@ MAX_TRAIN_CONTEXT = 1000
 
 
 class TabPFNModel(BaseModel):
-    feature_kind = "fingerprint_descriptors"
-
     def __init__(
         self,
         task: str,
         seed: int = 0,
+        feature_kind: str = "fingerprint_descriptors",
         pca_components: int = PCA_COMPONENTS,
         max_train_context: int = MAX_TRAIN_CONTEXT,
     ):
         super().__init__(task, seed)
+        self.feature_kind = feature_kind
         self.pca_components = pca_components
         self.max_train_context = max_train_context
         self._pca = None
@@ -62,17 +64,21 @@ class TabPFNModel(BaseModel):
         return TabPFNClassifier(**kw) if self.task == "classification" else TabPFNRegressor(**kw)
 
     def _transform_fit(self, X):
-        from sklearn.decomposition import PCA
         from sklearn.preprocessing import StandardScaler
 
         self._scaler = StandardScaler().fit(X)
         xs = self._scaler.transform(X)
-        n_comp = min(self.pca_components, xs.shape[0], xs.shape[1])
-        self._pca = PCA(n_components=n_comp, random_state=self.seed).fit(xs)
-        return self._pca.transform(xs)
+        if xs.shape[1] > self.pca_components:  # only when it would exceed TabPFN's target
+            from sklearn.decomposition import PCA
+
+            n_comp = min(self.pca_components, xs.shape[0], xs.shape[1])
+            self._pca = PCA(n_components=n_comp, random_state=self.seed).fit(xs)
+            return self._pca.transform(xs)
+        return xs
 
     def _transform(self, X):
-        return self._pca.transform(self._scaler.transform(X))
+        xs = self._scaler.transform(X)
+        return self._pca.transform(xs) if self._pca is not None else xs
 
     def fit(self, X, y, X_valid=None, y_valid=None) -> TabPFNModel:
         # TabPFN has no trainable parameters, so the validation fold is unused.

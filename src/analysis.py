@@ -66,7 +66,8 @@ MODEL_FAMILY = {
     "svm": "kernel / instance / linear", "knn": "kernel / instance / linear",
     "linear": "kernel / instance / linear",
     "chemberta_mlp": "ChemBERTa + MLP",
-    "tabpfn": "tabular foundation model",  # optional; only if TabPFN cells exist
+    "tabpfn": "tabular foundation model",           # on fingerprints (opt-in)
+    "tabpfn_chemberta": "tabular foundation model",  # on ChemBERTa embeddings (opt-in)
 }
 FAMILY_COLOR = {
     "tree ensembles": "#2a78d6",
