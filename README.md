@@ -74,9 +74,11 @@ monotonically along both sweeps on both endpoints.
 
 Hyperparameters are fixed at light defaults (no per-split tuning), so the sweep
 measures ranking stability rather than tuning effort. TabPFN is optional and not
-in the default grid — CPU inference is minutes per fold. A graph neural network
-is left for a follow-up (same constraint). Rationale and citations for the model
-choices: [`docs/related-work.md`](docs/related-work.md).
+in the default grid — one fold is ≈ 136 s on the 4-core CPU here even in its
+cheapest configuration, so its 80-cell sub-grid is ≈ 3 h (`make tabpfn` runs it
+as a background job; `src.analysis` then picks the cells up). A graph neural
+network is left for a follow-up (same constraint). Rationale and citations for
+the model choices: [`docs/related-work.md`](docs/related-work.md).
 
 **Analysis:** per-split model rankings; degradation curves (performance vs split
 difficulty); Spearman rank correlation between the leaderboard (scaffold) order

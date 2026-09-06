@@ -52,10 +52,14 @@ work:
   some TDC tasks), TabPFN with a good molecular representation beat
   CatBoost / XGBoost / RF with an 86.2% vs 19.0% win rate.
 
-TabPFN is **not in the default grid** — CPU inference on the target hardware is
-minutes per fold. It is a registered optional model
-(`uv sync --extra tabpfn`, `python -m experiments.run_tabpfn`), meant to be run
-on a faster machine; `src/analysis.py` merges any TabPFN cells it finds.
+TabPFN is **not in the default grid** — even trimmed to its cheapest sensible
+configuration (PCA to 100 features, training context capped at 1000 rows,
+`n_estimators=1`), one fold measured at **≈ 136 s** on the target 4-core CPU
+(`BBB_Martins` / scaffold / seed 0), so its 80-cell sub-grid (8 splits ×
+2 endpoints × 5 seeds) is **≈ 3 h**. It is a registered optional model
+(`uv sync --extra tabpfn`, `make tabpfn` / `python -m experiments.run_tabpfn`),
+meant to be run as a background job or on a faster machine; `src/analysis.py`
+merges any TabPFN cells it finds (it has a reserved family and colour).
 
 ### Chemical language model (frozen ChemBERTa embeddings + MLP)
 

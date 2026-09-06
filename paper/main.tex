@@ -118,42 +118,73 @@ and performance is not measured --- a point made by Guo et al.\
 \cite{guo2024scaffold}, who show scaffold splits overestimate virtual-screening
 performance and propose a continuous clustering alternative. Second, it is a
 \emph{single boundary}: how much a leaderboard would reshuffle under a
-different, equally defensible split is unquantified. % [TODO] cite [4] carefully
+different, equally defensible split is unquantified. There is no direct prior
+work on this; indirect evidence that predictive reliability is uneven across the
+chemical space a single scaffold split carves out comes from
+\cite{tursunbadalov2026conformal}, who identify generic scaffolds as
+calibration-failure hotspots (though that paper's subject is conformal
+prediction, so the connection is loose).
 
-% [TODO] state the contribution relative to Guo et al.: a continuous sweep along
-% two independent axes, focused on leaderboard ranking stability, on a
-% regression endpoint as well as a classification one.
+Relative to \cite{guo2024scaffold}, which compares the scaffold split against
+one alternative (UMAP clustering) for virtual screening, this study runs a
+continuous difficulty sweep along two independent axes and asks specifically
+how the TDC ADMET \emph{leaderboard ranking} moves, on a regression endpoint as
+well as a classification one.
 
 
 \section*{Methods}
-% see ../docs/study-design.md
 
 \subsection*{Endpoints and preprocessing}
-% [TODO] BBB_Martins (n=1965 after dedup), Clearance_Hepatocyte_AZ (n=1020).
-% Canonical-SMILES deduplication: regression = median over replicates,
-% classification = majority vote, ties dropped.
+The classification endpoint is \texttt{BBB\_Martins} (blood--brain-barrier
+penetration, ROC-AUC); the regression endpoint is
+\texttt{Clearance\_Hepatocyte\_AZ} (hepatocyte clearance, Spearman $\rho$). Both
+are on the TDC ADMET leaderboard. TDC ships both with duplicate structures, so
+every SMILES is canonicalised with RDKit and exact structural duplicates are
+collapsed --- regression labels by the median over replicate measurements,
+classification labels by majority vote (tied votes dropped) --- which removes
+the train/test leakage that random and cluster splits would otherwise incur.
+This leaves 1965 molecules for \texttt{BBB\_Martins} (from 2030) and 1020 for
+\texttt{Clearance\_Hepatocyte\_AZ} (from 1213).
 
 \subsection*{Split axes}
-% [TODO] structural: random / cluster_0.8 / scaffold / cluster_0.6 / cluster_0.4
-% (ECFP4 Butina, cutoff 1 - t) + TDC scaffold split.
-% physicochemical: property_0.6 / 0.4 / 0.25 -- test drawn from the most
-% property-outlying `tail` fraction in a standardised 8-descriptor space
-% (MW, cLogP, TPSA, HBD, HBA, RotB, FractionCSP3, aromatic rings).
-% 70/10/20, five seeds each.
+All splits use a 70/10/20 train/valid/test fraction and are generated with five
+seeds each. The \emph{structural-distance} axis is
+\texttt{random}, \texttt{cluster\_0.8}, \texttt{scaffold}, \texttt{cluster\_0.6},
+\texttt{cluster\_0.4}: cluster splits apply Butina clustering to ECFP4 with a
+distance cutoff of $1-t$ and keep whole clusters on one side, so a lower $t$
+merges more neighbourhood into single clusters and widens the train/test gap;
+\texttt{scaffold} is TDC's own Bemis--Murcko scaffold split. The
+\emph{physicochemical-extrapolation} axis is \texttt{property\_0.6},
+\texttt{property\_0.4}, \texttt{property\_0.25}: the test set is drawn from the
+most property-outlying \texttt{tail} fraction of molecules, where outlyingness
+is the Euclidean distance from the dataset centroid in a standardised
+eight-descriptor space (molecular weight, cLogP, TPSA, H-bond donors and
+acceptors, rotatable bonds, FractionCSP3, aromatic rings); a smaller
+\texttt{tail} concentrates the test set further into the property extremes. This
+axis is deliberately not fingerprint-based.
 
 \subsection*{Difficulty metric}
-% [TODO] 1 - median of the test-set nearest-neighbour Tanimoto similarity to
-% train. Monotonic along both sweeps (checked).
+For every split (both axes) we record the distribution of each test molecule's
+nearest-neighbour Tanimoto similarity to the training set; the headline
+difficulty is $1-\mathrm{median}$ of that distribution. Difficulty increases
+monotonically along both sweeps on both endpoints.
 
 \subsection*{Models}
-% [TODO] boosted trees: CatBoost, XGBoost, LightGBM (+ Random Forest);
-% classic QSAR: SVM (RBF), k-NN, linear; CLM: frozen ChemBERTa-77M-MLM
-% embeddings + 2-layer MLP. Light fixed hyperparameters, no per-split tuning.
-% Tree ensembles are the repeatedly validated TDC ADMET front-runners
-% \cite{tian2022admetboost,notwell2023fingerprints}; a tabular foundation model
-% (TabPFN) \cite{hollmann2025tabpfn,pinto2025tabpfn,benhicham2026tabpfn} is
-% provided as an optional comparator but excluded from the main grid on CPU-cost
-% grounds.
+Eight CPU-only models with a unified interface and light fixed hyperparameters
+(no per-split tuning): four \emph{tree ensembles} (CatBoost, XGBoost, LightGBM,
+Random Forest) and three \emph{kernel/instance/linear} baselines
+(SVM with an RBF kernel, $k$-NN, a linear model --- logistic regression or ridge)
+on the ECFP4-plus-descriptor matrix (standardised for the latter three), and a
+\emph{chemical language model} (a two-layer MLP on frozen, mean-pooled
+\texttt{DeepChem/ChemBERTa-77M-MLM} embeddings). Tree ensembles are the
+repeatedly validated TDC ADMET front-runners
+\cite{tian2022admetboost,notwell2023fingerprints}. A tabular foundation model,
+TabPFN \cite{hollmann2025tabpfn,pinto2025tabpfn,benhicham2026tabpfn}, is
+implemented as an optional comparator but excluded from the main grid: even in
+its cheapest sensible configuration (PCA to 100 features, training context
+capped at 1000 rows, a single estimator), one fold takes $\approx 136$\,s on the
+target four-core CPU, i.e.\ $\approx 3$\,h for its 80-cell sub-grid. A graph
+neural network is left for a follow-up on the same grounds.
 
 \subsection*{Evaluation and statistical analysis}
 The grid is 8 models $\times$ 8 splits $\times$ 2 endpoints $\times$ 5 seeds
