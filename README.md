@@ -14,32 +14,37 @@ difficulty varies continuously, and asks how stable the resulting ranking is.
 
 ## Result so far
 
-*(9 models, 8 splits, 5 seeds, 2 endpoints — draft; full numbers in
+*(10 models, 8 splits, 5 seeds, 2 endpoints — draft; full numbers in
 [`docs/results.md`](docs/results.md) and [`results/analysis/`](results/analysis/summary.md))*
 
 The ranking is far less stable for the regression endpoint than the
 classification one, and the instability appears on the **non-Tanimoto** property
 split axis too. But the two axes are not interchangeable: at matched difficulty,
 *which* axis is used changes the outcome — a lot for classification, less for
-regression. **TabPFN**, the modern tabular-foundation-model comparator, never
+regression. **TabPFN**, the modern tabular-foundation-model comparator (run on
+PCA-compressed fingerprints and, separately, on ChemBERTa embeddings), never
 tops a single split on either endpoint.
 
 - **`BBB_Martins`** (classification): tree ensembles (Random Forest best on 7/8
   splits) hold ranks 1–4 across the sweep — *except* the most extreme
   property-extrapolation split, where the model order vs scaffold drops to
-  ρ = 0.43 and ChemBERTa + MLP takes first. The two hardest splits of each axis
-  agree on model order with only ρ = 0.47, and most models degrade 2–3× faster
-  along the structural axis than the property axis at matched difficulty. TabPFN
-  tracks the tree ensembles (robustness slope −0.34, tied).
+  ρ = 0.48 and ChemBERTa + MLP takes first. The two hardest splits of each axis
+  agree on model order with only ρ = 0.50, and most models degrade 2–3× faster
+  along the structural axis than the property axis at matched difficulty. Both
+  TabPFN variants track the tree ensembles (robustness slope −0.34 / −0.39) — the
+  ChemBERTa representation does not help here.
 - **`Clearance_Hepatocyte_AZ`** (regression): the rank-1 model migrates
   CatBoost → Random Forest → ChemBERTa + MLP as the split hardens (both axes).
   Boosted trees degrade steeply (slope of ρ vs difficulty −0.9 to −1.2);
   ChemBERTa + MLP is near-flat overall (−0.35) — though that flatness is
-  concentrated on the structural axis (−0.23 vs −0.63 on property alone). TabPFN
-  is mid-pack (−0.66) and collapses on the hard splits like the trees. The two
-  hardest splits of each axis agree on model order with ρ = 0.77, so the
-  "harder splits favour ChemBERTa + MLP" headline is fairly axis-independent
-  even though the per-model robustness numbers are not.
+  concentrated on the structural axis (−0.23 vs −0.63 on property alone).
+  Fingerprint-`tabpfn` is mid-pack (−0.66) and collapses on the hard splits like
+  the trees, but `tabpfn_chemberta` — TabPFN on the same ChemBERTa embeddings —
+  has the *flattest* slope of all ten models (−0.20) and matches ChemBERTa + MLP
+  on the hardest splits, the one place the [9] "good representation" condition
+  reproduces. The two hardest splits of each axis agree on model order with
+  ρ = 0.82, so the "harder splits favour ChemBERTa + MLP" headline is fairly
+  axis-independent even though the per-model robustness numbers are not.
 
 ![performance vs split difficulty](results/figures/degradation.png)
 ![model rank per split](results/figures/ranking_stability.png)
@@ -73,14 +78,14 @@ monotonically along both sweeps on both endpoints.
 | tree ensembles | CatBoost, XGBoost, LightGBM, Random Forest | ECFP4 (1024 bit) + ~210 RDKit descriptors |
 | kernel / instance / linear | SVM (RBF), k-NN, linear (logistic / ridge) | same, standardised |
 | chemical language model | ChemBERTa embeddings + 2-layer MLP | frozen `DeepChem/ChemBERTa-77M-MLM` mean-pooled embeddings |
-| tabular foundation model | TabPFN (CPU-trimmed: PCA-100, 1000-row context, 1 estimator) | same |
+| tabular foundation model | TabPFN — `tabpfn` (CPU-trimmed: PCA-100, 1000-row context, 1 estimator) and `tabpfn_chemberta` | `tabpfn`: ECFP4 + descriptors; `tabpfn_chemberta`: frozen ChemBERTa embeddings (no PCA) |
 
 Hyperparameters are fixed at light defaults (no per-split tuning), so the sweep
-measures ranking stability rather than tuning effort. TabPFN is run separately
-(`uv sync --extra tabpfn && make tabpfn`) because one fold is ≈ 136 s on the
-4-core CPU here (its 80-cell sub-grid took ≈ 3.7 h); the committed results and
-figures include it. A graph neural network is left for a follow-up (same
-constraint). Rationale and citations for the model choices:
+measures ranking stability rather than tuning effort. The two TabPFN variants are
+run separately (`uv sync --extra tabpfn && make tabpfn`) because one fold is
+≈ 136–200 s on the 4-core CPU here (each 80-cell sub-grid took ≈ 3.7 h); the
+committed results and figures include both. A graph neural network is left for a
+follow-up (same constraint). Rationale and citations for the model choices:
 [`docs/related-work.md`](docs/related-work.md).
 
 **Analysis:** per-split model rankings; degradation curves (performance vs split

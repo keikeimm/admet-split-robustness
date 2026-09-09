@@ -65,9 +65,16 @@ on CatBoost (`BBB_Martins` 0.913 vs 0.921; `Clearance_Hepatocyte_AZ` 0.433 vs
 0.460 — both within one seed SD), reproducing [8]. Past the scaffold split its
 robustness is *tree-like*: pooled slope with the boosted trees on both
 endpoints, and on the regression endpoint it collapses on the hard splits like
-the trees (ChemBERTa + MLP beats it P = 1 on the two hardest of each axis). It
-never tops a single split. `tabpfn_chemberta` tests whether a better
-representation changes this — see [`results.md`](results.md).
+the trees (ChemBERTa + MLP beats it P = 1 on the two hardest of each axis).
+
+**What the representation swap did** (`tabpfn_chemberta`, the [9] condition):
+sharply endpoint-dependent. On `Clearance_Hepatocyte_AZ` it turns the tree-like
+collapse into the *flattest degradation of all ten models* (pooled slope −0.20
+vs −0.66 for fingerprint-`tabpfn`), matching ChemBERTa + MLP on the hardest
+splits — the direction [9] predicts. On `BBB_Martins` it does nothing (slightly
+worse than fingerprint-`tabpfn` on almost every split). Neither variant tops a
+single split on either endpoint. See [`results.md`](results.md) for the full
+reconciliation.
 
 The point for this paper: none of [7]–[9], whether they hold here or not,
 changes the conclusions about ranking instability or axis dependence.

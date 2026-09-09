@@ -124,7 +124,11 @@ completed.)*
   fingerprints.
 - Supports: TabPFN + representation over tree ensembles on molecular benchmarks.
   *This study's `tabpfn` uses PCA-compressed fingerprints (does not test [9]);
-  `tabpfn_chemberta` uses the ChemBERTa embeddings and does (see `results.md`).*
+  `tabpfn_chemberta` uses the ChemBERTa embeddings and does. Result: partial
+  reproduction — on the regression endpoint the ChemBERTa representation gives
+  TabPFN the flattest degradation slope of any model (robustness parity with
+  ChemBERTa + MLP), but on classification it does not help and neither variant
+  tops a split (see `results.md`).*
 
 > [8] and [9] could not be independently verified here; fill in the full
 > bibliographic details and re-check the figures before submission.
