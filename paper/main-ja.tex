@@ -450,7 +450,16 @@ scaffold で一度チューニングした CatBoost は(2エンドポイント�
 \texttt{v[TODO]})。全データセットは TDC ADMET ベンチマークのもので、
 パイプラインが \texttt{PyTDC} 経由で自動取得する。実行環境(Python 3.11、
 CPU のみ)は \texttt{pyproject.toml} と \texttt{uv.lock} に固定されており、
-\texttt{make reproduce} が生データから全表・全図を再生成する。
+\texttt{make reproduce} が生データから全表・全図を再生成する。コードに加え、
+モデルを再実行せずに結果を監査できるよう中間生成物もバージョン管理している:
+全分割の訓練・検証・テストの厳密なインデックスと最近傍類似度、分割ごとの
+難易度サマリ、チューニング済み CatBoost のハイパーパラメータ、セルごとの
+指標を平坦化した表(\texttt{results/raw\_metrics/all\_metrics.csv})、
+および結果生成時のパッケージバージョンと git コミットの記録
+(\texttt{results/analysis/run\_metadata.json})。専用テスト
+(\texttt{tests/test\_grid\_integrity.py})がこの表に欠損・重複・範囲外の
+セルがないかを検証し、継続的インテグレーション(CI)が push のたびに
+高速テストスイートと分割の健全性チェックを自動実行する。
 
 \paragraph{Competing interests}\quad The authors declare that they have no competing interests.
 

@@ -1,0 +1,25 @@
+{
+  "recorded_at_utc": "2026-09-10T12:30:58+00:00",
+  "git_commit": "395ed759b0d00cf7695f967980a7c7d5f1fd72db",
+  "git_branch": "main",
+  "git_dirty": true,
+  "python_version": "3.11.16",
+  "platform": "Linux-6.18.34+rpt-rpi-2712-aarch64-with-glibc2.41",
+  "machine": "aarch64",
+  "cpu_count": 4,
+  "package_versions": {
+    "pytdc": "0.4.1",
+    "rdkit": "2023.9.6",
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.6.1",
+    "catboost": "1.2.10",
+    "xgboost": "3.2.0",
+    "lightgbm": "4.7.0",
+    "torch": "2.5.1",
+    "transformers": "4.44.2",
+    "statsmodels": "0.15.0",
+    "matplotlib": "3.11.1"
+  }
+}

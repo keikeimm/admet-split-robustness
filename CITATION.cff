@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: >-
+  If you use this code, data, or findings, please cite the manuscript (see
+  `preferred-citation`) and/or this software repository.
+type: software
+title: >-
+  admet-split-robustness: how robust is the TDC ADMET leaderboard ranking to
+  the choice of train/test split?
+authors:
+  - family-names: Mizutani
+    given-names: Keisuke
+repository-code: "https://github.com/keikeimm/admet-split-robustness"
+license: MIT
+keywords:
+  - ADMET prediction
+  - benchmarking
+  - data splitting
+  - scaffold split
+  - model evaluation
+  - Therapeutics Data Commons
+preferred-citation:
+  type: article
+  title: >-
+    How robust is the TDC ADMET leaderboard ranking to the choice of
+    train/test split?
+  authors:
+    - family-names: Mizutani
+      given-names: Keisuke
+  status: preprint
+  notes: >-
+    Manuscript in preparation for Journal of Cheminformatics; update this
+    entry (journal, volume, DOI) on acceptance. See paper/main.tex.

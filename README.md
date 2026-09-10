@@ -1,5 +1,7 @@
 # admet-split-robustness
 
+[![test](https://github.com/keikeimm/admet-split-robustness/actions/workflows/test.yml/badge.svg)](https://github.com/keikeimm/admet-split-robustness/actions/workflows/test.yml)
+
 **How much of the TDC ADMET leaderboard ranking is an artefact of the split?**
 
 The Therapeutics Data Commons (TDC) ADMET benchmark ranks models on a single,
@@ -121,8 +123,12 @@ train/test leak or features/labels get misaligned.
 ```
 admet-split-robustness/
 ├── data/
-│   ├── raw/               # datasets as downloaded from TDC
-│   └── processed/         # deduplicated splits + cached features
+│   ├── raw/               # datasets as downloaded from TDC (regenerated, not tracked)
+│   └── processed/         # deduplicated splits + cached features; the split
+│                          # indices, nearest-neighbour similarities, difficulty
+│                          # summaries, and tuned-CatBoost params ARE tracked
+│                          # (force-added -- see .gitignore) for transparency;
+│                          # the bulky feature matrices (*.npy, ~55 MB) are not
 ├── src/
 │   ├── data_loading.py    # TDC retrieval + canonical-SMILES deduplication
 │   ├── splits.py          # the four split strategies + nearest-neighbour similarity
@@ -137,13 +143,21 @@ admet-split-robustness/
 │   ├── configs/           # experiment settings (YAML)
 │   ├── check_splits.py    # validates the generated splits (sizes, coverage, monotonic difficulty)
 │   ├── check_features.py  # validates the cached features (row alignment, finiteness)
+│   ├── tune_catboost.py   # scaffold-only hyperparameter search for catboost_tuned
+│   ├── record_run_metadata.py  # snapshots git commit + package versions used
 │   └── run_tabpfn.py      # runs the optional TabPFN cells
-├── tests/                 # pytest correctness suite (see below)
+├── tests/                 # pytest correctness suite (see below), incl.
+│                          # test_grid_integrity.py, which checks the
+│                          # *committed* all_metrics.csv for missing/duplicate
+│                          # cells and out-of-range metrics
 ├── docs/                  # motivation, related work, study design, results, references
 ├── paper/                 # Journal of Cheminformatics manuscript (BMC LaTeX) + submission guide
 └── results/
-    ├── raw_metrics/       # one JSON per model × split × endpoint × seed, + all_metrics.csv
-    ├── analysis/          # rankings, rank correlation, dominance, robustness slopes, summary.md
+    ├── raw_metrics/       # all_metrics.csv (tracked: the flat per-cell metric
+    │                      # table analysis.py consumes); the bulkier per-cell
+    │                      # JSON records with raw predictions are not tracked
+    ├── analysis/          # rankings, rank correlation, dominance, robustness
+    │                      # slopes, summary.md, run_metadata.json (tracked)
     └── figures/           # degradation.png, ranking_stability.png
 ```
 
@@ -191,6 +205,11 @@ uv run pytest -m "not slow"    # quick subset (synthetic data only, no artefacts
 
 `slow` tests cross-check the live extractors against the cached artefacts and
 need `build_splits` / `build_features` to have run (they skip cleanly otherwise).
+`tests/test_grid_integrity.py` is fast (it just reads the committed
+`all_metrics.csv`, tracked in git) and checks the actual grid output for
+missing cells, duplicates, and out-of-range metrics — it skips cleanly if
+`all_metrics.csv` isn't there yet, and otherwise runs on every `pytest`
+invocation without needing the models or a rebuild.
 
 ### Data preprocessing
 

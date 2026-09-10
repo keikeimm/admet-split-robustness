@@ -29,6 +29,7 @@ evaluate: tune
 
 analysis: evaluate
 	uv run python -m src.analysis
+	uv run python -m experiments.record_run_metadata
 
 # optional: the TabPFN cells (needs `uv sync --extra tabpfn`); re-run analysis after
 tabpfn: features

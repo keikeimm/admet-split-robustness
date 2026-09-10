@@ -1,0 +1,37 @@
+name: test
+
+# Fast, network-free validation on every push/PR: the pytest correctness
+# suite (synthetic data + the committed grid-integrity checks) and the split
+# sanity checks. This does NOT rebuild features or re-run the model grid
+# (that needs a TDC/HuggingFace download and CPU-hours, and the tuned
+# hyperparameters, split indices, and metric table are already committed) --
+# it is a "the code still does what the repo's own committed artefacts say
+# it does" signal, not a full reproduction.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "0.5.x"
+
+      - name: Set up Python
+        run: uv python install 3.11
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Fast test suite (no network, no model grid)
+        run: uv run pytest -m "not slow" -q
+
+      - name: Split sanity checks (against the committed split artefacts)
+        run: uv run python -m experiments.check_splits

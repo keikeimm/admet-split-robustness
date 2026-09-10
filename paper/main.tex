@@ -454,7 +454,18 @@ Therapeutics Data Commons ADMET benchmark and are downloaded automatically by
 the pipeline through \texttt{PyTDC}. The computational environment
 (Python~3.11, CPU only) is pinned in \texttt{pyproject.toml} and
 \texttt{uv.lock}; \texttt{make reproduce} regenerates every table and figure
-from the raw data.
+from the raw data. Beyond the code, the repository version-controls the
+intermediate artefacts needed to audit the results without re-running any
+model: the exact train/valid/test indices and nearest-neighbour-similarity
+values for every split, the per-split difficulty summaries, the tuned
+CatBoost hyperparameters, the flat per-cell metric table
+(\texttt{results/raw\_metrics/all\_metrics.csv}), and a record of the exact
+package versions and git commit used to produce the committed results
+(\texttt{results/analysis/run\_metadata.json}). A dedicated test
+(\texttt{tests/test\_grid\_integrity.py}) checks that committed table for
+missing, duplicated, or out-of-range cells, and a continuous-integration
+workflow re-runs the fast test suite and the split sanity checks on every
+push.
 
 \subsection*{Competing interests}
 The authors declare that they have no competing interests.

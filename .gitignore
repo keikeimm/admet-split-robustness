@@ -12,12 +12,23 @@ data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
-# (the tuned CatBoost hyperparameters, data/processed/*/tuned_catboost.json, are
-# force-added to the repo -- tiny, deterministic, part of the catboost_tuned
-# model definition -- but everything else under data/processed/ regenerates)
+# The following small-to-moderate intermediates ARE force-added
+# (`git add -f`) for transparency/reproducibility, even though this blanket
+# rule ignores them by default -- see docs/results.md "Reproducibility" and
+# the commit that added them:
+#   data/processed/*/tuned_catboost.json   tiny; the catboost_tuned definition
+#   data/processed/*/split_difficulty.csv  tiny; per-split difficulty summary
+#   data/processed/*/splits/*.json         ~2 MB; exact train/valid/test indices
+#   data/processed/*/nn_sim/*.npy          ~1 MB; per-test nearest-neighbour
+#                                           Tanimoto similarity (the difficulty
+#                                           metric's raw input)
+# Left regenerable-only (bulky, deterministic given the code + public data, so
+# lower audit value per byte): data/processed/*/features/*.npy (~55 MB total).
 
-# Results: the bulky per-cell raw metrics regenerate from the grid; the
-# analysis tables and figures are small and are version-controlled.
+# Results: the bulky per-cell JSON records (with raw predictions) regenerate
+# from the grid and are left out; all_metrics.csv -- the flat per-cell metric
+# table analysis.py actually consumes -- is force-added so the full analysis
+# (every table/figure) reproduces without re-running any model.
 results/raw_metrics/*
 !results/raw_metrics/.gitkeep
 results/figures/*
