@@ -3,13 +3,13 @@
 ## Why ADMET benchmark design matters
 
 Early prediction of ADMET properties (absorption, distribution, metabolism,
-excretion, toxicity) helps drug programmes drop doomed candidates before they
-consume development budget. A candidate that fails on pharmacokinetics or
+excretion, toxicity) is central to reducing late-stage attrition in drug
+discovery: a candidate that fails on pharmacokinetics or
 safety late in development wastes far more of a programme's budget than one
 screened out early [1].
 
-A large number of machine-learning models have been proposed for this task.
-Adoption in industry nevertheless remains limited: for *ADME* prediction
+To address this, machine-learning-based ADMET prediction is expected to help
+early in drug discovery. Adoption in industry nevertheless remains limited: for *ADME* prediction
 specifically (absorption, distribution, metabolism, excretion — this survey's
 own category, distinct from ADMET, which adds toxicity), reported uptake is
 around 29% [2], and the barrier is less raw model accuracy than whether a
