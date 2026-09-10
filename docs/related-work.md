@@ -25,9 +25,9 @@ model.
 
 The repeatedly validated front-runners on the TDC ADMET benchmark:
 
-- **Tian, Ketkar & Tao (2022), ADMETboost** [4] — an XGBoost pipeline that placed
+- **Tian, Ketkar & Tao (2022), ADMETboost** [6] — an XGBoost pipeline that placed
   first on 18 of 22 TDC ADMET tasks and in the top three on 21 of 22.
-- **Notwell & Wood (2023)** [5] — random forest / SVM on ECFP consistently beat
+- **Notwell & Wood (2023)** [7] — random forest / SVM on ECFP consistently beat
   the deep-learning methods of the time; a CatBoost + multi-fingerprint
   combination reached the top three on 19 of 22 tasks.
 
@@ -54,18 +54,18 @@ van Tilborg et al. 2022 (table above); all CPU-cheap.
 Three recent papers report TabPFN beating boosted trees, each under different
 conditions:
 
-- **Hollmann et al. (2025), *Nature*** [6] — TabPFN outperforms tuned
+- **Hollmann et al. (2025), *Nature*** [8] — TabPFN outperforms tuned
   gradient-boosted trees on *general* tabular data (≤ ~10k rows, ≤ ~500
   features), untuned.
-- **Pinto (2025)** [7] — on 16 of 22 TDC ADMET tasks, TabPFN was on par with
+- **Pinto (2025)** [9] — on 16 of 22 TDC ADMET tasks, TabPFN was on par with
   CatBoost and ahead on 5, **on the standard scaffold split**.
-- **Ben Hicham et al. (2026)** [8] — on Polaris and MoleculeACE (some TDC tasks),
+- **Ben Hicham et al. (2026)** [10] — on Polaris and MoleculeACE (some TDC tasks),
   TabPFN **paired with a good molecular representation** beat CatBoost / XGBoost /
   RF, 86.2% vs 19.0%.
 
 Two registry entries test these: `tabpfn` (on the fingerprint + descriptor
 matrix, PCA to 100 features) and `tabpfn_chemberta` (on the frozen ChemBERTa
-embeddings, no PCA — the [8] "good representation" condition). Both run untuned,
+embeddings, no PCA — the [10] "good representation" condition). Both run untuned,
 CPU-trimmed (1000-row training context, `n_estimators=1`); one fold is
 ≈ 136–200 s on the 4-core CPU here, so they run on the **two anchor endpoints
 only** (`BBB_Martins`, `Clearance_Hepatocyte_AZ`). `uv sync --extra tabpfn &&
@@ -75,21 +75,21 @@ cross-endpoint tables and reports them via `tabpfn_addendum`.
 
 **What TabPFN did** (`tabpfn`, on fingerprints): on the scaffold split it lands
 on CatBoost (`BBB_Martins` 0.913 vs 0.921; `Clearance_Hepatocyte_AZ` 0.433 vs
-0.460 — both within one seed SD), reproducing [7]. Past the scaffold split its
+0.460 — both within one seed SD), reproducing [9]. Past the scaffold split its
 robustness is *tree-like*: pooled slope with the boosted trees on both
 endpoints, and on the regression endpoint it collapses on the hard splits like
 the trees (ChemBERTa + MLP beats it P = 1 on the two hardest of each axis).
 
-**What the representation swap did** (`tabpfn_chemberta`, the [8] condition):
+**What the representation swap did** (`tabpfn_chemberta`, the [10] condition):
 sharply endpoint-dependent. On `Clearance_Hepatocyte_AZ` it turns the tree-like
 collapse into the *flattest degradation slope of any model* (pooled slope −0.20
 vs −0.66 for fingerprint-`tabpfn`), matching ChemBERTa + MLP on the hardest
-splits — the direction [8] predicts. On `BBB_Martins` it does nothing (slightly
+splits — the direction [10] predicts. On `BBB_Martins` it does nothing (slightly
 worse than fingerprint-`tabpfn` on almost every split). Neither variant tops a
 single split on either anchor endpoint. See [`results.md`](results.md) for the
 full reconciliation.
 
-The point for this paper: none of [6]–[8], whether they hold here or not,
+The point for this paper: none of [8]–[10], whether they hold here or not,
 changes the conclusions about ranking instability or axis dependence.
 
 ### Chemical language model (frozen ChemBERTa embeddings + MLP)

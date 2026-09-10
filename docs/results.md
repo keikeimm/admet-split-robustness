@@ -228,13 +228,13 @@ gradient-boosted trees, each under different conditions:
 
 | claim | condition |
 | --- | --- |
-| **Hollmann et al. 2025, *Nature*** [6]: TabPFN outperforms tuned GBDTs | *general* tabular data, ≤ 10k rows / ≤ 500 features, no tuning |
-| **Pinto 2025** [7]: TabPFN on par with CatBoost, ahead on 5 of 16 TDC ADMET tasks | the **standard TDC scaffold split** |
-| **Ben Hicham et al. 2026** [8]: TabPFN beats CatBoost/XGBoost/RF, 86.2% vs 19.0% | Polaris / MoleculeACE, **TabPFN paired with a good molecular representation** |
+| **Hollmann et al. 2025, *Nature*** [8]: TabPFN outperforms tuned GBDTs | *general* tabular data, ≤ 10k rows / ≤ 500 features, no tuning |
+| **Pinto 2025** [9]: TabPFN on par with CatBoost, ahead on 5 of 16 TDC ADMET tasks | the **standard TDC scaffold split** |
+| **Ben Hicham et al. 2026** [10]: TabPFN beats CatBoost/XGBoost/RF, 86.2% vs 19.0% | Polaris / MoleculeACE, **TabPFN paired with a good molecular representation** |
 
 We run `tabpfn` (untuned, CPU-trimmed: PCA to 100 features, 1000-row context, one
 estimator) and `tabpfn_chemberta` (TabPFN on the frozen ChemBERTa embeddings, no
-PCA — the [8] "good representation" condition) on the two anchor endpoints.
+PCA — the [10] "good representation" condition) on the two anchor endpoints.
 
 **1. On the scaffold split we reproduce Pinto's picture.** `BBB_Martins`
 `tabpfn` 0.913 vs CatBoost 0.921; `Clearance_Hepatocyte_AZ` `tabpfn` 0.433 vs
@@ -244,10 +244,10 @@ CatBoost 0.460 — both within one seed SD.
 Pooled slope with the boosted trees on both endpoints (`BBB_Martins` −0.34;
 `Clearance_Hepatocyte_AZ` −0.66); on the regression endpoint it collapses on the
 two hardest splits (`cluster_0.4` 0.293, `property_0.25` 0.264; ChemBERTa + MLP
-beats it P = 1). So the "drop-in upgrade over GBDTs" reading of [6]–[7] does not
+beats it P = 1). So the "drop-in upgrade over GBDTs" reading of [8]–[9] does not
 carry over to robustness under distribution shift.
 
-**3. Swapping to the ChemBERTa representation — the [8] condition — helps, and
+**3. Swapping to the ChemBERTa representation — the [10] condition — helps, and
 only for regression.**
 
 - `Clearance_Hepatocyte_AZ`: `tabpfn_chemberta`'s slope goes from −0.66
@@ -258,9 +258,9 @@ only for regression.**
   every split (`scaffold` 0.892 vs 0.913), slope −0.39 vs −0.34.
 - **Neither variant tops a single split on either endpoint.** So a good
   representation buys TabPFN *robustness parity* on the regression endpoint, not
-  the outright dominance [8] reports.
+  the outright dominance [10] reports.
 
-**Bottom line.** None of [6]–[8], whether or not they hold here, changes the
+**Bottom line.** None of [8]–[10], whether or not they hold here, changes the
 conclusions about ranking instability or axis dependence.
 
 ## Cross-cutting
