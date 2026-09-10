@@ -62,6 +62,22 @@ fitting a slope *within* each axis (`axis_robustness_slopes` in
 Lower Tanimoto cutoff → coarser clusters → whole neighbourhoods forced onto one
 side → larger generalisation gap.
 
+**How a cluster split actually assigns train/valid/test** (`_assign_groups` in
+`src/splits.py`) — this is a common point of confusion, so spelled out
+precisely: Butina clustering at a given cutoff produces some number of
+clusters (typically dozens to hundreds, *not* a small fixed count). To build
+one split: shuffle the clusters using the split's seed; then walk the shuffled
+order and pour clusters — *whole*, never split — first into `test` until the
+next cluster would push it past 20% of the dataset, then into `valid` until
+the next would push it past 10%, and put everything left over in `train`.
+Difficulty is therefore an *emergent* consequence of cluster size, not a
+deliberate choice of "the most different clusters go to test": a lower
+Tanimoto cutoff merges more molecules into fewer, larger clusters, so whole
+neighbourhoods of similar compounds are more likely to land together on one
+side of the (still effectively random) partition, widening the train/test gap
+on average across seeds. `scaffold` is built the same way, substituting
+scaffold groups for Butina clusters.
+
 ### Axis 2 — physicochemical extrapolation (3 splits)
 
 | split | construction |
@@ -70,10 +86,42 @@ side → larger generalisation gap.
 | `property_0.4` | … most outlying 40% |
 | `property_0.25` | … most outlying 25% — test packed into the property extremes |
 
-Outlyingness = Euclidean distance from the dataset centroid in a standardised
+**This axis works by a different, rank-based mechanism** (`property_split` in
+`src/splits.py`), not by the shuffle-and-pour-clusters logic above: outlyingness
+is the Euclidean distance from the dataset centroid in a standardised
 8-descriptor space (MolWt, cLogP, TPSA, HBD, HBA, rotatable bonds, FractionCSP3,
-aromatic rings). This axis is **not** fingerprint-based, so it checks that any
-ranking instability is not an artefact of the Tanimoto metric.
+aromatic rings); molecules are ranked by outlyingness, the most-outlying `tail`
+fraction becomes a candidate pool, and `test` is sampled from that pool
+(`train`/`valid` split randomly from the rest). A smaller `tail` concentrates
+the pool, and hence the test set, further into the property extremes. This
+axis is deliberately **not** fingerprint-based, so it checks that any ranking
+instability is not an artefact of the Tanimoto metric specifically.
+
+**Is one combined Euclidean distance over 8 descriptors a valid way to define
+"physicochemical extrapolation"?** Only partially, and this is a real
+limitation, not just a design footnote. Collapsing 8 descriptors into one
+distance treats them as equally weighted and orthogonal; they are not. Pooled
+across all 8 endpoints (`experiments/check_property_descriptors.py`):
+
+- 10 of the 28 descriptor pairs have `|r| ≥ 0.5` (up to `r = 0.88` between TPSA
+  and H-bond-acceptor count) — MolWt/TPSA/HBD/HBA/RotB form a correlated
+  "molecular size / polarity" cluster, and FractionCSP3 anti-correlates with
+  aromatic-ring count (`r = -0.63`).
+- The first two principal components of the standardised 8-D space already
+  explain 73.5% of the variance — effectively ~2 latent factors, not 8
+  independent axes.
+
+So the combined distance is dominated by a small number of factors, and it
+cannot say *which* individual property drives a given molecule's outlyingness
+— a molecule can be "outlying" because of MW alone, cLogP alone, or some
+combination, and this axis does not distinguish those cases. It was used
+because it gives one difficulty scale applicable identically across all 8
+endpoints regardless of which individual property matters most for a given
+one. A single-property sweep (e.g. splitting on cLogP alone, repeated per
+property) would be more interpretable per property, and a covariance-aware
+distance (Mahalanobis, or Euclidean in a PCA-whitened space) would not conflate
+correlated descriptors the way raw standardised Euclidean does — neither was
+run here; see Limitations in `results.md`.
 
 ## Difficulty metric
 

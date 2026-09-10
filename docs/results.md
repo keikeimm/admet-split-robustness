@@ -324,6 +324,15 @@ model with the single best scaffold-split score.
 - The difficulty axis is a nearest-neighbour Tanimoto statistic even for the
   property-extrapolation splits; a fully axis-independent difficulty metric
   (e.g. a train-vs-test domain-classifier AUC) is future work.
+- The physicochemical-extrapolation axis collapses 8 descriptors into one
+  Euclidean distance, treating them as equally weighted and orthogonal. They
+  are not: 10 of 28 descriptor pairs have `|r| ≥ 0.5` pooled across the 8
+  endpoints, and the first two principal components already explain 73.5% of
+  the variance (`experiments/check_property_descriptors.py`; see
+  `study-design.md` for the full breakdown). The combined distance cannot
+  attribute a molecule's outlyingness to a specific property and is not
+  equivalent to sweeping each property independently; a single-property sweep
+  or a covariance-aware distance (Mahalanobis / PCA-whitened) was not tested.
 - The three "matched" rungs are matched by construction, not by an exact
   difficulty-equalisation procedure; the residual mismatch is a few hundredths
   of the difficulty scale (see `axis_matched_comparison.csv`).
