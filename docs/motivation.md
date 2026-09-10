@@ -2,29 +2,23 @@
 
 ## Why ADMET benchmark design matters
 
-In drug discovery, the later a candidate's failure on pharmacokinetics or
-safety is discovered, the more of a programme's budget has already been spent
-reaching that point. Identifying such failures as early as possible is
-therefore central to reducing costly late-stage attrition — specifically the
-kind driven by ADMET properties (absorption, distribution, metabolism,
-excretion, toxicity) — a point long recognised in the pharmaceutical
-literature [1].
+Early prediction of ADMET properties (absorption, distribution, metabolism,
+excretion, toxicity) helps drug programmes drop doomed candidates before they
+consume development budget. A candidate that fails on pharmacokinetics or
+safety late in development wastes far more of a programme's budget than one
+screened out early [1].
 
-A large number of machine-learning models have been proposed for this
-early-prediction task. Adoption in industry nevertheless remains limited: for
-*ADME* prediction specifically (absorption, distribution, metabolism,
-excretion — this survey's own category, distinct from ADMET, which adds
-toxicity), reported uptake is around 29% [2], and the barrier is less raw
-model accuracy than whether a prediction can be *trusted* enough to act on.
-That trust gap is not only about accuracy: a recent scoping review of
-AI-driven pharmacokinetic property prediction identifies restricted access to
-*in vivo* and clinical PK data (largely retained by industry and not
-released), the high cost and consequent scarcity of some measurements (e.g.
-brain PK), and heterogeneous datasets/endpoints/validation protocols across
-studies that make reported model performance difficult to compare, as further
-barriers [3]. Benchmarking practice is part of that trust problem: a reported
-leaderboard rank is only informative if the leaderboard's split is
-representative of how the model will actually be deployed.
+A large number of machine-learning models have been proposed for this task.
+Adoption in industry nevertheless remains limited: for *ADME* prediction
+specifically (absorption, distribution, metabolism, excretion — this survey's
+own category, distinct from ADMET, which adds toxicity), reported uptake is
+around 29% [2], and the barrier is less raw model accuracy than whether a
+prediction can be *trusted* enough to act on. Restricted access to
+pharmacokinetic data and inconsistent benchmarking practice across studies are
+also implicated in this trust gap [3]. Benchmarking practice is part of that
+trust problem: a reported leaderboard rank is only informative if the
+leaderboard's split is representative of how the model will actually be
+deployed.
 
 The Therapeutics Data Commons (TDC) [4] is the dataset and benchmark suite
 this study uses to examine that practice, because it is the **de facto

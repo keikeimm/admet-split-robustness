@@ -117,28 +117,20 @@ on.
 
 \section*{Background}
 % see ../docs/motivation.md
-In drug discovery, the later a candidate's failure on pharmacokinetics or
-safety is discovered, the more of a programme's budget has already been spent
-reaching that point. Identifying such failures as early as possible is
-therefore central to reducing costly late-stage attrition --- specifically the
-kind driven by ADMET (absorption, distribution, metabolism, excretion,
-toxicity) properties --- a point long recognised in the pharmaceutical
-literature \cite{kola2004attrition}.
+Early prediction of ADMET (absorption, distribution, metabolism, excretion,
+toxicity) properties is central to reducing late-stage attrition in drug
+discovery, since a compound that fails on pharmacokinetics or safety late in
+development wastes far more of a programme's budget than one screened out
+early \cite{kola2004attrition}.
 
-Machine-learning models are now routinely proposed for this early-prediction
-task. Industrial adoption nevertheless remains limited: one survey reports
-uptake of only around 29\% specifically for \emph{ADME} prediction (absorption,
-distribution, metabolism, excretion --- the survey's own category, distinct
-from ADMET, which adds toxicity), with trust in the predictions, rather than
-headline accuracy, cited as the barrier \cite{benchling2026}. That trust gap is
-not only about accuracy: a recent scoping review of AI-driven pharmacokinetic
-property prediction identifies restricted access to \emph{in vivo} and
-clinical PK data (largely retained by industry and not released), the high
-cost and consequent scarcity of some measurements (e.g.\ brain PK), and
-heterogeneous datasets, endpoints, and validation protocols across studies
-that make reported model performance difficult to compare, as further
-barriers \cite{tomin2026gaps}. Benchmarking practice is
-part of that trust problem: a model's reported leaderboard rank is only
+Machine-learning models are now routinely proposed for this task, yet
+industrial adoption of \emph{ADME} models specifically (the survey's own
+category, distinct from ADMET, which adds toxicity) remains limited --- of the
+order of 29\% --- with trust in the predictions, rather than headline
+accuracy, cited as the barrier \cite{benchling2026}. Restricted access to
+pharmacokinetic data and inconsistent benchmarking practice across studies are
+also implicated in this trust gap \cite{tomin2026gaps}. Benchmarking practice
+is part of that trust problem: a model's reported leaderboard rank is only
 informative if the leaderboard's train/test split is representative of how the
 model will actually be deployed.
 
