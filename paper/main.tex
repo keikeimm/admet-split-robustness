@@ -131,9 +131,7 @@ order of 29\% --- with trust in the predictions, rather than headline
 accuracy, cited as the barrier \cite{benchling2026}. Restricted access to
 pharmacokinetic data and inconsistent benchmarking practice across studies are
 also implicated in this trust gap \cite{tomin2026gaps}. Benchmarking practice
-is part of that trust problem: a model's reported leaderboard rank is only
-informative if the leaderboard's train/test split is representative of how the
-model will actually be deployed.
+is part of that trust problem.
 
 The Therapeutics Data Commons (TDC) \cite{huang2021tdc} is the dataset and
 benchmark suite this study uses to examine that practice, because it is the
@@ -149,7 +147,11 @@ programmes move continually into new chemical territory, so a model must
 generalise from a known compound set to structurally distant, previously
 unseen compounds \cite{huang2021tdc}.
 
-This standard split has two under-examined limitations. First, it is
+A model's reported leaderboard rank is only informative if the leaderboard's
+train/test split is representative of how the model will actually be
+deployed. Yet a scaffold-only train/test split is not necessarily
+representative of how drug discovery is actually run. More specifically,
+this standard split has two under-examined limitations. First, it is
 \emph{binary}: generalisation difficulty is captured only as ``same scaffold or
 not'', and the continuous relationship between train/test structural distance
 and performance is not measured --- a point made by Guo et al.\
