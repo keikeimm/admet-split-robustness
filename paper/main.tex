@@ -147,24 +147,26 @@ programmes move continually into new chemical territory, so a model must
 generalise from a known compound set to structurally distant, previously
 unseen compounds \cite{huang2021tdc}.
 
-However, scaffold difference alone is not necessarily the generalisation
-axis that matters most in drug discovery \cite{sahigara2012applicability}:
-physicochemical distance and position in chemical space, for example, can
-equally determine what a model actually has to generalise to. More
-specifically, this standard split has two under-examined limitations. First, it is
-\emph{binary}: generalisation difficulty is captured only as ``same scaffold or
-not'', and the continuous relationship between train/test structural distance
-and performance is not measured --- a point made by Guo et al.\
-\cite{guo2024scaffold}, who show scaffold splits overestimate virtual-screening
-performance and propose a continuous clustering alternative. Second, it is a
-\emph{single boundary}: how much a leaderboard would reshuffle under a
-different, equally defensible split is unquantified. There is no prior work on
-this; it is this study's own contribution.
+This standard split has two under-examined limitations. First, it is not only
+a \emph{single boundary} but also confined to a \emph{single axis}, scaffold
+identity: how much a leaderboard would reshuffle under a different, equally
+defensible split is unquantified. Moreover, scaffold difference alone is not
+necessarily the generalisation axis that matters most in drug discovery
+\cite{sahigara2012applicability} --- physicochemical distance and position in
+chemical space, for example, can equally determine what a model actually has
+to generalise to. Second, it is \emph{binary}: generalisation difficulty is
+captured only as ``same scaffold or not'', and the continuous relationship
+between train/test structural distance and performance is not measured --- a
+point made by Guo et al.\ \cite{guo2024scaffold}, who show scaffold splits
+overestimate virtual-screening performance and propose a continuous
+clustering alternative. A generalisation metric this narrow may itself be
+part of why industrial adoption remains limited.
 
-Relative to \cite{guo2024scaffold}, which compares the scaffold split against
-one alternative (UMAP clustering) for virtual screening, this study runs a
-continuous difficulty sweep along two independent axes across eight TDC ADMET
-endpoints (four classification, four regression) and asks specifically how the
+There is no prior work on this; to examine it, this study runs, relative to
+\cite{guo2024scaffold} (which compares the scaffold split against one
+alternative, UMAP clustering, for virtual screening), a continuous difficulty
+sweep along two independent axes across eight TDC ADMET endpoints (four
+classification, four regression) and asks specifically how the
 \emph{leaderboard ranking} moves and how that depends on which axis the
 difficulty is built from.
 
