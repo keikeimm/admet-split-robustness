@@ -52,7 +52,12 @@ train/test split?}
 \begin{abstractbox}
 \begin{abstract}
 \parttitle{Background}
-The Therapeutics Data Commons (TDC) ADMET benchmark ranks models on a single,
+The Therapeutics Data Commons (TDC) ADMET benchmark \cite{huang2021tdc} is the
+standard reference suite for ADMET property prediction: it is the leaderboard
+against which essentially every recent gradient-boosted-tree and
+tabular-foundation-model ADMET method reports results
+\cite{tian2022admetboost,notwell2023fingerprints,pinto2025tabpfn,benhicham2026tabpfn}.
+It ranks models on a single,
 fixed Bemis--Murcko scaffold split. That design measures generalisation only as
 ``same scaffold or not'' and draws exactly one train/test boundary, so it is
 unknown how much a reported leaderboard ranking depends on where, and how, that
@@ -61,10 +66,11 @@ boundary is placed.
 \parttitle{Results}
 We re-evaluate model rankings on eight TDC ADMET endpoints (four classification,
 four regression) under eight train/test splits spanning two independent
-difficulty axes: structural distance (random, ECFP4 Butina cluster splits at
-three Tanimoto cutoffs, and the standard scaffold split) and physicochemical
-extrapolation (test sets drawn from progressively more property-outlying
-molecules). Nine CPU-only models --- four boosted-tree ensembles, a CatBoost
+difficulty axes: structural distance (five splits of increasing severity ---
+random, ECFP4 Butina cluster splits at three Tanimoto cutoffs, and the standard
+scaffold split) and physicochemical extrapolation (three splits, with test sets
+drawn from progressively more property-outlying molecules). Nine models ---
+four boosted-tree ensembles, a CatBoost
 tuned once on the scaffold split, three classical baselines, and a frozen
 chemical-language-model MLP --- are evaluated on all eight endpoints with five
 seeds per split (2880 cells); two TabPFN variants are added on two anchor
@@ -111,13 +117,31 @@ measured on.
 
 \section*{Background}
 % see ../docs/motivation.md
-Early prediction of ADMET properties is central to reducing late-stage attrition
-in drug discovery, yet industrial adoption of ADME models remains limited --- of
-the order of 29\% --- with trust in the predictions, rather than headline
-accuracy, cited as the barrier \cite{benchling2026}. To support that trust, the
-TDC ADMET benchmark \cite{huang2021tdc} evaluates models under a Bemis--Murcko
-scaffold split, on the rationale that medicinal-chemistry programmes move
-continually into new chemical territory.
+Early prediction of ADMET (absorption, distribution, metabolism, excretion,
+toxicity) properties is central to reducing late-stage attrition in drug
+discovery, since a compound that fails on pharmacokinetics or safety late in
+development wastes far more of a programme's budget than one screened out
+early. Machine-learning models are now routinely proposed for this task, yet
+industrial adoption of ADME models specifically remains limited --- of the
+order of 29\% --- with trust in the predictions, rather than headline
+accuracy, cited as the barrier \cite{benchling2026}. Benchmarking practice is
+part of that trust problem: a model's reported leaderboard rank is only
+informative if the leaderboard's train/test split is representative of how the
+model will actually be deployed.
+
+The Therapeutics Data Commons (TDC) \cite{huang2021tdc} is the dataset and
+benchmark suite this study uses to examine that practice, because it is the
+de facto standard for ADMET property prediction: its ADMET group packages 22
+curated absorption/distribution/metabolism/excretion/toxicity endpoints behind
+one API, and it is the leaderboard against which essentially every recent
+gradient-boosted-tree and tabular-foundation-model ADMET method reports
+results
+\cite{tian2022admetboost,notwell2023fingerprints,pinto2025tabpfn,benhicham2026tabpfn}.
+TDC's ADMET leaderboard evaluates every submission under a single, fixed
+Bemis--Murcko scaffold split, on the rationale that medicinal-chemistry
+programmes move continually into new chemical territory, so a model must
+generalise from a known compound set to structurally distant, previously
+unseen compounds \cite{huang2021tdc}.
 
 This standard split has two under-examined limitations. First, it is
 \emph{binary}: generalisation difficulty is captured only as ``same scaffold or

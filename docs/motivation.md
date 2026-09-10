@@ -4,18 +4,29 @@
 
 Early prediction of ADMET properties (absorption, distribution, metabolism,
 excretion, toxicity) helps drug programmes drop doomed candidates before they
-consume development budget, and a large number of machine-learning models have
+consume development budget — a compound that fails on pharmacokinetics or
+safety late in development wastes far more of a programme's budget than one
+screened out early — and a large number of machine-learning models have
 been proposed for the task. Adoption in industry nevertheless remains limited —
 for ADME prediction specifically, reported uptake is around 29%, lower than for
 tasks with cleaner, easier-to-validate data [1] — and the barrier is less raw
 model accuracy than whether a prediction can be *trusted* enough to act on.
+Benchmarking practice is part of that trust problem: a reported leaderboard
+rank is only informative if the leaderboard's split is representative of how
+the model will actually be deployed.
 
-To support that kind of trust assessment, the Therapeutics Data Commons (TDC)
-ADMET benchmark evaluates models under a **Bemis–Murcko scaffold split**: the
-stated rationale is that compound structures change continually in drug
-discovery, so a useful model must generalise from a known compound set to
-structurally distant unknown drugs, and a scaffold split emulates that
-distance [2]. (The 70/10/20 train/valid/test ratio used here also follows [2].)
+The Therapeutics Data Commons (TDC) [2] is the dataset and benchmark suite
+this study uses to examine that practice, because it is the **de facto
+standard for ADMET property prediction**: its ADMET group packages 22 curated
+endpoints behind one API, and it is the leaderboard against which essentially
+every recent gradient-boosted-tree and tabular-foundation-model ADMET method
+reports results (see [`related-work.md`](related-work.md) and references
+[4]/[5]/[7]/[8]). TDC's ADMET leaderboard evaluates models under a
+**Bemis–Murcko scaffold split**: the stated rationale is that compound
+structures change continually in drug discovery, so a useful model must
+generalise from a known compound set to structurally distant unknown drugs,
+and a scaffold split emulates that distance [2]. (The 70/10/20 train/valid/test
+ratio used here also follows [2].)
 
 ## Two limitations of the standard split
 
