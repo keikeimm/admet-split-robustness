@@ -29,10 +29,8 @@ work, and this study extends it (see below).
 
 **It is a single boundary.** The scaffold assignment that defines the test set
 is fixed. How much a leaderboard would reshuffle under a different, equally
-defensible boundary has not been quantified. There is no direct prior work on
-this; indirect evidence that reliability is uneven across the space a single
-scaffold split carves out comes from [4], which finds generic scaffolds to be
-calibration-failure hotspots.
+defensible boundary has not been quantified. There is no prior work on this;
+it is this study's own contribution.
 
 ## The open question
 

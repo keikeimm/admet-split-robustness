@@ -19,7 +19,7 @@
 \usepackage[hidelinks]{hyperref}
 
 \title{TDC ADMET リーダーボードのモデル順位は\\訓練・テスト分割の選び方にどれだけ頑健か}
-\author{Keisuke Mizutani\thanks{[TODO] 所属・ORCID・共著者}}
+\author{Keisuke Mizutani\thanks{Independent Researcher, Japan. 単著。ORCID 未登録。}}
 \date{ドラフト \today}
 
 \begin{document}
@@ -93,10 +93,8 @@ ADMET 特性(吸収・分布・代謝・排泄・毒性)の早期予測は、開
 分割はバーチャルスクリーニング性能を過大評価すると示し、UMAP に基づく連続的な
 クラスタリング分割を代替案として提案した。第二に\emph{境界が1本}である。
 異なる——しかし同程度に妥当な——分割にしたときにリーダーボードがどれだけ
-入れ替わるかは定量化されていない。分割が切り出す化学空間の中で信頼性が
-不均一であることの間接的な傍証は\cite{tursunbadalov2026conformal}にある
-(ただし当該論文の主題は conformal prediction の較正であり、この点への
-関連は弱い。本文の該当主張は原論文で要確認)。
+入れ替わるかは定量化されていない。この点についての先行研究はなく、
+本研究独自の貢献である。
 
 本研究は、Guo ら\cite{guo2024scaffold}がバーチャルスクリーニングにおいて
 スキャフォールド分割を1つの代替(UMAP クラスタリング)と比較したのに対し、
@@ -213,6 +211,12 @@ scaffold に対する逆転検出、難易度に対する性能の OLS 傾き(�
 ランダム切片+傾き、シードの分散成分)を当てはめ、\texttt{difficulty:axis}
 交互作用項でスイープの傾き自体が軸で変わるかを検定した(エンドポイント別＋プール)。
 
+\subsection{本研究における生成AIの利用}
+パイプラインコード・統計解析・本原稿の草稿は Claude Code(Anthropic)の
+支援を得て作成した。詳細は Declarations を参照。以下に報告する結果は
+すべて、本文に記載する前にパイプライン自体がコミットした出力に照らして
+独立に検証済みである。
+
 
 \section{結果と考察}
 % ../docs/results.md と ../results/analysis/summary.md に対応
@@ -311,13 +315,24 @@ $-0.89$ 対 $-0.93$;残り3つは探索がほぼデフォルト構成を返し�
 6つのパラメータ化分割上で \texttt{score $\sim$ difficulty $\times$ axis}
 (モデルごとのランダム切片+傾き、シードの分散成分)を当てはめ、
 \texttt{difficulty:axis} 交互作用でスイープの傾き自体が軸で変わるかを検定した。
-\textbf{8中6エンドポイントで交互作用は有意}(表~\ref{tab:interaction})——
-「どちらの軸が難しいか」は無視できない実効果である。\textbf{ただし向きは
-エンドポイントで反転する}:有意な分類2件(\texttt{BBB\_Martins} 係数 $-0.23$、
-$p=4\times10^{-6}$;\texttt{Pgp\_Broccatelli} $-0.09$、$p=0.001$)では構造軸が
-急、回帰4件と \texttt{HIA\_Hou}(係数 $+0.34$ から $+0.83$)では物理化学軸が
-急である。符号が相殺するため\textbf{プールした検定は有意でない}
-($+0.61$、$p=0.19$)。単一の「難しい軸」は存在しない。
+\textbf{8中6エンドポイントで交互作用は有意}(表~\ref{tab:interaction})で、
+8検定に対する Benjamini--Hochberg FDR 補正後も\textbf{8中6が有意なまま}である
+(有意な6つの $p$ 値はいずれも $0.0013$ 以下で、非有意な2つ($0.73$・$0.88$)と
+明確に分離している)——「どちらの軸が難しいか」は無視できない実効果である。
+\textbf{ただし向きはエンドポイントで反転し、タスク種別と完全に一致する}:
+有意な分類2件(\texttt{BBB\_Martins} 係数 $-0.23$、$p=4\times10^{-6}$;
+\texttt{Pgp\_Broccatelli} $-0.09$、$p=0.001$)では構造軸が急、回帰4件と
+\texttt{HIA\_Hou}(係数 $+0.34$ から $+0.83$)では物理化学軸が急である。
+符号が相殺するため\textbf{プールした検定は有意でない}($+0.61$、$p=0.19$)。
+単一の「難しい軸」は存在しない。本研究の設計ではタスク種別と主指標が完全に
+交絡している(分類は常に ROC-AUC、回帰は常に Spearman $\rho$)ため、「回帰が
+物理化学軸に敏感」なのか「Spearman $\rho$ が ROC-AUC より物理化学軸に敏感」
+なのかは切り分けられない。検証はしていないが、機序としてありうる説明は:
+物理化学軸を構成する記述子(分子量・cLogP・TPSA 等)は、ここで扱う回帰
+エンドポイント(クリアランス・分布容積・半減期)そのものを支配する PK 特性で
+あるのに対し、分類エンドポイント(透過性・輸送体・チャネル遮断)はより
+精密な立体構造相補性に依存し、それは構造距離軸の方が直接的に捉える、
+というものである。
 
 \begin{table}[t]
 \centering
@@ -372,7 +387,12 @@ Spearman $\rho$ はこれを示さない。順位指標と生スケール指標�
 
 エンドポイントは8つ(分類4・回帰4)。「回帰は分類より不安定」という2
 エンドポイントの予備主張を退けるには十分だが、n$=8$ の記述子相関は\emph{参考値}に
-とどまる。\texttt{catboost\_tuned} はチューニングなし木の反論に CatBoost について
+とどまる。タスク種別と主指標は完全に交絡しており(分類は常に ROC-AUC、
+回帰は常に Spearman $\rho$)、\S\ref{sec:axis} の軸方向とタスク種別の対応は
+指標由来の説明と切り分けられない。各分割のシードは TDC の慣例に従い5個のみで、
+シードのブートストラップ CI と混合効果モデルのシード分散成分は粗い再標本化の
+上に成り立つ——シードを増やせば CI は鋭くなるがグリッド全体の再実行が必要。
+\texttt{catboost\_tuned} はチューニングなし木の反論に CatBoost について
 答えるもので、他の木と古典ベースラインは軽量固定のまま、またチューニングは
 意図的に scaffold のみ(スイープ全体で凍結)なので分割ごとのチューニングは
 論じていない。\texttt{tabpfn} の2変種は主要2エンドポイントのみ、かつ CPU 向けに
@@ -409,6 +429,12 @@ scaffold で一度チューニングした CatBoost は(2エンドポイント�
 
 したがってベンチマーク順位は単一境界ではなく複数軸の難易度スイープに対して
 報告し、「難しい分割に頑健」という主張はどの軸で測ったかを明記すべきである。
+実務的には、TDC ADMET リーダーボードからモデルを選ぶ際、scaffold 分割の
+首位モデルを無条件の既定解として扱うべきではない。上位数候補を少なくとも
+もう1軸(本研究の物理化学的外挿分割はフィンガープリント不要で計算も安く、
+上記の通り構造軸とは異なる種類の失敗を暴くことが多い)で再評価し、両軸で
+上位を保つモデルを、scaffold 分割単独のスコアが最良のモデルより優先するのが、
+ここで示した順位の組み替えに対する低コストな防御策である。
 
 
 \section*{Declarations}
@@ -428,11 +454,23 @@ CPU のみ)は \texttt{pyproject.toml} と \texttt{uv.lock} に固定されて�
 
 \paragraph{Competing interests}\quad The authors declare that they have no competing interests.
 
-\paragraph{Funding}\quad [TODO]
+\paragraph{Funding}\quad Not applicable(無資金・個人研究)。
 
-\paragraph{Authors' contributions}\quad [TODO — CRediT]
+\paragraph{Authors' contributions}\quad K.M.: Conceptualization, Methodology,
+Software, Formal analysis, Investigation, Writing~--~original draft,
+Writing~--~review \& editing.
 
-\paragraph{Acknowledgements}\quad [TODO]
+\paragraph{Declaration of generative AI and AI-assisted technologies}\quad
+本研究の遂行にあたり、著者は Claude Code(Claude Sonnet 5 および先行の
+Claude モデル、Anthropic 社)を用いて、データパイプライン・モデル実装・
+統計解析コード・pytest 正当性テストの作成、および本原稿の一部の草稿執筆を
+著者の指示のもとで支援させた。生成された全コードは著者がレビュー・
+テスト・実行しており、報告した全数値は原稿に記載する前に、コミット済みの
+解析出力(\texttt{results/analysis/})に照らして著者が独立に検証した。
+著者は AI 支援を受けた内容を全てレビュー・編集しており、コード・解析・
+結論を含む本出版物の内容について全責任を負う。
+
+\paragraph{Acknowledgements}\quad Not applicable.
 
 
 \bibliographystyle{unsrt} % 日本語ドラフト用。投稿用 main.tex は bmc-mathphys

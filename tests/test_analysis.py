@@ -196,6 +196,13 @@ def test_full_analysis_pipeline_on_real_results(tmp_path, monkeypatch):
     # every converged fit reports a finite p-value for the interaction term
     conv = inter[(inter["term"] == "difficulty_c:axis[T.structural]") & inter["converged"]]
     assert conv["p"].notna().all() and conv["p"].between(0, 1).all()
+    # FDR-adjusted p-values are only computed for the 8 per-endpoint tests
+    inter_term = inter[inter["term"] == "difficulty_c:axis[T.structural]"]
+    ep_rows = inter_term[inter_term["scope"] == "endpoint"]
+    assert ep_rows["p_fdr_bh"].notna().all()
+    assert ep_rows["p_fdr_bh"].between(0, 1).all()
+    assert (ep_rows["p_fdr_bh"] >= ep_rows["p"]).all()  # BH never sharpens a p-value
+    assert inter_term.loc[inter_term["scope"] == "pooled", "p_fdr_bh"].isna().all()
 
 
 def test_axis_interaction_test_recovers_a_known_interaction():
@@ -217,6 +224,33 @@ def test_axis_interaction_test_recovers_a_known_interaction():
     assert bool(term["converged"])
     assert term["coef"] < 0
     assert bool(term["significant"])
+    assert bool(term["significant_fdr_bh"])  # single true positive survives FDR
+
+
+def test_axis_interaction_fdr_correction_flags_only_the_real_effects():
+    """With several endpoints, a mix of one clear structural-axis effect and
+    several pure-noise ones, BH correction must keep the real effect and not
+    inflate the noise endpoints to significance."""
+    rng = np.random.default_rng(1)
+
+    def make_score(strength):
+        def score(mdl, me, s):
+            d = DIFF[me]
+            k = strength if me.startswith("cluster") else 0.2 * strength / 1.5
+            return 1.0 - (k if strength else 0.5) * d + rng.normal(scale=0.01)
+        return score
+
+    frames = []
+    for ep, strength in [("real", 1.5), ("noise1", 0.0), ("noise2", 0.0), ("noise3", 0.0)]:
+        f = _frame(make_score(strength), models=tuple("ABCDEFGH"))
+        f["endpoint"] = ep
+        frames.append(f)
+    m = pd.concat(frames, ignore_index=True)
+
+    out = an.axis_interaction_test(m)
+    ep_rows = out[(out.scope == "endpoint") & (out.term == "difficulty_c:axis[T.structural]")]
+    assert bool(ep_rows.set_index("endpoint").loc["real", "significant_fdr_bh"])
+    assert ep_rows["p_fdr_bh"].notna().all()
 
 
 def test_axis_interaction_frame_drops_random_and_labels_axes():

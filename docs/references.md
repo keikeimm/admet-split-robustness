@@ -54,47 +54,39 @@ Discovery and Development.*** NeurIPS 2021, Datasets and Benchmarks track.
 
 ---
 
-**[4] Tursunbadalov & Tursunbadalov. *A Quiet Failure in Calibrated Virtual
-Screening: Marginal Conformal Prediction Under-Covers the Minority Class, and a
-Class-Conditional Fix Recovers It.*** arXiv:2607.06605, 7 July 2026.
-<https://arxiv.org/abs/2607.06605>
-
-- Marginal conformal prediction meets its global coverage target but
-  under-covers the minority class (blood-brain-barrier minority coverage 64.8%,
-  clinical-trial toxicity 4.2%); the effect persists across random forest, a
-  graph network and a frozen chemical language model, and **generic molecular
-  scaffolds are identified as failure hotspots**.
-- Supports (**indirectly / weak**): limitation ② — that predictive reliability is
-  not uniform across the chemical space carved out by a single scaffold
-  assignment. The connection is loose: the paper's subject is conformal-prediction
-  calibration, not split-boundary sensitivity. *Re-check the specific
-  split-to-split variability claim against the full text before citing it for
-  that point.*
-- Limitation ② otherwise has no direct prior work and is stated as this study's
-  own contribution.
+**Limitation ② has no supporting prior work cited here** — that predictive
+reliability is uneven across the chemical space carved out by a single scaffold
+assignment is stated as this study's own contribution. (An earlier draft cited
+an indirect, weakly-related arXiv preprint on conformal-prediction calibration
+for this point; it was dropped as its connection to split-boundary sensitivity
+was too loose, and its unreviewed, non-institutional provenance did not
+warrant the marginal support it added.)
 
 ---
 
 ## Model-choice justification (cited in [`related-work.md`](related-work.md))
 
-**[5] Tian, Ketkar, Tao. *ADMETboost: a web server for accurate ADMET
+**[4] Tian, Ketkar, Tao. *ADMETboost: a web server for accurate ADMET
 prediction.*** J. Mol. Model. 28, 408 (2022). Based on the winning entry to the
 2022 TDC ADMET prediction challenge.
 
-- An XGBoost pipeline: 1st on 18 / 22 TDC ADMET tasks, top-3 on 21 / 22 *(per
-  user; verify task counts against the paper)*.
+- An XGBoost pipeline: 1st on 18 / 22 TDC ADMET tasks, top-3 on 21 / 22.
+  **Verified** against the paper.
 - Supports: gradient-boosted trees as the repeatedly validated TDC ADMET
   front-runner.
 
-**[6] Notwell & Wood. *ADMET property prediction through combinations of
-molecular fingerprints.*** arXiv:2310.00174, 2023.
+**[5] Notwell & Wood. *ADMET property prediction through combinations of
+molecular fingerprints.*** arXiv:2310.00174, 29 September 2023.
+<https://arxiv.org/abs/2310.00174>
 
-- Random forest / SVM on ECFP beat the deep-learning methods of the time;
-  CatBoost + multiple fingerprints reached top-3 on 19 / 22 tasks *(per user;
-  verify against the paper)*.
+- Random forest / SVM on ECFP beat the deep-learning methods of the time.
+  Their best configuration adds a supervised-masking GIN fingerprint to
+  CatBoost + ECFP/Avalon/ErG + 200 RDKit descriptors, reaching **top-1 on 11/22
+  and top-3 on 19/22** TDC ADMET tasks (without the GIN fingerprint: top-1 6/22,
+  top-3 16/22). **Verified** against the paper.
 - Supports: tree ensembles / classical models over contemporary DL on TDC ADMET.
 
-**[7] Hollmann, Müller, Purucker, Krishnakumar, Körfer, Hoo, Schirrmeister,
+**[6] Hollmann, Müller, Purucker, Krishnakumar, Körfer, Hoo, Schirrmeister,
 Hutter. *Accurate predictions on small data with a tabular foundation model.***
 Nature 637, 319–326 (2025). DOI 10.1038/s41586-024-08328-6.
 
@@ -106,29 +98,39 @@ Nature 637, 319–326 (2025). DOI 10.1038/s41586-024-08328-6.
   the "TabPFN ≈ CatBoost" picture only on the standard split; past it TabPFN's
   robustness is tree-like (see `results.md`).*
 
-**[8] Pinto (2025).** *(citation details per user — to be completed.)*
+**[7] Pinto. *Superior Molecular Representations from Intermediate Encoder
+Layers.*** arXiv:2506.06443, 6 June 2025 (v1).
+<https://arxiv.org/abs/2506.06443>
 
-- On 16 of 22 TDC ADMET tasks: TabPFN on par with CatBoost, ahead on 5.
-- **Condition:** TDC ADMET, the **standard scaffold split**.
+- Appendix B, "Validating TabPFN Against a Strong Tree-Based Baseline": *"Due to
+  compute constraints, we evaluated TabPFN and CatBoost on only 16 of the 22
+  ADMET benchmarks... On these 16 tasks, TabPFN matched CatBoost's overall
+  performance and even outperformed it on five tasks."* The CatBoost baseline is
+  ECFP-1024 + Avalon-1024 + ErG-315 + 200 RDKit descriptors + a 300-d GIN
+  embedding (2863 features), itself top-3 on 19/22 tasks. **Verified** against
+  the paper text.
+- **Condition:** TDC ADMET's standard leaderboard split (Bemis–Murcko
+  scaffold).
 - Supports: TabPFN benchmarked directly against boosted trees on TDC ADMET.
   *This study reproduces "TabPFN ≈ CatBoost" on `scaffold` (both anchor
   endpoints, within one seed SD).*
 
-**[9] Ben Hicham et al. (2026).** *(citation details per user — to be
-completed.)*
+**[8] Ben Hicham, Rittig, Grohe, Mitsos. *Tabular foundation models for
+in-context prediction of molecular properties.*** arXiv:2604.16123, 17 April
+2026 (v1). <https://arxiv.org/abs/2604.16123>
 
-- On Polaris and MoleculeACE (some TDC tasks included): TabPFN **paired with a
-  good molecular representation** beat CatBoost / XGBoost / RF, win rate
-  86.2% vs 19.0%.
+- Table 1 / §2.1: TabPFN-CheMeleonFP (TabPFN + frozen CheMeleon embeddings)
+  "achieves 50 wins out of 58 tasks, corresponding to an 86.2% win rate and an
+  average rank of 4.52", vs. CatBoost-Mordred 19.0% and RF-Morgan 17.2%; 100%
+  win rate on the 30 MoleculeACE tasks alone. The 58 tasks are 28 Polaris + 30
+  MoleculeACE; Polaris draws some endpoints from TDC. **Verified** against the
+  paper text.
 - **Condition:** a *good* (learned) molecular representation, not raw
   fingerprints.
 - Supports: TabPFN + representation over tree ensembles on molecular benchmarks.
-  *This study's `tabpfn` uses PCA-compressed fingerprints (does not test [9]);
+  *This study's `tabpfn` uses PCA-compressed fingerprints (does not test [8]);
   `tabpfn_chemberta` uses the ChemBERTa embeddings and does. Result: partial
   reproduction — on the regression endpoint the ChemBERTa representation gives
   TabPFN the flattest degradation slope of any model (robustness parity with
   ChemBERTa + MLP), but on classification it does not help and neither variant
   tops a split (see `results.md`).*
-
-> [8] and [9] could not be independently verified here; fill in the full
-> bibliographic details and re-check the figures before submission.

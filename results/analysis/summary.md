@@ -663,17 +663,17 @@ xgboost            0.091      -0.029
 
 Model: `score ~ difficulty * axis` on the 6 parametrised splits (3 per axis), random per-model intercept + slope, per-seed variance component. The `difficulty:axis` coefficient is how much the score-vs-difficulty slope changes on the structural axis relative to the property axis: **negative = degradation steeper on the structural axis, positive = steeper on the property axis.**
 
-- BBB_Martins: coef = -0.233 (SE 0.051, z = -4.59, p = 4.33e-06) — significant (harder axis: structural).
-- Clearance_Hepatocyte_AZ: coef = +0.340 (SE 0.142, z = +2.39, p = 0.0168) — significant (harder axis: property).
-- Clearance_Microsome_AZ: coef = +0.814 (SE 0.146, z = +5.57, p = 2.6e-08) — significant (harder axis: property).
-- HIA_Hou: coef = +0.576 (SE 0.120, z = +4.81, p = 1.47e-06) — significant (harder axis: property).
-- Half_Life_Obach: coef = +0.054 (SE 0.158, z = +0.34, p = 0.731) — not significant.
-- Pgp_Broccatelli: coef = -0.094 (SE 0.029, z = -3.23, p = 0.00125) — significant (harder axis: structural).
-- VDss_Lombardo: coef = +0.831 (SE 0.124, z = +6.71, p = 1.91e-11) — significant (harder axis: property).
-- hERG: coef = -0.010 (SE 0.064, z = -0.15, p = 0.881) — not significant.
+- BBB_Martins: coef = -0.233 (SE 0.051, z = -4.59, p = 4.33e-06) — significant (harder axis: structural), FDR-adjusted p = 8.67e-06 (survives).
+- Clearance_Hepatocyte_AZ: coef = +0.340 (SE 0.142, z = +2.39, p = 0.0168) — significant (harder axis: property), FDR-adjusted p = 0.0225 (survives).
+- Clearance_Microsome_AZ: coef = +0.814 (SE 0.146, z = +5.57, p = 2.6e-08) — significant (harder axis: property), FDR-adjusted p = 1.04e-07 (survives).
+- HIA_Hou: coef = +0.576 (SE 0.120, z = +4.81, p = 1.47e-06) — significant (harder axis: property), FDR-adjusted p = 3.93e-06 (survives).
+- Half_Life_Obach: coef = +0.054 (SE 0.158, z = +0.34, p = 0.731) — not significant, FDR-adjusted p = 0.835 (does not survive).
+- Pgp_Broccatelli: coef = -0.094 (SE 0.029, z = -3.23, p = 0.00125) — significant (harder axis: structural), FDR-adjusted p = 0.00201 (survives).
+- VDss_Lombardo: coef = +0.831 (SE 0.124, z = +6.71, p = 1.91e-11) — significant (harder axis: property), FDR-adjusted p = 1.53e-10 (survives).
+- hERG: coef = -0.010 (SE 0.064, z = -0.15, p = 0.881) — not significant, FDR-adjusted p = 0.881 (does not survive).
 - pooled (z-scored): coef = +0.611 (SE 0.464, z = +1.32, p = 0.188) — not significant.
 
-The axis significantly modifies the degradation slope for 6/8 endpoints, but the sign flips between endpoints (structural harder for the classification endpoints where it is significant, property harder for the regression ones), so the pooled effect is null.
+The axis significantly modifies the degradation slope for 6/8 endpoints (uncorrected p < 0.05); 6/8 survive a Benjamini-Hochberg FDR correction across the 8 tests. The sign flips between endpoints (structural harder for the classification endpoints where it is significant, property harder for the regression ones), so the pooled effect is null.
 
 
 ## TabPFN variants (opt-in add-on; anchor endpoints only)

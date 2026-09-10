@@ -194,13 +194,29 @@ differs between the two axes.
 | `hERG` | −0.01 | 0.88 | — (n.s.) |
 | **pooled** (z-scored) | +0.61 | 0.19 | — (n.s.) |
 
-- **The axis significantly modifies the degradation rate for 6 of 8 endpoints.**
-  "Which axis is harder" is not a nuisance — it is a real, measurable effect.
-- **The direction flips with the endpoint.** For the two classification
-  endpoints with a significant interaction (`BBB_Martins`, `Pgp_Broccatelli`) the
-  structural axis degrades faster; for all four regression endpoints and
-  `HIA_Hou` the physicochemical-extrapolation axis does. The **pooled** test is
-  null precisely because the signs cancel.
+- **The axis significantly modifies the degradation rate for 6 of 8 endpoints**
+  (uncorrected p < 0.05), and **6 of 8 survive a Benjamini–Hochberg FDR
+  correction** across the 8 tests (the six significant p-values are all
+  ≤ 0.0013; the two null ones are 0.73 and 0.88, so the correction does not
+  change which endpoints qualify). "Which axis is harder" is not a nuisance —
+  it is a real, measurable effect.
+- **The direction flips with the endpoint — and tracks task type exactly.** For
+  the two classification endpoints with a significant interaction
+  (`BBB_Martins`, `Pgp_Broccatelli`) the structural axis degrades faster; for
+  all four regression endpoints and `HIA_Hou` the physicochemical-extrapolation
+  axis does. The **pooled** test is null precisely because the signs cancel.
+  *Caveat:* in this design task type and primary metric are perfectly
+  confounded (classification is always scored by ROC-AUC, regression always by
+  Spearman ρ), so this study cannot separate "regression tasks are more
+  property-axis-sensitive" from "Spearman ρ is more property-axis-sensitive
+  than ROC-AUC" as the true driver. A plausible mechanistic reading, offered
+  without a further test: the property axis is built from physicochemical
+  descriptors (MW, logP, TPSA, …) that are themselves the causal drivers of the
+  four regression endpoints here (clearance, distribution, half-life are PK
+  properties governed by exactly those descriptors), whereas the classification
+  endpoints (permeability, transport, channel block) depend more on precise
+  structural/steric complementarity that the structural-distance axis captures
+  more directly.
 - **Reading.** A benchmark that sweeps only one axis will over- or under-state a
   model's robustness, and by an amount and in a direction that depends on the
   endpoint. There is no single axis that is "the hard one".
@@ -212,13 +228,13 @@ gradient-boosted trees, each under different conditions:
 
 | claim | condition |
 | --- | --- |
-| **Hollmann et al. 2025, *Nature*** [7]: TabPFN outperforms tuned GBDTs | *general* tabular data, ≤ 10k rows / ≤ 500 features, no tuning |
-| **Pinto 2025** [8]: TabPFN on par with CatBoost, ahead on 5 of 16 TDC ADMET tasks | the **standard TDC scaffold split** |
-| **Ben Hicham et al. 2026** [9]: TabPFN beats CatBoost/XGBoost/RF, 86.2% vs 19.0% | Polaris / MoleculeACE, **TabPFN paired with a good molecular representation** |
+| **Hollmann et al. 2025, *Nature*** [6]: TabPFN outperforms tuned GBDTs | *general* tabular data, ≤ 10k rows / ≤ 500 features, no tuning |
+| **Pinto 2025** [7]: TabPFN on par with CatBoost, ahead on 5 of 16 TDC ADMET tasks | the **standard TDC scaffold split** |
+| **Ben Hicham et al. 2026** [8]: TabPFN beats CatBoost/XGBoost/RF, 86.2% vs 19.0% | Polaris / MoleculeACE, **TabPFN paired with a good molecular representation** |
 
 We run `tabpfn` (untuned, CPU-trimmed: PCA to 100 features, 1000-row context, one
 estimator) and `tabpfn_chemberta` (TabPFN on the frozen ChemBERTa embeddings, no
-PCA — the [9] "good representation" condition) on the two anchor endpoints.
+PCA — the [8] "good representation" condition) on the two anchor endpoints.
 
 **1. On the scaffold split we reproduce Pinto's picture.** `BBB_Martins`
 `tabpfn` 0.913 vs CatBoost 0.921; `Clearance_Hepatocyte_AZ` `tabpfn` 0.433 vs
@@ -228,10 +244,10 @@ CatBoost 0.460 — both within one seed SD.
 Pooled slope with the boosted trees on both endpoints (`BBB_Martins` −0.34;
 `Clearance_Hepatocyte_AZ` −0.66); on the regression endpoint it collapses on the
 two hardest splits (`cluster_0.4` 0.293, `property_0.25` 0.264; ChemBERTa + MLP
-beats it P = 1). So the "drop-in upgrade over GBDTs" reading of [7]–[8] does not
+beats it P = 1). So the "drop-in upgrade over GBDTs" reading of [6]–[7] does not
 carry over to robustness under distribution shift.
 
-**3. Swapping to the ChemBERTa representation — the [9] condition — helps, and
+**3. Swapping to the ChemBERTa representation — the [8] condition — helps, and
 only for regression.**
 
 - `Clearance_Hepatocyte_AZ`: `tabpfn_chemberta`'s slope goes from −0.66
@@ -242,9 +258,9 @@ only for regression.**
   every split (`scaffold` 0.892 vs 0.913), slope −0.39 vs −0.34.
 - **Neither variant tops a single split on either endpoint.** So a good
   representation buys TabPFN *robustness parity* on the regression endpoint, not
-  the outright dominance [9] reports.
+  the outright dominance [8] reports.
 
-**Bottom line.** None of [7]–[9], whether or not they hold here, changes the
+**Bottom line.** None of [6]–[8], whether or not they hold here, changes the
 conclusions about ranking instability or axis dependence.
 
 ## Cross-cutting
@@ -274,12 +290,28 @@ six of eight endpoints, with an endpoint-dependent sign). Benchmark rankings
 should therefore be reported against a sweep of split difficulties spanning more
 than one axis, and "robust to harder splits" claims should say along which axis.
 
+**For a practitioner picking a model off a TDC ADMET leaderboard**, the
+actionable version of this is: do not treat the scaffold-split rank-1 model as
+the safe default. Before committing to it, re-score the top 2–3 candidates on
+at least one additional split — the physicochemical-extrapolation splits used
+here are cheap (no fingerprints needed, just RDKit descriptors) and, per the
+above, often expose a *different* kind of failure than a structural/cluster
+split would. Prefer the model whose rank stays high across both axes over the
+model with the single best scaffold-split score.
+
 ## Limitations
 
 - Eight endpoints (four classification, four regression). The panel is large
   enough to retire the two-endpoint "regression is less stable" claim but still
   small for the n = 8 descriptor correlations, which are reported as indicative
-  only.
+  only. Task type and primary metric are perfectly confounded (classification
+  is always ROC-AUC, regression always Spearman ρ), so the axis-direction /
+  task-type correspondence found above cannot be separated from a possible
+  metric-driven explanation.
+- Only 5 seeds per split, following TDC's own convention; the seed-bootstrap
+  CIs and the mixed-effects models' per-seed variance component are therefore
+  built on a coarse resample. More seeds would sharpen the CIs but requires
+  re-running the full grid.
 - `catboost_tuned` addresses the untuned-tree objection for CatBoost only; the
   other trees and the classical baselines keep light fixed hyperparameters. The
   tuning is deliberately scaffold-only (frozen for the sweep), so it does not

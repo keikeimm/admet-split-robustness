@@ -441,7 +441,23 @@ def axis_interaction_test(m: pd.DataFrame) -> pd.DataFrame:
                 r.update(res[term])
                 r["significant"] = bool(res[term]["p"] < 0.05)
             rows.append(r)
-    return pd.DataFrame(rows)
+    out = pd.DataFrame(rows)
+
+    # Multiple-testing correction (Benjamini-Hochberg) across the 8 per-endpoint
+    # difficulty:axis tests -- the headline claim is "significant for N/8
+    # endpoints", so that family of 8 is what needs correcting, not the pooled
+    # confirmatory test alongside it.
+    interaction_term = _INTERACTION_TERMS[-1]
+    mask = (out["scope"] == "endpoint") & (out["term"] == interaction_term) & out["p"].notna()
+    out["p_fdr_bh"] = np.nan
+    out["significant_fdr_bh"] = False
+    if mask.sum():
+        from statsmodels.stats.multitest import multipletests
+
+        rej, p_adj, _, _ = multipletests(out.loc[mask, "p"], alpha=0.05, method="fdr_bh")
+        out.loc[mask, "p_fdr_bh"] = p_adj
+        out.loc[mask, "significant_fdr_bh"] = rej
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -836,19 +852,28 @@ def _interaction_lines(interaction: pd.DataFrame) -> list[str]:
             lines.append(f"- {r['endpoint']}: model did not fit ({r.get('error', 'n/a')}).")
             continue
         sig = bool(r.get("significant", False))
+        sig_fdr = bool(r.get("significant_fdr_bh", False))
         n_sig += sig and r["scope"] == "endpoint"
         harder = "structural" if r["coef"] < 0 else "property"
         verdict = f"significant (harder axis: {harder})" if sig else "not significant"
         conv = "" if r.get("converged") else " [did not fully converge]"
+        p_fdr = r.get("p_fdr_bh", np.nan)
+        fdr_note = f", FDR-adjusted p = {p_fdr:.3g} ({'survives' if sig_fdr else 'does not survive'})" if pd.notna(p_fdr) else ""
         lines.append(
             f"- {r['endpoint']}: coef = {r['coef']:+.3f} "
-            f"(SE {r['se']:.3f}, z = {r['z']:+.2f}, p = {r['p']:.3g}) — {verdict}{conv}."
+            f"(SE {r['se']:.3f}, z = {r['z']:+.2f}, p = {r['p']:.3g}) — {verdict}{conv}{fdr_note}."
         )
+    n_sig_fdr = int(
+        ((interaction["term"] == term) & (interaction["scope"] == "endpoint")
+         & interaction["significant_fdr_bh"]).sum()
+    )
     lines.append(
         f"\nThe axis significantly modifies the degradation slope for {n_sig}/8 "
-        "endpoints, but the sign flips between endpoints (structural harder for "
-        "the classification endpoints where it is significant, property harder "
-        "for the regression ones), so the pooled effect is null."
+        f"endpoints (uncorrected p < 0.05); {n_sig_fdr}/8 survive a "
+        "Benjamini-Hochberg FDR correction across the 8 tests. The sign flips "
+        "between endpoints (structural harder for the classification endpoints "
+        "where it is significant, property harder for the regression ones), so "
+        "the pooled effect is null."
     )
     return lines
 

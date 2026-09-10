@@ -1,6 +1,6 @@
 % Bibliography for main.tex — Journal of Cheminformatics (bmc-mathphys style).
-% Mirrors ../docs/references.md. Details verified against the cited URLs except
-% where marked "[UNVERIFIED]". Journal names to be abbreviated per BMC style.
+% Mirrors ../docs/references.md. All entries verified against the cited arXiv
+% pages/PDFs as of 2026-09-10. Journal names to be abbreviated per BMC style.
 
 @misc{benchling2026,
   author = {{Benchling}},
@@ -34,18 +34,6 @@
   url     = {https://arxiv.org/abs/2406.00873}
 }
 
-@article{tursunbadalov2026conformal,
-  author  = {Tursunbadalov, Muhammadjon and Tursunbadalov, Mustafojon},
-  title   = {A Quiet Failure in Calibrated Virtual Screening: Marginal
-             Conformal Prediction Under-Covers the Minority Class, and a
-             Class-Conditional Fix Recovers It},
-  journal = {arXiv preprint},
-  year    = {2026},
-  note    = {arXiv:2607.06605. Cited only as indirect support; re-check the
-             split-to-split variability claim against the full text},
-  url     = {https://arxiv.org/abs/2607.06605}
-}
-
 @article{tian2022admetboost,
   author  = {Tian, Hao and Ketkar, Rajas and Tao, Peng},
   title   = {{ADMETboost}: a web server for accurate {ADMET} prediction},
@@ -54,7 +42,7 @@
   volume  = {28},
   number  = {12},
   pages   = {408},
-  note    = {Task counts (18/22, 21/22) to be verified against the paper}
+  note    = {Verified: first place on 18/22 TDC ADMET tasks, top-3 on 21/22}
 }
 
 @article{notwell2023fingerprints,
@@ -63,7 +51,8 @@
              fingerprints},
   journal = {arXiv preprint},
   year    = {2023},
-  note    = {arXiv:2310.00174. Task counts to be verified against the paper},
+  note    = {arXiv:2310.00174. Verified: with a GIN fingerprint added, top-1 on
+             11/22 TDC ADMET tasks, top-3 on 19/22 (16/22 top-3 without GIN)},
   url     = {https://arxiv.org/abs/2310.00174}
 }
 
@@ -79,19 +68,34 @@
   doi     = {10.1038/s41586-024-08328-6}
 }
 
-@misc{pinto2025tabpfn,
-  author = {Pinto, [TODO first name]},
-  title  = {[TODO title — TabPFN on TDC ADMET]},
-  year   = {2025},
-  note   = {[UNVERIFIED] 16/22 TDC ADMET tasks; TabPFN on par with CatBoost,
-            ahead on 5. Complete the bibliographic details before submission}
+@article{pinto2025tabpfn,
+  author  = {Pinto, Luis},
+  title   = {Superior Molecular Representations from Intermediate Encoder
+             Layers},
+  journal = {arXiv preprint},
+  year    = {2025},
+  note    = {arXiv:2506.06443 (v1 6 Jun 2025). Verified, Appendix B
+             ``Validating TabPFN Against a Strong Tree-Based Baseline'':
+             TabPFN vs.\ CatBoost compared on 16 of 22 TDC ADMET tasks (compute
+             constraints); TabPFN matched CatBoost's overall performance and
+             outperformed it on 5. CatBoost baseline: ECFP-1024 + Avalon-1024
+             + ErG-315 + 200 RDKit descriptors + a 300-d GIN embedding
+             (2863 features), itself top-3 on 19/22 tasks},
+  url     = {https://arxiv.org/abs/2506.06443}
 }
 
-@misc{benhicham2026tabpfn,
-  author = {Ben Hicham, [TODO] and others},
-  title  = {[TODO title — TabPFN with molecular representations on Polaris /
-            MoleculeACE]},
-  year   = {2026},
-  note   = {[UNVERIFIED] TabPFN + representation beats CatBoost/XGBoost/RF,
-            win rate 86.2\% vs 19.0\%. Complete the bibliographic details}
+@article{benhicham2026tabpfn,
+  author  = {Ben Hicham, Karim K. and Rittig, Jan G. and Grohe, Martin and
+             Mitsos, Alexander},
+  title   = {Tabular foundation models for in-context prediction of
+             molecular properties},
+  journal = {arXiv preprint},
+  year    = {2026},
+  note    = {arXiv:2604.16123 (v1 17 Apr 2026). Verified, Table 1 / Sec.\ 2.1:
+             TabPFN-CheMeleonFP (TabPFN + frozen CheMeleon embeddings) wins 50
+             of 58 tasks (86.2\% win rate, avg.\ rank 4.52) vs.\ CatBoost-Mordred
+             (19.0\%) and RF-Morgan (17.2\%); 100\% win rate on the 30
+             MoleculeACE tasks alone. The 58 tasks are 28 Polaris + 30
+             MoleculeACE; Polaris draws some endpoints from TDC},
+  url     = {https://arxiv.org/abs/2604.16123}
 }

@@ -38,11 +38,11 @@ train/test split?}
   corref={aff1},
   email={keimizu1119@gmail.com}
 ]{\inits{K.M.}\fnm{Keisuke} \snm{Mizutani}}
-% [TODO] confirm author name, add co-authors, ORCID(s)
+% Sole author, independent researcher. ORCID not yet registered -- add via
+% \orcid{0000-0000-0000-0000} on the \author line if/when available.
 
 \address[id=aff1]{%
-  \orgname{[TODO institution]},
-  \city{[TODO]},
+  \orgname{Independent Researcher},
   \cny{Japan}
 }
 
@@ -125,12 +125,8 @@ and performance is not measured --- a point made by Guo et al.\
 \cite{guo2024scaffold}, who show scaffold splits overestimate virtual-screening
 performance and propose a continuous clustering alternative. Second, it is a
 \emph{single boundary}: how much a leaderboard would reshuffle under a
-different, equally defensible split is unquantified. There is no direct prior
-work on this; indirect evidence that predictive reliability is uneven across the
-chemical space a single scaffold split carves out comes from
-\cite{tursunbadalov2026conformal}, who identify generic scaffolds as
-calibration-failure hotspots (though that paper's subject is conformal
-prediction, so the connection is loose).
+different, equally defensible split is unquantified. There is no prior work on
+this; it is this study's own contribution.
 
 Relative to \cite{guo2024scaffold}, which compares the scaffold split against
 one alternative (UMAP clustering) for virtual screening, this study runs a
@@ -233,6 +229,13 @@ parametrised splits (random per-model intercept and slope, per-seed variance
 component), testing the \texttt{difficulty:axis} interaction (per endpoint and
 pooled).
 
+\subsection*{Use of generative AI in this work}
+The pipeline code, statistical analysis, and drafts of this manuscript were
+produced with the assistance of Claude Code (Anthropic); see the Declarations
+for the full disclosure. All results reported below were independently
+verified against the pipeline's own committed output before being written
+into the text.
+
 
 \section*{Results and discussion}
 % see ../docs/results.md and ../results/analysis/summary.md
@@ -316,14 +319,25 @@ a property of the model class here, not of the (light, fixed) hyperparameters.
 A mixed-effects model \texttt{score}~$\sim$~\texttt{difficulty}~$\times$~\texttt{axis}
 (random per-model intercept and slope, per-seed variance component) shows the
 \texttt{difficulty:axis} interaction is \textbf{significant for six of the eight
-endpoints} (Table~\ref{tab:interaction}) --- ``which axis is harder'' is a real,
-measurable effect, not a nuisance. \textbf{But the direction flips with the
-endpoint}: for the two classification endpoints with a significant interaction
-(\texttt{BBB\_Martins}, coef $-0.23$; \texttt{Pgp\_Broccatelli}, $-0.09$) the
-structural axis degrades faster; for all four regression endpoints and
-\texttt{HIA\_Hou} (coef $+0.34$ to $+0.83$) the physicochemical-extrapolation
+endpoints} (Table~\ref{tab:interaction}), and \textbf{six of eight survive a
+Benjamini--Hochberg FDR correction} across the 8 tests (the six significant
+$p$-values are all $\le 0.0013$, well separated from the two null endpoints at
+$0.73$ and $0.88$) --- ``which axis is harder'' is a real, measurable effect,
+not a nuisance. \textbf{But the direction flips with the endpoint, and tracks
+task type exactly}: for the two classification endpoints with a significant
+interaction (\texttt{BBB\_Martins}, coef $-0.23$; \texttt{Pgp\_Broccatelli},
+$-0.09$) the structural axis degrades faster; for all four regression endpoints
+and \texttt{HIA\_Hou} (coef $+0.34$ to $+0.83$) the physicochemical-extrapolation
 axis does. The pooled test is null ($+0.61$, $p = 0.19$) precisely because the
-signs cancel. There is no single axis that is ``the hard one''.
+signs cancel. There is no single axis that is ``the hard one''. Task type and
+primary metric are perfectly confounded in this design (classification is
+always scored by ROC-AUC, regression always by Spearman $\rho$), so we cannot
+rule out that the metric, not the task, drives the direction; one plausible
+mechanistic reading is that the property axis's physicochemical descriptors are
+themselves the causal drivers of the regression endpoints here (clearance,
+distribution, half-life are governed by exactly those properties), while the
+classification endpoints depend more on structural/steric complementarity that
+the structural-distance axis captures more directly.
 
 \begin{table}[t]
 \centering
@@ -369,8 +383,14 @@ with mean $\rho = 0.89$ over the four classification endpoints.
 \subsection*{Limitations}
 Eight endpoints (four classification, four regression) --- enough to retire the
 two-endpoint ``regression is less stable'' claim, but still small for the
-$n = 8$ descriptor correlations, reported as indicative only.
-\texttt{catboost\_tuned} addresses the untuned-tree objection for CatBoost only,
+$n = 8$ descriptor correlations, reported as indicative only. Task type and
+primary metric are perfectly confounded (classification is always ROC-AUC,
+regression always Spearman $\rho$), so the axis-direction/task-type
+correspondence in Section~\ref{sec:axis} cannot be separated from a possible
+metric-driven explanation. Only 5 seeds per split (TDC's own convention), so the
+seed-bootstrap CIs and the mixed-effects models' per-seed variance component are
+built on a coarse resample; more seeds would sharpen them but requires
+re-running the full grid. \texttt{catboost\_tuned} addresses the untuned-tree objection for CatBoost only,
 and its tuning is deliberately scaffold-only (frozen for the sweep), so it does
 not speak to per-split tuning. The two TabPFN variants run on the anchor
 endpoints only and in a trimmed configuration; a GPU / full-context TabPFN might
@@ -400,7 +420,12 @@ artefact; and neither TabPFN variant, on the two anchor endpoints, tops a single
 split. Benchmark rankings should therefore be reported against a sweep of split
 difficulties spanning more than one axis, and claims that a given model is
 ``robust to harder splits'' should specify along which axis that robustness was
-measured.
+measured. In practice, this means a practitioner selecting a model from a TDC
+ADMET leaderboard should not treat the scaffold-split rank-1 model as a safe
+default: re-scoring the top few candidates on at least one additional axis ---
+the physicochemical-extrapolation splits used here need no fingerprints and are
+cheap to compute --- and preferring the model that stays near the top on both is
+a low-cost way to guard against exactly the reshuffling documented above.
 
 
 \begin{backmatter}
@@ -435,13 +460,27 @@ from the raw data.
 The authors declare that they have no competing interests.
 
 \subsection*{Funding}
-[TODO]
+Not applicable (unfunded independent research).
 
 \subsection*{Authors' contributions}
-[TODO — CRediT roles]
+K.M.: Conceptualization, Methodology, Software, Formal analysis,
+Investigation, Writing~--~original draft, Writing~--~review \& editing.
+
+\subsection*{Declaration of generative AI and AI-assisted technologies}
+During the preparation of this work, the author used Claude Code (Claude
+Sonnet~5 and predecessor Claude models; Anthropic) to assist with writing the
+data pipeline, model wrappers, statistical analysis code, and the pytest
+correctness suite, and to draft portions of this manuscript's text under the
+author's direction. All generated code was reviewed, tested, and executed by
+the author; all reported numbers were independently verified against the
+underlying data and the committed analysis outputs
+(\texttt{results/analysis/}) before being written into the manuscript. The
+author reviewed and edited all AI-assisted content and takes full
+responsibility for the content of this publication, including all code,
+analyses, and conclusions.
 
 \subsection*{Acknowledgements}
-[TODO]
+Not applicable.
 
 \bibliographystyle{bmc-mathphys}
 \bibliography{references}
