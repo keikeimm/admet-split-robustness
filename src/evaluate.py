@@ -56,7 +56,7 @@ def run_cell(
     tr, va, te = split["train"], split["valid"], split["test"]
 
     X = features[MODEL_FEATURE_KIND[model_name]]
-    model = build_model(model_name, task, seed)
+    model = build_model(model_name, task, seed, endpoint=endpoint)
 
     t0 = time.perf_counter()
     model.fit(X[tr], y[tr], X[va], y[va])

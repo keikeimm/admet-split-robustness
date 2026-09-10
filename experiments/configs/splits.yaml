@@ -2,8 +2,16 @@
 # Consumed by: python -m src.build_splits --config experiments/configs/splits.yaml
 
 endpoints:
+  # anchor endpoints (carried from the start of the study)
   - BBB_Martins
   - Clearance_Hepatocyte_AZ
+  # wider panel (turns the n=2 observation into a pattern)
+  - HIA_Hou
+  - Pgp_Broccatelli
+  - hERG
+  - Clearance_Microsome_AZ
+  - VDss_Lombardo
+  - Half_Life_Obach
 
 fraction: [0.7, 0.1, 0.2]   # train / valid / test
 

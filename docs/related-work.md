@@ -33,12 +33,23 @@ The repeatedly validated front-runners on the TDC ADMET benchmark:
 
 Random Forest is grouped with these as a fourth tree-ensemble model.
 
+### Tuned CatBoost baseline (`catboost_tuned`)
+
+The default trees run at fixed light hyperparameters, which invites the
+objection that they degrade fastest on the hard splits only because they were
+not tuned. `catboost_tuned` closes that: a 24-config random search over
+CatBoost's depth / learning rate / L2 / bagging parameters, run **once per
+endpoint on the scaffold split** (seed 0, train → valid) and then frozen for the
+entire difficulty sweep — i.e. tuned exactly the way a leaderboard submission is,
+with no access to the harder splits. If it still collapses on hard splits like
+the untuned trees, the fragility is not a tuning artefact.
+
 ### Classic QSAR baselines (SVM (RBF), k-NN, linear)
 
 The recurring classical comparators from MoleculeNet, Jiang et al. 2021 and
 van Tilborg et al. 2022 (table above); all CPU-cheap.
 
-### TabPFN — tabular foundation model (included; run as a separate step)
+### TabPFN — tabular foundation model (anchor endpoints only, separate step)
 
 Three recent papers report TabPFN beating boosted trees, each under different
 conditions:
@@ -56,9 +67,11 @@ Two registry entries test these: `tabpfn` (on the fingerprint + descriptor
 matrix, PCA to 100 features) and `tabpfn_chemberta` (on the frozen ChemBERTa
 embeddings, no PCA — the [9] "good representation" condition). Both run untuned,
 CPU-trimmed (1000-row training context, `n_estimators=1`); one fold is
-≈ 136–200 s on the 4-core CPU here, ≈ 3.7 h per 80-cell sub-grid.
-`uv sync --extra tabpfn && make tabpfn` runs them; `make reproduce` on its own
-regenerates the 8-model grid. `src/analysis.py` merges any TabPFN cells found.
+≈ 136–200 s on the 4-core CPU here, so they run on the **two anchor endpoints
+only** (`BBB_Martins`, `Clearance_Hepatocyte_AZ`). `uv sync --extra tabpfn &&
+make tabpfn` runs them; `make reproduce` on its own regenerates the 9-model
+8-endpoint grid. `src/analysis.py` keeps the two variants out of the
+cross-endpoint tables and reports them via `tabpfn_addendum`.
 
 **What TabPFN did** (`tabpfn`, on fingerprints): on the scaffold split it lands
 on CatBoost (`BBB_Martins` 0.913 vs 0.921; `Clearance_Hepatocyte_AZ` 0.433 vs
@@ -69,12 +82,12 @@ the trees (ChemBERTa + MLP beats it P = 1 on the two hardest of each axis).
 
 **What the representation swap did** (`tabpfn_chemberta`, the [9] condition):
 sharply endpoint-dependent. On `Clearance_Hepatocyte_AZ` it turns the tree-like
-collapse into the *flattest degradation of all ten models* (pooled slope −0.20
+collapse into the *flattest degradation slope of any model* (pooled slope −0.20
 vs −0.66 for fingerprint-`tabpfn`), matching ChemBERTa + MLP on the hardest
 splits — the direction [9] predicts. On `BBB_Martins` it does nothing (slightly
 worse than fingerprint-`tabpfn` on almost every split). Neither variant tops a
-single split on either endpoint. See [`results.md`](results.md) for the full
-reconciliation.
+single split on either anchor endpoint. See [`results.md`](results.md) for the
+full reconciliation.
 
 The point for this paper: none of [7]–[9], whether they hold here or not,
 changes the conclusions about ranking instability or axis dependence.

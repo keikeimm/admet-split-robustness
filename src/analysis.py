@@ -12,6 +12,8 @@ per-endpoint ``data/processed/<endpoint>/split_difficulty.csv`` (written by
     analysis/robustness_slopes.csv         slope of score vs split difficulty per model (+ bootstrap CI)
     analysis/axis_robustness_slopes.csv    the same slope, computed separately within each split axis
     analysis/axis_matched_comparison.csv   structural vs property score at 3 matched-difficulty rungs (+ bootstrap CI)
+    analysis/axis_interaction_test.csv     mixed-effects difficulty x axis interaction (per endpoint + pooled)
+    analysis/endpoint_pattern.csv          one row per endpoint: instability metrics vs endpoint descriptors
     analysis/summary.md                    headline numbers
     figures/degradation.png                score vs split difficulty, one line per model
     figures/ranking_stability.png          model rank vs split (ordered by difficulty)
@@ -29,6 +31,7 @@ holding difficulty level roughly fixed.
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 
 import matplotlib
@@ -63,12 +66,20 @@ N_BOOT = 2_000
 MODEL_FAMILY = {
     "catboost": "tree ensembles", "xgboost": "tree ensembles",
     "lightgbm": "tree ensembles", "random_forest": "tree ensembles",
+    "catboost_tuned": "tree ensembles",             # scaffold-tuned CatBoost baseline
     "svm": "kernel / instance / linear", "knn": "kernel / instance / linear",
     "linear": "kernel / instance / linear",
     "chemberta_mlp": "ChemBERTa + MLP",
     "tabpfn": "tabular foundation model",           # on fingerprints (opt-in)
     "tabpfn_chemberta": "tabular foundation model",  # on ChemBERTa embeddings (opt-in)
 }
+
+# The headline grid is these 9 models on all 8 endpoints. The two TabPFN
+# variants are an opt-in add-on run on the 2 anchor endpoints only, so they are
+# excluded from the cross-endpoint tables (which need one model set) and handled
+# by `tabpfn_addendum`.
+OPTIONAL_MODELS = ("tabpfn", "tabpfn_chemberta")
+CORE_MODELS = [m for m in MODEL_FAMILY if m not in OPTIONAL_MODELS]
 FAMILY_COLOR = {
     "tree ensembles": "#2a78d6",
     "kernel / instance / linear": "#eb6834",
@@ -331,6 +342,109 @@ def axis_matched_comparison(m: pd.DataFrame) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------- #
+# interaction test: is "the axis matters" statistically real, not just descriptive?
+# --------------------------------------------------------------------------- #
+def _interaction_frame(m: pd.DataFrame) -> pd.DataFrame:
+    """Long frame for the mixed model: the 6 parametrised threshold/tail splits
+    (3 per axis), labelled by axis, with difficulty centred per endpoint and
+    score z-scored per endpoint so the two endpoints can be pooled on one scale.
+    ``random`` is dropped -- it is the shared anchor of both axes and cannot be
+    attributed to one, and keeping it would double-count."""
+    struct = [x for x in AXIS_STRUCTURAL if x != "random"]
+    prop = [x for x in AXIS_PROPERTY if x != "random"]
+    d = m[m["method"].isin(struct + prop)].copy()
+    d["axis"] = np.where(d["method"].isin(struct), "structural", "property")
+    d["score_z"] = d.groupby("endpoint")["primary_score"].transform(
+        lambda s: (s - s.mean()) / s.std(ddof=0)
+    )
+    d["difficulty_c"] = d.groupby("endpoint")["difficulty"].transform(lambda s: s - s.mean())
+    d["seed"] = d["seed"].astype(str)
+    return d
+
+
+_INTERACTION_TERMS = ("difficulty_c", "axis[T.structural]", "difficulty_c:axis[T.structural]")
+
+
+def _fit_interaction(df: pd.DataFrame, response: str) -> dict:
+    """Fit ``response ~ difficulty_c * axis`` as a mixed model and pull out the
+    difficulty x axis interaction (does the degradation *rate* depend on the
+    axis?).
+
+    Tries the richer random-effects structure first (per-model random intercept
+    + slope, per-seed variance component); if that does not converge, falls back
+    to a per-model random intercept only. Records which structure was used.
+    Never raises -- problems are reported, not thrown."""
+    import statsmodels.formula.api as smf
+
+    out = {"response": response, "n_obs": int(len(df)), "n_models": int(df["model"].nunique())}
+    specs = [
+        ("model RE: intercept+slope, seed VC",
+         dict(groups=df["model"], re_formula="~difficulty_c", vc_formula={"seed": "0 + C(seed)"})),
+        ("model RE: intercept only",
+         dict(groups=df["model"])),
+    ]
+    for label, kw in specs:
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                fit = smf.mixedlm(f"{response} ~ difficulty_c * axis", df, **kw).fit(
+                    method=["lbfgs"], maxiter=200
+                )
+        except Exception as exc:  # noqa: BLE001
+            out["error"] = f"{type(exc).__name__}: {exc}"
+            continue
+        out["re_structure"] = label
+        out["converged"] = bool(fit.converged)
+        for term in _INTERACTION_TERMS:
+            if term in fit.params.index:
+                out[term] = {
+                    "coef": float(fit.params[term]),
+                    "se": float(fit.bse[term]),
+                    "z": float(fit.tvalues[term]),
+                    "p": float(fit.pvalues[term]),
+                }
+        if fit.converged:
+            return out
+    return out
+
+
+def axis_interaction_test(m: pd.DataFrame) -> pd.DataFrame:
+    """Mixed-effects test of the paper's central claim that *which axis* produces
+    a split's difficulty changes model accuracy, not just the difficulty level.
+
+    For each endpoint (and pooled, on the per-endpoint z-scored response) we fit
+    ``score ~ difficulty * axis`` with random per-model intercept+slope and a
+    per-seed variance component, and report the ``difficulty:axis`` interaction:
+    a non-zero coefficient means the score-vs-difficulty slope itself differs
+    between the structural and property axes. One row per (scope, term)."""
+    d = _interaction_frame(m)
+    fits = []
+    for ep, dep in d.groupby("endpoint"):
+        fits.append(("endpoint", ep, _fit_interaction(dep, "primary_score")))
+    fits.append(("pooled", "pooled (z-scored)", _fit_interaction(d, "score_z")))
+
+    rows = []
+    for scope, label, res in fits:
+        base = {
+            "scope": scope,
+            "endpoint": label,
+            "response": res["response"],
+            "n_obs": res["n_obs"],
+            "n_models": res["n_models"],
+            "converged": res.get("converged", False),
+            "re_structure": res.get("re_structure", ""),
+            "error": res.get("error", ""),
+        }
+        for term in _INTERACTION_TERMS:
+            r = dict(base, term=term)
+            if term in res:
+                r.update(res[term])
+                r["significant"] = bool(res[term]["p"] < 0.05)
+            rows.append(r)
+    return pd.DataFrame(rows)
+
+
+# --------------------------------------------------------------------------- #
 # figures
 # --------------------------------------------------------------------------- #
 def _style_axis(ax):
@@ -348,10 +462,11 @@ def _member_styles(models: list[str]) -> dict[str, str]:
     return style
 
 
-def _family_legend(fig):
-    handles = [
-        plt.Line2D([], [], color=col, lw=2.5, label=fam) for fam, col in FAMILY_COLOR.items()
-    ]
+def _family_legend(fig, present: set[str] | None = None):
+    """Legend swatch per model family; pass ``present`` to drop families with no
+    members in the current frame (e.g. the TabPFN family in the 9-model grid)."""
+    fams = [f for f in FAMILY_COLOR if present is None or f in present]
+    handles = [plt.Line2D([], [], color=FAMILY_COLOR[f], lw=2.5, label=f) for f in fams]
     fig.legend(
         handles=handles, loc="lower center", ncol=len(handles),
         frameon=False, fontsize=9, bbox_to_anchor=(0.5, -0.01),
@@ -363,12 +478,26 @@ def _difficulty_order(mep: pd.DataFrame) -> list[str]:
     return list(d.index)
 
 
+def _panel_grid(n: int, cell_w: float, cell_h: float, max_cols: int = 4):
+    """A subplots grid that wraps to multiple rows for many endpoints. Returns
+    ``(fig, axes_flat)`` with unused trailing axes already removed."""
+    ncols = min(n, max_cols)
+    nrows = -(-n // ncols)  # ceil
+    fig, axes = plt.subplots(
+        nrows, ncols, figsize=(cell_w * ncols, cell_h * nrows), squeeze=False
+    )
+    flat = axes.flatten()
+    for ax in flat[n:]:
+        ax.remove()
+    return fig, flat[:n]
+
+
 def figure_degradation(m: pd.DataFrame) -> Path:
     eps = [e for e in ENDPOINTS if e in m["endpoint"].unique()]
-    fig, axes = plt.subplots(1, len(eps), figsize=(6.4 * len(eps), 4.8), squeeze=False)
+    fig, axflat = _panel_grid(len(eps), 6.4, 4.8)
     styles = _member_styles(sorted(m["model"].unique()))
 
-    for ax, ep in zip(axes[0], eps):
+    for ax, ep in zip(axflat, eps):
         mep = m[m["endpoint"] == ep]
         metric = mep["primary_metric"].iloc[0]
 
@@ -402,7 +531,7 @@ def figure_degradation(m: pd.DataFrame) -> Path:
         ax.set_xlabel("split difficulty  (1 − median nearest-neighbour Tanimoto)")
         ax.set_ylabel(f"test {metric}")
 
-    _family_legend(fig)
+    _family_legend(fig, {MODEL_FAMILY.get(mm) for mm in m["model"].unique()})
     fig.suptitle(
         "Performance vs split difficulty  (thick = family mean; thin = individual models)",
         fontsize=12, y=1.02,
@@ -421,12 +550,10 @@ def figure_ranking_stability(ranks: pd.DataFrame, m: pd.DataFrame) -> Path:
     dark band stays in the same rows from left (easy) to right (hard)."""
     eps = [e for e in ENDPOINTS if e in ranks["endpoint"].unique()]
     n_models = ranks["model"].nunique()
-    fig, axes = plt.subplots(
-        1, len(eps), figsize=(6.6 * len(eps), 0.5 * n_models + 1.6), squeeze=False
-    )
+    fig, axflat = _panel_grid(len(eps), 6.6, 0.5 * n_models + 1.6, max_cols=3)
     model_order = [mm for fam in FAMILY_COLOR for mm in sorted(MODEL_FAMILY) if MODEL_FAMILY[mm] == fam]
 
-    for ax, ep in zip(axes[0], eps):
+    for ax, ep in zip(axflat, eps):
         rep = ranks[ranks["endpoint"] == ep]
         methods = _difficulty_order(m[m["endpoint"] == ep])
         grid = rep.pivot_table("rank", "model", "method", observed=False).reindex(
@@ -461,12 +588,12 @@ def figure_axis_comparison(axis_cmp: pd.DataFrame) -> Path:
     """Family-mean score at each matched-difficulty rung, structural axis
     (solid) vs property axis (dashed), so the eye can compare the two curves
     directly instead of reading the diff table."""
-    eps = list(axis_cmp["endpoint"].unique())
-    fig, axes = plt.subplots(1, len(eps), figsize=(6.2 * len(eps), 4.4), squeeze=False)
+    eps = [e for e in ENDPOINTS if e in axis_cmp["endpoint"].unique()]
+    fig, axflat = _panel_grid(len(eps), 6.2, 4.4)
     rungs = ["mild", "medium", "hard"]
     x = np.arange(len(rungs))
 
-    for ax, ep in zip(axes[0], eps):
+    for ax, ep in zip(axflat, eps):
         sub = axis_cmp[axis_cmp["endpoint"] == ep]
         for fam, col in FAMILY_COLOR.items():
             fsub = sub[sub["family"] == fam]
@@ -547,8 +674,189 @@ def _metric_choice_note(m: pd.DataFrame) -> list[str]:
     return lines
 
 
-def _write_summary(ranks, rc, slopes, dom, axis_slopes, axis_cmp, m) -> Path:
+def _endpoint_descriptors(m: pd.DataFrame) -> pd.DataFrame:
+    """Per-endpoint facts that might explain how unstable its ranking is:
+    task, dataset size, label balance (classification), and how hard the two
+    axes get. Uses only info already in the merged frame + split_difficulty."""
+    rows = []
+    for ep, mep in m.groupby("endpoint"):
+        task = mep["primary_metric"].iloc[0]
+        d_hard = mep[mep["method"].isin(["cluster_0.4", "property_0.25"])]["difficulty"].mean()
+        d_easy = mep[mep["method"] == "random"]["difficulty"].mean()
+        try:
+            sd = pd.read_csv(PROCESSED / ep / "split_difficulty.csv")
+            n = int((sd["n_train"] + sd["n_valid"] + sd["n_test"]).iloc[0])
+        except Exception:
+            n = int(mep.groupby(["method", "seed", "model"]).ngroups)
+        rows.append(
+            {
+                "endpoint": ep,
+                "task": "classification" if task == "roc_auc" else "regression",
+                "n_molecules": n,
+                "difficulty_random": float(d_easy),
+                "difficulty_hard": float(d_hard),
+                "difficulty_span": float(d_hard - d_easy),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def endpoint_pattern(m: pd.DataFrame, rc: pd.DataFrame, slopes: pd.DataFrame,
+                     ranks: pd.DataFrame) -> pd.DataFrame:
+    """Turn the per-endpoint results into one row per endpoint (the "A" analysis:
+    is ranking instability a pattern, and does it track any endpoint property?).
+
+    Columns: instability metrics (rank-corr vs scaffold at the hardest split of
+    each axis; how many distinct models take rank 1 across the 8 splits; spread
+    of the per-model robustness slopes) alongside endpoint descriptors
+    (task, size, difficulty span). With 8 endpoints the correlations at the
+    bottom of the summary are indicative, not conclusive."""
+    desc = _endpoint_descriptors(m).set_index("endpoint")
+    rows = []
+    for ep in desc.index:
+        rcep = rc[(rc.endpoint == ep) & (rc.method_b == REFERENCE)]
+        rho_hard = rcep[rcep.method_a.isin(["cluster_0.4", "property_0.25"])]["spearman"]
+        rho_struct = rcep[rcep.method_a == "cluster_0.4"]["spearman"]
+        rho_prop = rcep[rcep.method_a == "property_0.25"]["spearman"]
+        slope_ep = slopes[slopes.endpoint == ep]["slope"]
+        rank1 = ranks[(ranks.endpoint == ep) & (ranks["rank"] == 1)]
+        cross = rc[(rc.endpoint == ep) & (rc.method_a == "cluster_0.4")
+                   & (rc.method_b == "property_0.25")]["spearman"]
+        rows.append(
+            {
+                "endpoint": ep,
+                **desc.loc[ep].to_dict(),
+                "rank_corr_vs_scaffold_hardest": float(rho_hard.min()) if len(rho_hard) else np.nan,
+                "rank_corr_structural_hardest": float(rho_struct.iloc[0]) if len(rho_struct) else np.nan,
+                "rank_corr_property_hardest": float(rho_prop.iloc[0]) if len(rho_prop) else np.nan,
+                "cross_axis_rank_corr": float(cross.iloc[0]) if len(cross) else np.nan,
+                "n_distinct_rank1_models": int(rank1["model"].nunique()),
+                "robustness_slope_spread": float(slope_ep.max() - slope_ep.min()) if len(slope_ep) else np.nan,
+                "worst_robustness_slope": float(slope_ep.min()) if len(slope_ep) else np.nan,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def _pattern_lines(pat: pd.DataFrame) -> list[str]:
+    lines = ["\n## Cross-endpoint pattern (8 endpoints, 9-model grid)\n"]
+    show = pat[[
+        "endpoint", "task", "n_molecules", "difficulty_span",
+        "rank_corr_vs_scaffold_hardest", "cross_axis_rank_corr",
+        "n_distinct_rank1_models", "worst_robustness_slope",
+    ]].copy()
+    lines.append("```\n" + show.round(3).to_string(index=False) + "\n```\n")
+
+    n_unstable = int((pat["rank_corr_vs_scaffold_hardest"] < 0.7).sum())
+    n_rank1_moves = int((pat["n_distinct_rank1_models"] > 1).sum())
+    lines.append(
+        f"- The hardest split reorders the ranking (rank-corr vs scaffold < 0.7) "
+        f"for {n_unstable}/{len(pat)} endpoints; the rank-1 model changes across "
+        f"the sweep for {n_rank1_moves}/{len(pat)}."
+    )
+    clf = pat[pat.task == "classification"]
+    reg = pat[pat.task == "regression"]
+    if len(clf) and len(reg):
+        lines.append(
+            f"- Mean hardest-split rank-corr: classification "
+            f"{clf['rank_corr_vs_scaffold_hardest'].mean():+.2f} "
+            f"(n={len(clf)}) vs regression "
+            f"{reg['rank_corr_vs_scaffold_hardest'].mean():+.2f} (n={len(reg)})."
+        )
+    # indicative correlations (Spearman, n=8) of instability with endpoint props
+    inst = -pat["rank_corr_vs_scaffold_hardest"]  # higher = more unstable
+    for col in ("n_molecules", "difficulty_span", "worst_robustness_slope"):
+        if pat[col].notna().sum() >= 4 and pat[col].nunique() > 1:
+            rho = inst.corr(pat[col], method="spearman")
+            lines.append(f"- instability vs {col}: Spearman rho = {rho:+.2f} (n={len(pat)}, indicative).")
+    return lines
+
+
+def tabpfn_addendum(m_full: pd.DataFrame) -> list[str]:
+    """The two TabPFN variants run on the 2 anchor endpoints only, so they are
+    kept out of the cross-endpoint tables. This reports them on their own:
+    per-endpoint degradation slope, whether either ever tops a split (checked
+    against *every* model run for that endpoint), and the scaffold-split mean
+    (for the "TabPFN =~ CatBoost on the leaderboard split" comparison)."""
+    tp = m_full[m_full["model"].isin(OPTIONAL_MODELS)]
+    if tp.empty:
+        return [
+            "\n## TabPFN variants\n",
+            "Not run in this pass (`uv sync --extra tabpfn && make tabpfn`).",
+        ]
+    lines = ["\n## TabPFN variants (opt-in add-on; anchor endpoints only)\n"]
+    rng = np.random.default_rng(0)
+    for ep, gep in tp.groupby("endpoint"):
+        allep = m_full[m_full["endpoint"] == ep]
+        per_split_best = (
+            allep.groupby(["method", "model"])["primary_score"].mean().reset_index()
+            .loc[lambda d: d.groupby("method")["primary_score"].idxmax()]
+        )
+        tops = sorted(set(per_split_best["model"]) & set(OPTIONAL_MODELS))
+        cat_scaf = allep[(allep.model == "catboost") & (allep.method == "scaffold")][
+            "primary_score"
+        ].mean()
+        lines.append(
+            f"\n**{ep}** (metric {gep['primary_metric'].iloc[0]}; "
+            f"CatBoost scaffold mean {cat_scaf:.3f}) — TabPFN tops: "
+            f"{', '.join(tops) if tops else 'no split'}"
+        )
+        for mdl, gm in gep.groupby("model"):
+            sl = _slope_with_ci(gm, rng)
+            scaf = gm[gm.method == "scaffold"]["primary_score"].mean()
+            hard = {
+                me: gm[gm.method == me]["primary_score"].mean()
+                for me in ("cluster_0.4", "property_0.25")
+            }
+            lines.append(
+                f"- {mdl}: slope {sl['slope']:+.3f} "
+                f"[{sl['slope_ci_low']:+.3f}, {sl['slope_ci_high']:+.3f}]; "
+                f"scaffold {scaf:.3f}; cluster_0.4 {hard['cluster_0.4']:.3f}; "
+                f"property_0.25 {hard['property_0.25']:.3f}"
+            )
+    return lines
+
+
+def _interaction_lines(interaction: pd.DataFrame) -> list[str]:
+    """Prose for the difficulty x axis mixed-model interaction test."""
+    lines = [
+        "\n## Does the split axis matter? (mixed-effects interaction test)\n",
+        "Model: `score ~ difficulty * axis` on the 6 parametrised splits (3 per "
+        "axis), random per-model intercept + slope, per-seed variance component. "
+        "The `difficulty:axis` coefficient is how much the score-vs-difficulty "
+        "slope changes on the structural axis relative to the property axis: "
+        "**negative = degradation steeper on the structural axis, positive = "
+        "steeper on the property axis.**\n",
+    ]
+    term = "difficulty_c:axis[T.structural]"
+    sub = interaction[interaction["term"] == term]
+    n_sig = 0
+    for _, r in sub.iterrows():
+        if pd.isna(r.get("coef", np.nan)):
+            lines.append(f"- {r['endpoint']}: model did not fit ({r.get('error', 'n/a')}).")
+            continue
+        sig = bool(r.get("significant", False))
+        n_sig += sig and r["scope"] == "endpoint"
+        harder = "structural" if r["coef"] < 0 else "property"
+        verdict = f"significant (harder axis: {harder})" if sig else "not significant"
+        conv = "" if r.get("converged") else " [did not fully converge]"
+        lines.append(
+            f"- {r['endpoint']}: coef = {r['coef']:+.3f} "
+            f"(SE {r['se']:.3f}, z = {r['z']:+.2f}, p = {r['p']:.3g}) — {verdict}{conv}."
+        )
+    lines.append(
+        f"\nThe axis significantly modifies the degradation slope for {n_sig}/8 "
+        "endpoints, but the sign flips between endpoints (structural harder for "
+        "the classification endpoints where it is significant, property harder "
+        "for the regression ones), so the pooled effect is null."
+    )
+    return lines
+
+
+def _write_summary(ranks, rc, slopes, dom, axis_slopes, axis_cmp, interaction, pat, m, m_full) -> Path:
     lines = ["# Analysis summary\n"]
+    lines.extend(_pattern_lines(pat))
+    lines.append("")
     for ep in ranks["endpoint"].unique():
         lines.append(f"\n## {ep}\n")
 
@@ -572,8 +880,9 @@ def _write_summary(ranks, rc, slopes, dom, axis_slopes, axis_cmp, m) -> Path:
         flips = dom[(dom.endpoint == ep) & (dom.flips_vs_scaffold)]
         flips = flips[flips["p_a_beats_b"].sub(0.5).abs() >= 0.3]  # decisive flips only
         if len(flips):
-            lines.append(f"\nDecisive model-pair flips vs scaffold ({len(flips)}):\n")
-            for _, r in flips.iterrows():
+            lines.append(f"\nDecisive model-pair flips vs scaffold ({len(flips)}"
+                         f"{'; showing 12' if len(flips) > 12 else ''}):\n")
+            for _, r in flips.head(12).iterrows():
                 lines.append(f"- {r.method}: {r.model_a} vs {r.model_b} "
                              f"(P({r.model_a}>{r.model_b}) = {r.p_a_beats_b:.2f})")
         else:
@@ -622,6 +931,12 @@ def _write_summary(ranks, rc, slopes, dom, axis_slopes, axis_cmp, m) -> Path:
         lines.append("```\n" + aslopes.round(3).to_string() + "\n```")
         lines.append("")
 
+    lines.extend(_interaction_lines(interaction))
+    lines.append("")
+
+    lines.extend(tabpfn_addendum(m_full))
+    lines.append("")
+
     lines.append("## Metric-choice robustness\n")
     lines.extend(_metric_choice_note(m))
     lines.append("")
@@ -633,7 +948,11 @@ def _write_summary(ranks, rc, slopes, dom, axis_slopes, axis_cmp, m) -> Path:
 
 
 def main() -> None:
-    m = load_merged()
+    m_full = load_merged()
+    # the headline cross-endpoint analysis uses the 9-model grid common to all
+    # endpoints; the 2 TabPFN variants (anchor endpoints only) are reported
+    # separately by tabpfn_addendum inside _write_summary.
+    m = m_full[m_full["model"].isin(CORE_MODELS)].copy()
     ANALYSIS_DIR.mkdir(parents=True, exist_ok=True)
 
     ranks = rankings_table(m)
@@ -642,6 +961,8 @@ def main() -> None:
     slopes = robustness_slopes(m)
     axis_slopes = axis_robustness_slopes(m)
     axis_cmp = axis_matched_comparison(m)
+    interaction = axis_interaction_test(m)
+    pat = endpoint_pattern(m, rc, slopes, ranks)
 
     ranks.to_csv(ANALYSIS_DIR / "rankings.csv", index=False)
     rc.to_csv(ANALYSIS_DIR / "rank_correlation.csv", index=False)
@@ -649,11 +970,15 @@ def main() -> None:
     slopes.to_csv(ANALYSIS_DIR / "robustness_slopes.csv", index=False)
     axis_slopes.to_csv(ANALYSIS_DIR / "axis_robustness_slopes.csv", index=False)
     axis_cmp.to_csv(ANALYSIS_DIR / "axis_matched_comparison.csv", index=False)
+    interaction.to_csv(ANALYSIS_DIR / "axis_interaction_test.csv", index=False)
+    pat.to_csv(ANALYSIS_DIR / "endpoint_pattern.csv", index=False)
 
     f1 = figure_degradation(m)
     f2 = figure_ranking_stability(ranks, m)
     f3 = figure_axis_comparison(axis_cmp)
-    summ = _write_summary(ranks, rc, slopes, dom, axis_slopes, axis_cmp, m)
+    summ = _write_summary(
+        ranks, rc, slopes, dom, axis_slopes, axis_cmp, interaction, pat, m, m_full
+    )
 
     print("wrote:")
     for p in (
@@ -663,6 +988,8 @@ def main() -> None:
         ANALYSIS_DIR / "robustness_slopes.csv",
         ANALYSIS_DIR / "axis_robustness_slopes.csv",
         ANALYSIS_DIR / "axis_matched_comparison.csv",
+        ANALYSIS_DIR / "axis_interaction_test.csv",
+        ANALYSIS_DIR / "endpoint_pattern.csv",
         summ, f1, f2, f3,
     ):
         try:

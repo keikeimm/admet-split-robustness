@@ -184,3 +184,44 @@ def test_full_analysis_pipeline_on_real_results(tmp_path, monkeypatch):
     axis_cmp = pd.read_csv(tmp_path / "analysis" / "axis_matched_comparison.csv")
     assert set(axis_cmp["rung"]) == {"mild", "medium", "hard"}
     assert axis_cmp["diff_ci_low"].le(axis_cmp["diff_ci_high"]).all()
+
+    pat = pd.read_csv(tmp_path / "analysis" / "endpoint_pattern.csv")
+    assert set(pat["endpoint"]) == set(an.ENDPOINTS)
+    assert pat["n_distinct_rank1_models"].ge(1).all()
+    assert set(pat["task"]) <= {"classification", "regression"}
+
+    inter = pd.read_csv(tmp_path / "analysis" / "axis_interaction_test.csv")
+    assert set(inter["scope"]) == {"endpoint", "pooled"}
+    assert (inter["term"] == "difficulty_c:axis[T.structural]").any()
+    # every converged fit reports a finite p-value for the interaction term
+    conv = inter[(inter["term"] == "difficulty_c:axis[T.structural]") & inter["converged"]]
+    assert conv["p"].notna().all() and conv["p"].between(0, 1).all()
+
+
+def test_axis_interaction_test_recovers_a_known_interaction():
+    """A model set that degrades steeply on the structural axis but is flat on
+    the property axis must produce a negative, significant difficulty x axis
+    interaction (slope more negative on the structural axis)."""
+    rng = np.random.default_rng(0)
+
+    def score(mdl, me, s):
+        d = DIFF[me]
+        k = 1.5 if me.startswith("cluster") else (0.2 if me.startswith("property") else 0.8)
+        return 1.0 - k * d + rng.normal(scale=0.01)
+
+    m = _frame(score, models=tuple("ABCDEFGH"))
+    out = an.axis_interaction_test(m)
+    term = out[
+        (out.scope == "endpoint") & (out.term == "difficulty_c:axis[T.structural]")
+    ].iloc[0]
+    assert bool(term["converged"])
+    assert term["coef"] < 0
+    assert bool(term["significant"])
+
+
+def test_axis_interaction_frame_drops_random_and_labels_axes():
+    m = _frame(lambda mdl, me, s: 0.5)
+    d = an._interaction_frame(m)
+    assert "random" not in set(d["method"]) and "scaffold" not in set(d["method"])
+    assert set(d["axis"]) == {"structural", "property"}
+    assert d.loc[d.method.str.startswith("cluster"), "axis"].eq("structural").all()

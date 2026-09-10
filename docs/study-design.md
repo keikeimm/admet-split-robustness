@@ -1,17 +1,32 @@
 # Study design
 
-We re-evaluate model rankings on two TDC ADMET endpoints under a sweep of
+We re-evaluate model rankings on eight TDC ADMET endpoints under a sweep of
 train/test splits whose difficulty varies continuously along two independent
 axes, and measure how stable the ranking is.
 
 ## Endpoints
 
-| endpoint | task | metric | rows (after dedup) |
-| --- | --- | --- | --- |
-| `BBB_Martins` | blood–brain-barrier penetration (binary) | ROC-AUC | 1965 |
-| `Clearance_Hepatocyte_AZ` | hepatocyte clearance (real-valued) | Spearman ρ | 1020 |
+Two **anchor** endpoints, carried from the start of the study and used as the
+worked examples, plus a **panel** of six more that turns the two-endpoint
+observation into a pattern.
 
-One classification, one regression; both are on the TDC ADMET leaderboard.
+| endpoint | task | metric | rows (dedup) | role |
+| --- | --- | --- | --- | --- |
+| `BBB_Martins` | blood–brain-barrier penetration | ROC-AUC | 1965 | anchor |
+| `Clearance_Hepatocyte_AZ` | hepatocyte intrinsic clearance | Spearman ρ | 1020 | anchor |
+| `HIA_Hou` | human intestinal absorption | ROC-AUC | 578 | panel |
+| `Pgp_Broccatelli` | P-glycoprotein inhibition | ROC-AUC | 1212 | panel |
+| `hERG` | hERG channel blockade | ROC-AUC | 645 | panel |
+| `Clearance_Microsome_AZ` | microsomal intrinsic clearance | Spearman ρ | 1102 | panel |
+| `VDss_Lombardo` | steady-state volume of distribution (log₁₀) | Spearman ρ | 1111 | panel |
+| `Half_Life_Obach` | terminal half-life (log₁₀) | Spearman ρ | 665 | panel |
+
+Four classification, four regression; all are TDC ADMET tasks (seven from the
+`ADME` group, `hERG` from `Tox`). `VDss_Lombardo` and `Half_Life_Obach` span more
+than four orders of magnitude and are log₁₀-transformed: this leaves the
+rank-based primary metric (Spearman ρ) exactly unchanged and keeps model training
+and the raw-scale metrics (RMSE/MAE, then in log₁₀ units) well-behaved.
+
 Deduplication policy: canonicalise every SMILES with RDKit and collapse exact
 structural duplicates — regression labels by median over replicate measurements,
 classification labels by majority vote (tied votes dropped). This removes the
@@ -65,13 +80,23 @@ light fixed hyperparameters (no per-split tuning). See
 | family | models | features |
 | --- | --- | --- |
 | tree ensembles | CatBoost, XGBoost, LightGBM, Random Forest | ECFP4 (1024 bit) + ~210 RDKit descriptors |
+| tree ensembles (tuned) | `catboost_tuned` — CatBoost with per-endpoint hyperparameters tuned once on the scaffold split (seed 0, 24-config random search) and then frozen for the whole sweep | same |
 | kernel / instance / linear | SVM (RBF), k-NN, linear (logistic / ridge) | same; standardised |
 | chemical language model | ChemBERTa embeddings + 2-layer MLP | frozen `DeepChem/ChemBERTa-77M-MLM`, mean-pooled |
-| tabular foundation model | TabPFN (PCA-100, 1000-row context, 1 estimator) | same; run as a separate ≈ 3.7 h step (`uv sync --extra tabpfn`, `make tabpfn`) |
+| tabular foundation model | `tabpfn` (PCA-100, 1000-row context, 1 estimator) and `tabpfn_chemberta` (ChemBERTa embeddings, no PCA) | run as a separate step on the 2 anchor endpoints only (`uv sync --extra tabpfn`, `make tabpfn`) |
+
+The default grid is the 9 models on all 8 endpoints. `catboost_tuned` is the
+"tuned tree baseline": it answers the objection that trees only degrade fastest
+on hard splits *because* they were left untuned — the tuning is done exactly as a
+leaderboard submission would (once, on the scaffold split, no peeking at the
+harder splits). The two TabPFN variants are an opt-in add-on on the anchor
+endpoints only, kept out of the cross-endpoint tables so those compare one model
+set; `src/analysis.py` reports them separately.
 
 ## Analysis
 
-For each endpoint (`src/analysis.py`):
+The headline cross-endpoint analysis uses the 9-model grid common to all
+endpoints. For each endpoint (`src/analysis.py`):
 
 1. **Rankings** — model order by mean primary score at each split.
 2. **Degradation curves** — primary score vs split difficulty, per model /
@@ -91,11 +116,21 @@ For each endpoint (`src/analysis.py`):
    (b) a direct score comparison at three difficulty rungs matched by
    construction across the two axes (`cluster_0.8`↔`property_0.6`,
    `cluster_0.6`↔`property_0.4`, `cluster_0.4`↔`property_0.25`), with a
-   seed-bootstrap CI on the difference. Answers whether accuracy depends on
-   *which* axis produced a given difficulty level, not just on the difficulty
-   level itself.
+   seed-bootstrap CI on the difference.
+7. **Interaction test** — a mixed-effects model `score ~ difficulty × axis` on
+   the six parametrised splits (random per-model intercept + slope, per-seed
+   variance component). The `difficulty:axis` term makes the "the axis matters"
+   claim inferential rather than descriptive: a non-zero coefficient means the
+   score-vs-difficulty slope itself differs between the two axes. Fitted per
+   endpoint and pooled (per-endpoint z-scored response).
+8. **Cross-endpoint pattern** — one row per endpoint (`endpoint_pattern.csv`):
+   ranking instability at the hardest split, number of distinct rank-1 models
+   across the sweep, spread of the per-model robustness slopes, alongside
+   endpoint descriptors (task, size, difficulty span), with indicative
+   (n = 8) correlations.
 
-Grid: 9 models × 8 splits × 2 endpoints × 5 seeds = 720 cells (8 models = 640
-via `make reproduce`, plus TabPFN's 80 via `make tabpfn`), one JSON record per
-cell (metadata + all metrics + raw test predictions) so the analysis can
-resample.
+Grid: 9 models × 8 splits × 8 endpoints × 5 seeds = 2880 cells via
+`make reproduce` (`make tune` first tunes the CatBoost baseline). The two TabPFN
+variants add 8 splits × 2 anchor endpoints × 5 seeds × 2 = 160 cells via
+`make tabpfn`. One JSON record per cell (metadata + all metrics + raw test
+predictions) so the analysis can resample.

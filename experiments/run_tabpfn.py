@@ -1,17 +1,18 @@
-"""Run the optional TabPFN cells of the grid.
+"""Run the optional TabPFN cells of the grid (anchor endpoints only).
 
     uv sync --extra tabpfn
-    uv run python -m experiments.run_tabpfn                    # all splits x endpoints x seeds
+    uv run python -m experiments.run_tabpfn                 # both variants, 2 anchor endpoints
+    uv run python -m experiments.run_tabpfn --model tabpfn  # just the fingerprint variant
     uv run python -m experiments.run_tabpfn --endpoint BBB_Martins --seed 0
 
-TabPFN is excluded from the default grid because CPU inference is minutes per
-fold. This runs just the ``tabpfn`` model — ideally on a faster / GPU machine —
-and writes into the same ``results/raw_metrics/`` as ``src.evaluate``, so a
-subsequent ``python -m src.analysis`` picks the cells up automatically
-(``src/analysis.py`` already knows the ``tabpfn`` -> "tabular foundation model"
-family and colour).
+Both TabPFN variants are excluded from the default grid because CPU inference is
+minutes per fold (~3.7 h per 80-cell sub-grid). They run on the 2 anchor
+endpoints only -- enough to test the "TabPFN beats trees" literature without a
+5x cost blow-up over the 8-endpoint panel. Output goes into the same
+``results/raw_metrics/`` as ``src.evaluate``; a subsequent ``python -m
+src.analysis`` picks the cells up (``tabpfn_addendum`` reports them separately).
 
-This is a thin wrapper around ``src.evaluate`` with ``--model tabpfn``.
+Thin wrapper around ``src.evaluate``.
 """
 
 from __future__ import annotations
@@ -20,6 +21,14 @@ import sys
 
 from src.evaluate import main
 
+ANCHOR_ENDPOINTS = ["BBB_Martins", "Clearance_Hepatocyte_AZ"]
+
 if __name__ == "__main__":
-    sys.argv = [sys.argv[0], "--model", "tabpfn", *sys.argv[1:]]
+    args = sys.argv[1:]
+    if not any(a == "--model" for a in args):
+        args = ["--model", "tabpfn", "--model", "tabpfn_chemberta", *args]
+    if not any(a == "--endpoint" for a in args):
+        for ep in ANCHOR_ENDPOINTS:
+            args = ["--endpoint", ep, *args]
+    sys.argv = [sys.argv[0], *args]
     main()

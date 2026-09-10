@@ -111,8 +111,8 @@ Nature 637, 319–326 (2025). DOI 10.1038/s41586-024-08328-6.
 - On 16 of 22 TDC ADMET tasks: TabPFN on par with CatBoost, ahead on 5.
 - **Condition:** TDC ADMET, the **standard scaffold split**.
 - Supports: TabPFN benchmarked directly against boosted trees on TDC ADMET.
-  *This study reproduces "TabPFN ≈ CatBoost" on `scaffold` (both endpoints,
-  within one seed SD).*
+  *This study reproduces "TabPFN ≈ CatBoost" on `scaffold` (both anchor
+  endpoints, within one seed SD).*
 
 **[9] Ben Hicham et al. (2026).** *(citation details per user — to be
 completed.)*

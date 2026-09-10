@@ -6,8 +6,16 @@
 # and the model's RNG, so each seed is one complete repeat.
 
 endpoints:
+  # anchor endpoints
   - BBB_Martins
   - Clearance_Hepatocyte_AZ
+  # wider panel
+  - HIA_Hou
+  - Pgp_Broccatelli
+  - hERG
+  - Clearance_Microsome_AZ
+  - VDss_Lombardo
+  - Half_Life_Obach
 
 methods:
   # structural-distance axis
@@ -33,5 +41,9 @@ models:
   - linear
   # chemical language model + MLP head
   - chemberta_mlp
+  # CatBoost with per-endpoint hyperparameters tuned once on the scaffold split
+  # (run `python -m experiments.tune_catboost` first; otherwise this falls back
+  # to the plain CatBoost defaults).
+  - catboost_tuned
 
 seeds: [0, 1, 2, 3, 4]

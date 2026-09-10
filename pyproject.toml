@@ -31,6 +31,7 @@ dependencies = [
     "torch>=2.2.0,<2.6",
     # Stats / plotting
     "scipy>=1.11.0,<2",
+    "statsmodels>=0.14",        # mixed-effects difficulty x axis interaction test
     "numpy>=1.24.0,<2.0",        # rdkit 2023.9.x wheels are built against numpy 1.x
     "pandas>=2.0.0",
     "matplotlib>=3.7.0",

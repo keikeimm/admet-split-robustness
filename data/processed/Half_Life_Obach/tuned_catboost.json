@@ -1,0 +1,21 @@
+{
+  "endpoint": "Half_Life_Obach",
+  "task": "regression",
+  "tuned_on": {
+    "method": "scaffold",
+    "seed": 0
+  },
+  "primary_metric": "spearman",
+  "val_score": 0.54147,
+  "default_val_score": 0.54137,
+  "n_configs": 24,
+  "search_seed": 0,
+  "params": {
+    "depth": 4,
+    "learning_rate": 0.08,
+    "l2_leaf_reg": 10.0,
+    "bagging_temperature": 2.0,
+    "random_strength": 5.0
+  },
+  "seconds": 316.3
+}

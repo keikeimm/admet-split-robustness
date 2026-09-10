@@ -7,6 +7,12 @@ Hyperparameters are left at sensible defaults with only light, fixed settings
 (depth 6, 500 rounds, early stopping on the validation set). Deliberately no
 per-split tuning: the study compares how rankings move with split difficulty,
 not peak accuracy, and tuning each split separately would confound that.
+
+The one exception is the ``catboost_tuned`` registry entry, which passes a
+``params`` override tuned once on each endpoint's *scaffold* split (seed 0) and
+then frozen for the whole difficulty sweep -- see ``experiments/tune_catboost.py``.
+It exists to check that "the trees crash on hard splits" is not merely an
+artefact of untuned defaults.
 """
 
 from __future__ import annotations
@@ -22,11 +28,20 @@ _BACKENDS = ("catboost", "xgboost", "lightgbm")
 class TreeModel(BaseModel):
     feature_kind = "fingerprint_descriptors"
 
-    def __init__(self, task: str, seed: int = 0, backend: str = "catboost"):
+    def __init__(
+        self,
+        task: str,
+        seed: int = 0,
+        backend: str = "catboost",
+        params: dict | None = None,
+    ):
         super().__init__(task, seed)
         if backend not in _BACKENDS:
             raise ValueError(f"backend must be one of {_BACKENDS}, got {backend!r}")
         self.backend = backend
+        # optional hyperparameter overrides (used by the tuned CatBoost baseline);
+        # merged on top of the fixed defaults at construction time.
+        self.params = dict(params or {})
         self._model = None
 
     # -- construction -------------------------------------------------------- #
@@ -34,7 +49,7 @@ class TreeModel(BaseModel):
         from catboost import CatBoostClassifier, CatBoostRegressor
 
         cls = CatBoostClassifier if self.task == "classification" else CatBoostRegressor
-        return cls(
+        kw = dict(
             depth=_COMMON["depth"],
             iterations=_COMMON["n_estimators"],
             learning_rate=_COMMON["learning_rate"],
@@ -43,6 +58,8 @@ class TreeModel(BaseModel):
             verbose=False,
             allow_writing_files=False,
         )
+        kw.update(self.params)  # tuned overrides (depth / learning_rate / l2_leaf_reg / ...)
+        return cls(**kw)
 
     def _make_xgboost(self):
         from xgboost import XGBClassifier, XGBRegressor

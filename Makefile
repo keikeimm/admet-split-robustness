@@ -2,11 +2,13 @@
 # Every step is deterministic (fixed seeds); intermediate artefacts are cached
 # under data/processed/ and results/, so re-running only redoes what changed.
 #
-# `make reproduce` regenerates the 8-model grid (640 cells, ~30 min).
-# The committed results also include TabPFN: for the full 9-model set run
-#   uv sync --extra tabpfn && make tabpfn && make analysis   (adds ~3.7 h)
+# `make reproduce` regenerates the default grid: 9 models x 8 splits x 8 endpoints
+# x 5 seeds (catboost_tuned uses per-endpoint params from `make tune`).
+# The committed results also include the two TabPFN variants (2 primary endpoints
+# only): for those run
+#   uv sync --extra tabpfn && make tabpfn && make analysis   (adds ~7.5 h)
 
-.PHONY: reproduce splits features evaluate analysis tabpfn test check paper clean
+.PHONY: reproduce splits features tune evaluate analysis tabpfn test check paper clean
 
 reproduce: analysis
 
@@ -18,7 +20,11 @@ features: splits
 	uv run python -m src.build_features
 	uv run python -m experiments.check_features
 
-evaluate: features
+# per-endpoint CatBoost hyperparameters, tuned once on the scaffold split
+tune: features
+	uv run python -m experiments.tune_catboost
+
+evaluate: tune
 	uv run python -m src.evaluate
 
 analysis: evaluate

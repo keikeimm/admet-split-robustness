@@ -51,23 +51,45 @@ class Endpoint:
     name: str
     task: str  # "classification" | "regression"
     metric: str  # primary metric name, matching src/evaluate.py
-    tdc_group: str = "ADME"
+    tdc_group: str = "ADME"  # TDC single_pred group: "ADME" or "Tox"
+    log10_y: bool = False  # log10-transform the (positive) label before use
 
 
+# Two "anchor" endpoints carried from the start of the study, plus a wider panel
+# added to turn the n=2 observation into a pattern (see docs/results.md, "A").
+# The regression endpoints spanning >4 orders of magnitude (VDss, Half_Life) are
+# log10-transformed: this leaves the rank-based primary metric (Spearman) exactly
+# unchanged but keeps model training and the raw-scale metrics (RMSE/MAE, now in
+# log10 units) well-behaved. Clearance_Microsome_AZ shares Clearance_Hepatocyte's
+# ~0-150 mL/min/kg scale and is left untransformed for consistency with it.
 ENDPOINTS: dict[str, Endpoint] = {
+    # classification (ROC-AUC)
     "BBB_Martins": Endpoint("BBB_Martins", "classification", "roc_auc"),
+    "HIA_Hou": Endpoint("HIA_Hou", "classification", "roc_auc"),
+    "Pgp_Broccatelli": Endpoint("Pgp_Broccatelli", "classification", "roc_auc"),
+    "hERG": Endpoint("hERG", "classification", "roc_auc", tdc_group="Tox"),
+    # regression (Spearman)
     "Clearance_Hepatocyte_AZ": Endpoint("Clearance_Hepatocyte_AZ", "regression", "spearman"),
+    "Clearance_Microsome_AZ": Endpoint("Clearance_Microsome_AZ", "regression", "spearman"),
+    "VDss_Lombardo": Endpoint("VDss_Lombardo", "regression", "spearman", log10_y=True),
+    "Half_Life_Obach": Endpoint("Half_Life_Obach", "regression", "spearman", log10_y=True),
 }
 
 
 # --------------------------------------------------------------------------- #
 # raw TDC access
 # --------------------------------------------------------------------------- #
-def _adme(name: str, path: str | Path = RAW_DIR):
-    """Return a TDC ``ADME`` object, downloading the raw data on first use."""
+def _tdc_obj(name: str, path: str | Path = RAW_DIR):
+    """Return the TDC ``ADME`` / ``Tox`` object for ``name``, downloading on
+    first use. The group is looked up from :data:`ENDPOINTS` (default ``ADME``)."""
+    group = ENDPOINTS[name].tdc_group if name in ENDPOINTS else "ADME"
+    Path(path).mkdir(parents=True, exist_ok=True)
+    if group == "Tox":
+        from tdc.single_pred import Tox
+
+        return Tox(name=name, path=str(path))
     from tdc.single_pred import ADME
 
-    Path(path).mkdir(parents=True, exist_ok=True)
     return ADME(name=name, path=str(path))
 
 
@@ -81,7 +103,7 @@ def _canonical(smiles: str) -> str | None:
 @cache
 def _load_raw(name: str, path: str = str(RAW_DIR)) -> pd.DataFrame:
     """Raw TDC rows with an added ``canonical`` column (``None`` if unparseable)."""
-    df = _adme(name, path).get_data()
+    df = _tdc_obj(name, path).get_data()
     df = df.rename(columns={"Drug_ID": "drug_id", "Drug": "smiles", "Y": "y"})
     df = df[["drug_id", "smiles", "y"]].reset_index(drop=True)
     df["y"] = df["y"].astype(float)
@@ -108,7 +130,8 @@ def load_endpoint(name: str, path: str = str(RAW_DIR)) -> pd.DataFrame:
     if name not in ENDPOINTS:
         raise KeyError(f"unknown endpoint {name!r}; known: {sorted(ENDPOINTS)}")
 
-    task = ENDPOINTS[name].task
+    ep = ENDPOINTS[name]
+    task = ep.task
     raw = _load_raw(name, path)
     raw = raw[raw["canonical"].notna()]
 
@@ -130,7 +153,12 @@ def load_endpoint(name: str, path: str = str(RAW_DIR)) -> pd.DataFrame:
             }
         )
 
-    return pd.DataFrame(rows).reset_index(drop=True)
+    out = pd.DataFrame(rows).reset_index(drop=True)
+    if ep.log10_y:
+        if (out["y"] <= 0).any():
+            raise ValueError(f"{name}: log10_y set but non-positive labels present")
+        out["y"] = np.log10(out["y"])
+    return out
 
 
 def dedup_report(name: str) -> dict[str, int]:
@@ -166,7 +194,7 @@ def tdc_scaffold_indices(
     dedup = load_endpoint(name, str(path))
     pos_of = {c: i for i, c in enumerate(dedup["smiles"])}
 
-    split = _adme(name, path).get_split(method="scaffold", seed=seed, frac=list(frac))
+    split = _tdc_obj(name, path).get_split(method="scaffold", seed=seed, frac=list(frac))
     votes: dict[int, list[int]] = {i: [0, 0, 0] for i in range(len(dedup))}
     for k, part in enumerate(("train", "valid", "test")):
         for smi in split[part]["Drug"]:

@@ -1,0 +1,28 @@
+scope,endpoint,response,n_obs,n_models,converged,re_structure,error,term,coef,se,z,p,significant
+endpoint,BBB_Martins,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,difficulty_c,-0.26145686279987607,0.04384424519413001,-5.96331084369724,2.4717755871253872e-09,True
+endpoint,BBB_Martins,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,axis[T.structural],-0.0049889126423626525,0.003089443447333946,-1.6148256886423558,0.10634844844083101,False
+endpoint,BBB_Martins,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,difficulty_c:axis[T.structural],-0.23273235165305606,0.050651783477302814,-4.594751372522627,4.332655482774112e-06,True
+endpoint,Clearance_Hepatocyte_AZ,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,difficulty_c,-0.9701724485060392,0.1124051627370844,-8.631031038807995,6.0801380266944795e-18,True
+endpoint,Clearance_Hepatocyte_AZ,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,axis[T.structural],0.010764719521701337,0.009158266981321767,1.1754101014587062,0.23983068408458885,False
+endpoint,Clearance_Hepatocyte_AZ,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,difficulty_c:axis[T.structural],0.3402054631610997,0.1423365912858758,2.390147607777218,0.016841602529425185,True
+endpoint,Clearance_Microsome_AZ,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,difficulty_c,-1.4247286411343878,0.13708189231874215,-10.39326651416232,2.6608109142743447e-25,True
+endpoint,Clearance_Microsome_AZ,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,axis[T.structural],0.12219176513523512,0.01029321708141173,11.871095709804688,1.6726246592121771e-32,True
+endpoint,Clearance_Microsome_AZ,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,difficulty_c:axis[T.structural],0.8144833884091933,0.14632091690741444,5.566418018857572,2.6002903044518378e-08,True
+endpoint,HIA_Hou,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,difficulty_c,-0.34629316742714866,0.08396515613426711,-4.124248478421189,3.719471928318886e-05,True
+endpoint,HIA_Hou,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,axis[T.structural],0.008799807610846732,0.004348849864707153,2.023479284088668,0.043023757276599024,True
+endpoint,HIA_Hou,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,difficulty_c:axis[T.structural],0.5759685776204514,0.11962183080907673,4.814911908008916,1.4726484001444506e-06,True
+endpoint,Half_Life_Obach,primary_score,270,9,True,model RE: intercept only,,difficulty_c,-0.9014821723578935,0.11009293937894983,-8.188374090502847,2.647787340188532e-16,True
+endpoint,Half_Life_Obach,primary_score,270,9,True,model RE: intercept only,,axis[T.structural],-0.07986849186137245,0.009746064526956127,-8.194947985463095,2.507015506496815e-16,True
+endpoint,Half_Life_Obach,primary_score,270,9,True,model RE: intercept only,,difficulty_c:axis[T.structural],0.05428199145858584,0.1576406892386168,0.34433997796356075,0.7305906223800065,False
+endpoint,Pgp_Broccatelli,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,difficulty_c,-0.09846110414790914,0.02929889131920708,-3.3605744010990035,0.0007778057850496157,True
+endpoint,Pgp_Broccatelli,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,axis[T.structural],-0.009985420263427233,0.0023694339621577504,-4.214264006891293,2.505940213919328e-05,True
+endpoint,Pgp_Broccatelli,primary_score,270,9,True,"model RE: intercept+slope, seed VC",,difficulty_c:axis[T.structural],-0.09365184301032427,0.029026043280639076,-3.2264763786386217,0.0012532457608960394,True
+endpoint,VDss_Lombardo,primary_score,270,9,True,model RE: intercept only,,difficulty_c,-1.5997930111451997,0.09068286851286454,-17.641623355995275,1.1802118933264724e-69,True
+endpoint,VDss_Lombardo,primary_score,270,9,True,model RE: intercept only,,axis[T.structural],0.019434681401427085,0.006272805322288376,3.0982439917866187,0.0019467108271360532,True
+endpoint,VDss_Lombardo,primary_score,270,9,True,model RE: intercept only,,difficulty_c:axis[T.structural],0.8312075535834326,0.12383025593328024,6.712475455362761,1.913499989647273e-11,True
+endpoint,hERG,primary_score,270,9,True,model RE: intercept only,,difficulty_c,-0.07092345952878931,0.049327593699258175,-1.4378049730379594,0.15048939794624466,False
+endpoint,hERG,primary_score,270,9,True,model RE: intercept only,,axis[T.structural],-0.04867969996165967,0.004510646983120672,-10.792176852638738,3.748047921477624e-27,True
+endpoint,hERG,primary_score,270,9,True,model RE: intercept only,,difficulty_c:axis[T.structural],-0.009576955900104107,0.06386579097055634,-0.14995439271267014,0.8808005976469626,False
+pooled,pooled (z-scored),score_z,2160,9,True,"model RE: intercept+slope, seed VC",,difficulty_c,-5.637313863431597,0.47045304524347115,-11.98273434602628,4.376465874749648e-33,True
+pooled,pooled (z-scored),score_z,2160,9,True,"model RE: intercept+slope, seed VC",,axis[T.structural],-0.12154984823869848,0.031085400067460772,-3.9101908926671034,9.222320919761178e-05,True
+pooled,pooled (z-scored),score_z,2160,9,True,"model RE: intercept+slope, seed VC",,difficulty_c:axis[T.structural],0.6105752702974567,0.46374757141372575,1.316611251323925,0.1879689654442248,False

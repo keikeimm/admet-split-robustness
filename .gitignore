@@ -12,6 +12,9 @@ data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+# (the tuned CatBoost hyperparameters, data/processed/*/tuned_catboost.json, are
+# force-added to the repo -- tiny, deterministic, part of the catboost_tuned
+# model definition -- but everything else under data/processed/ regenerates)
 
 # Results: the bulky per-cell raw metrics regenerate from the grid; the
 # analysis tables and figures are small and are version-controlled.

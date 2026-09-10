@@ -123,6 +123,39 @@ def test_unknown_model_name_raises():
         build_model("not_a_model", "classification")
 
 
+def test_catboost_tuned_is_in_the_default_grid_and_reads_endpoint_params(tmp_path, monkeypatch):
+    """`catboost_tuned` must (a) be a default-grid model on the fingerprint
+    matrix, (b) pick up per-endpoint params written by experiments/tune_catboost.py,
+    and (c) fall back to plain CatBoost defaults when no tuned file exists."""
+    import json
+
+    from src import models as reg
+    from src.models.tree_model import TreeModel
+
+    assert "catboost_tuned" in MODEL_NAMES
+    assert MODEL_FEATURE_KIND["catboost_tuned"] == "fingerprint_descriptors"
+
+    # (c) no file -> empty override, behaves like the default CatBoost
+    monkeypatch.setattr(reg, "_PROCESSED", tmp_path)
+    m = build_model("catboost_tuned", "regression", seed=0, endpoint="Nope")
+    assert isinstance(m, TreeModel) and m.backend == "catboost" and m.params == {}
+
+    # (b) tuned file present -> params threaded through
+    (tmp_path / "EP").mkdir()
+    (tmp_path / "EP" / "tuned_catboost.json").write_text(
+        json.dumps({"params": {"depth": 4, "learning_rate": 0.03, "l2_leaf_reg": 9.0}})
+    )
+    m2 = build_model("catboost_tuned", "regression", seed=0, endpoint="EP")
+    assert m2.params == {"depth": 4, "learning_rate": 0.03, "l2_leaf_reg": 9.0}
+
+
+def test_tree_model_param_override_reaches_catboost():
+    from src.models.tree_model import TreeModel
+
+    m = TreeModel("classification", seed=0, backend="catboost", params={"depth": 3})
+    assert m._make_catboost().get_param("depth") == 3
+
+
 def test_tabpfn_variants_are_registered_but_optional():
     """Both TabPFN entries build (so `evaluate --model ...` works) without
     importing tabpfn, and route to the right feature matrix."""

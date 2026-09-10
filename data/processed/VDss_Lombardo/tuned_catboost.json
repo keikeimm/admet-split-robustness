@@ -1,0 +1,21 @@
+{
+  "endpoint": "VDss_Lombardo",
+  "task": "regression",
+  "tuned_on": {
+    "method": "scaffold",
+    "seed": 0
+  },
+  "primary_metric": "spearman",
+  "val_score": 0.75883,
+  "default_val_score": 0.72548,
+  "n_configs": 24,
+  "search_seed": 0,
+  "params": {
+    "depth": 7,
+    "learning_rate": 0.15,
+    "l2_leaf_reg": 7.0,
+    "bagging_temperature": 1.0,
+    "random_strength": 10.0
+  },
+  "seconds": 366.2
+}

@@ -34,42 +34,38 @@ Bemis--Murcko スキャフォールド分割でモデルを順位付けする。
 や\emph{引き方}にどれだけ依存するかは分かっていない。
 
 \noindent\textbf{結果}\quad
-TDC ADMET の2エンドポイント(\texttt{BBB\_Martins}、分類;
-\texttt{Clearance\_Hepatocyte\_AZ}、回帰)を、独立な2つの難易度軸にまたがる
+TDC ADMET の8エンドポイント(分類4・回帰4)を、独立な2つの難易度軸にまたがる
 8種類の分割で再評価した。構造的距離の軸(ランダム、ECFP4 の Butina クラスタ
 分割を Tanimoto カットオフ3水準、および標準スキャフォールド分割)と、
 物理化学的外挿の軸(標準化した8記述子空間で外れ値ほどテストに寄せる分割を
-3水準)である。4ファミリー(勾配ブースティング木、古典的 QSAR ベースライン、
-凍結した化学言語モデル埋め込み + MLP、表形式基盤モデル TabPFN)から
-CPU で動く10モデル(TabPFN はフィンガープリント版とChemBERTa 埋め込み版の2種)を、
-各分割5シードで評価した。
-回帰エンドポイントでは、分割が難しくなるにつれて1位のモデルが
-CatBoost $\rightarrow$ Random Forest $\rightarrow$ ChemBERTa+MLP と\emph{両軸で}
-移り変わった。分類エンドポイントでは木アンサンブルが上位を保ったが、
-最も極端な物理化学的外挿分割(\texttt{property\_0.25})では
-scaffold 順位との Spearman 順位相関が $\rho=0.48$ まで落ち、ChemBERTa+MLP が
-1位になった。TabPFN(表形式データで木アンサンブルを上回ると報告されるモデル)は
-2種のいずれもどちらのエンドポイントでも1分割たりとも首位にならなかった。
-ただし回帰エンドポイントでは、ChemBERTa 埋め込みを与えた TabPFN
-(\texttt{tabpfn\_chemberta})が全10モデル中で最も緩やかな劣化を示した。
-この不安定性は
-非フィンガープリントの物理化学軸でも同様に現れ、Tanimoto 指標のアーティファクト
-ではない。さらに、同程度の難易度に揃えて2つの軸を直接比較すると、
-\emph{どちらの軸で難易度が生じたか}自体が精度を左右することが分かった。
-分類エンドポイントでは最も厳しい2分割
-(\texttt{cluster\_0.4} と \texttt{property\_0.25})の順位相関はわずか
-$\rho=0.50$ で、多くのモデルは構造軸で物理化学軸の2--3倍の速さで劣化する。
-回帰エンドポイントでは同じ2分割の順位相関が $\rho=0.82$ と高く、
-「難しい分割ほど ChemBERTa+MLP が有利」という結論は軸の選び方に対して
-比較的頑健だが、個々のモデルの頑健性(劣化の傾き)は軸依存であり、
-ChemBERTa+MLP の「緩やかな劣化」は主に構造軸に由来する。
+3水準)である。CPU で動く9モデル(勾配ブースティング木4種、scaffold 分割で
+一度だけチューニングした CatBoost、古典的 QSAR ベースライン3種、凍結化学言語
+モデル埋め込み + MLP)を全8エンドポイントで、各分割5シードで評価した
+($=2880$ セル)。加えて2つの主要エンドポイントでは TabPFN の2変種を評価した。
+\textbf{8エンドポイントすべてで、標準スキャフォールド分割の首位モデルは
+スイープ全体を通じた首位ではなく、必ずどこかの難しい分割で入れ替わった}。
+5エンドポイントでは入れ替わりは木アンサンブル内にとどまったが、3エンドポイント
+(\texttt{BBB\_Martins}、\texttt{Clearance\_Hepatocyte\_AZ}、\texttt{Half\_Life\_Obach})
+では木の優位そのものが ChemBERTa+MLP または SVM に覆され、全順位の scaffold との
+Spearman 順位相関は $\rho=0.28$--$0.57$ まで落ちた。タスク種別(分類か回帰か)は
+どちらが起こるかを予測しなかった。混合効果モデルによる検定では、分割の\emph{軸}
+(構造的距離か物理化学的外挿か)が対難易度の劣化傾きを有意に変えるエンドポイントが
+8中6あったが、その\emph{向き}はエンドポイントによって反転し(有意な分類2件では
+構造軸が、回帰4件と \texttt{HIA\_Hou} では物理化学軸が急)、プールした効果は
+有意でなかった。scaffold 分割で一度チューニングした CatBoost は
+(2エンドポイントでその分割の単独最良になったにもかかわらず)全エンドポイントで
+チューニングなしの木と同程度の急さで劣化し、木の脆弱性はチューニングの
+アーティファクトではないことが示された。TabPFN の2変種はどちらも1分割たりとも
+首位にならなかったが、回帰エンドポイントでは ChemBERTa 埋め込み版が全モデル中
+最も緩やかな劣化を示した。
 
 \noindent\textbf{結論}\quad
-少なくとも一部の TDC ADMET エンドポイントでは、リーダーボードの首位モデルは
-分割に依存する。加えて、分割の\emph{難易度}だけでなく\emph{軸}(構造的距離か
-物理化学的外挿か)も精度と順位を左右し、その度合いはエンドポイントによって
-異なる。ベンチマーク順位は単一の境界ではなく、複数軸の難易度スイープに対して
-報告すべきである。
+今回試した TDC ADMET の全8エンドポイントで、単一のスキャフォールド分割での
+首位モデルは、より難しい分割では別のモデルに敗れた。分割の\emph{難易度}だけでなく
+\emph{軸}も精度と順位を左右し(8中6で有意)、その向きはエンドポイント依存で、
+タスク種別からは予測できない。ベンチマーク順位は単一の境界ではなく複数軸の
+難易度スイープに対して報告し、「難しい分割に頑健」という主張はどの軸で測ったかを
+明記すべきである。
 
 \bigskip
 \noindent\textbf{キーワード:}\quad
@@ -104,9 +100,9 @@ ADMET 特性(吸収・分布・代謝・排泄・毒性)の早期予測は、開
 
 本研究は、Guo ら\cite{guo2024scaffold}がバーチャルスクリーニングにおいて
 スキャフォールド分割を1つの代替(UMAP クラスタリング)と比較したのに対し、
-\emph{独立な2軸にまたがる連続的な難易度スイープ}を行い、分類だけでなく回帰
-エンドポイントも含めて、TDC ADMET \emph{リーダーボード順位}の安定性そのものを
-測る。
+\emph{独立な2軸にまたがる連続的な難易度スイープ}を8つの TDC ADMET
+エンドポイント(分類4・回帰4)で行い、\emph{リーダーボード順位}の安定性
+そのものと、それがどの軸で難しくしたかにどう依存するかを測る。
 
 
 \section{方法}
@@ -114,18 +110,25 @@ ADMET 特性(吸収・分布・代謝・排泄・毒性)の早期予測は、開
 
 \subsection{エンドポイントと前処理}
 
-分類は \texttt{BBB\_Martins}(血液脳関門透過、ROC-AUC)、回帰は
-\texttt{Clearance\_Hepatocyte\_AZ}(肝細胞クリアランス、Spearman $\rho$)を
-用いた。いずれも TDC ADMET リーダーボード対象である。TDC の生データは
-重複構造を含むため、全 SMILES を RDKit で正準化し、完全一致の構造重複を
-統合した(回帰はレプリケート測定値の中央値、分類は多数決・同数はドロップ)。
-これによりランダム分割・クラスタ分割で生じうる訓練・テストのリークを除去した。
-結果として \texttt{BBB\_Martins} は 2030 $\rightarrow$ 1965 行、
-\texttt{Clearance\_Hepatocyte\_AZ} は 1213 $\rightarrow$ 1020 行となった。
+TDC ADMET の8エンドポイントを用いた。\emph{主要}(worked example)2つ:
+\texttt{BBB\_Martins}(血液脳関門透過、分類、ROC-AUC)と
+\texttt{Clearance\_Hepatocyte\_AZ}(肝細胞クリアランス、回帰、Spearman $\rho$)。
+\emph{パネル}6つ:分類が \texttt{HIA\_Hou}・\texttt{Pgp\_Broccatelli}・
+\texttt{hERG}(TDC \texttt{Tox} の n$\approx$650 版)、回帰が
+\texttt{Clearance\_Microsome\_AZ}・\texttt{VDss\_Lombardo}・\texttt{Half\_Life\_Obach}。
+分類4・回帰4。\texttt{VDss\_Lombardo} と \texttt{Half\_Life\_Obach} は4桁以上に
+またがるため $\log_{10}$ 変換した(順位ベースの主指標 Spearman $\rho$ は不変、
+RMSE/MAE は $\log_{10}$ 単位になる)。
+TDC の生データは重複構造を含むため、全 SMILES を RDKit で正準化し、完全一致の
+構造重複を統合した(回帰はレプリケート測定値の中央値、分類は多数決・同数は
+ドロップ)。これによりランダム分割・クラスタ分割で生じうる訓練・テストの
+リークを除去した(例:\texttt{BBB\_Martins} は 2030 $\rightarrow$ 1965 行、
+\texttt{Clearance\_Hepatocyte\_AZ} は 1213 $\rightarrow$ 1020 行)。
 
 \subsection{分割軸}
 
-全分割は 70/10/20(訓練/検証/テスト)で、各分割を5シード生成した。
+全分割は 70/10/20(訓練/検証/テスト)で、各分割を5シード生成し、8エンドポイント
+すべてに適用した。両スイープとも8エンドポイントで難易度は単調に増加する。
 
 \paragraph{軸1:構造的距離}\quad
 \texttt{random}、\texttt{cluster\_0.8}、\texttt{scaffold}、\texttt{cluster\_0.6}、
@@ -147,13 +150,14 @@ ADMET 特性(吸収・分布・代謝・排泄・毒性)の早期予測は、開
 
 各分割(両軸)について、テスト分子ごとに訓練集合への最近傍 Tanimoto 類似度を
 求め、その分布の中央値を用いて難易度を $1-\mathrm{median}$ と定義する。
-両スイープとも、両エンドポイントで難易度は単調に増加することを確認した
+8エンドポイントすべてで、両スイープとも難易度は単調に増加することを確認した
 (\texttt{experiments/check\_splits.py})。
 
 \subsection{モデル}
 
-4ファミリー、いずれも CPU のみ、共通の \texttt{fit}/\texttt{predict}
-インターフェース、軽量な固定ハイパーパラメータ(分割ごとのチューニングなし)。
+いずれも CPU のみ、共通の \texttt{fit}/\texttt{predict} インターフェース。
+\texttt{catboost\_tuned} 以外は軽量な固定ハイパーパラメータ(分割ごとの
+チューニングなし)で、スイープはチューニング労力ではなく順位の安定性を測る。
 
 \begin{center}
 \begin{tabular}{lll}
@@ -162,33 +166,39 @@ ADMET 特性(吸収・分布・代謝・排泄・毒性)の早期予測は、開
 \midrule
 勾配ブースティング木 & CatBoost, XGBoost, LightGBM, Random Forest
   & ECFP4(1024 bit)+ RDKit 記述子 約210 \\
+チューニング木 & \texttt{catboost\_tuned}(scaffold 分割で一度だけ探索し凍結)
+  & 同上 \\
 カーネル/事例/線形 & SVM(RBF), $k$-NN, 線形(ロジスティック/Ridge)
   & 同上(SVM/$k$-NN/線形は標準化) \\
 化学言語モデル & ChemBERTa 埋め込み + 2層 MLP
   & 凍結 \texttt{DeepChem/ChemBERTa-77M-MLM} 平均プーリング \\
-表形式基盤モデル & TabPFN --- \texttt{tabpfn}(PCA 100 次元・学習コンテキスト
-  1000 件上限・\texttt{n\_estimators}$=1$)と \texttt{tabpfn\_chemberta}
+表形式基盤モデル(主要2EP のみ) & TabPFN --- \texttt{tabpfn}(PCA 100 次元・
+  学習コンテキスト 1000 件上限・\texttt{n\_estimators}$=1$)と \texttt{tabpfn\_chemberta}
   & \texttt{tabpfn}:同上/\texttt{tabpfn\_chemberta}:凍結 ChemBERTa 埋め込み(PCA なし)\\
 \bottomrule
 \end{tabular}
 \end{center}
 
 木アンサンブルは TDC ADMET で繰り返し検証された首位級モデルである
-\cite{tian2022admetboost,notwell2023fingerprints}。表形式基盤モデル
-(TabPFN)は表形式データで木アンサンブルを上回ると報告されている
+\cite{tian2022admetboost,notwell2023fingerprints}。\texttt{catboost\_tuned} は
+「木が最も急に劣化するのは単にチューニングしていないからだ」という反論に
+応えるためのもので、CatBoost の深さ・学習率・L2・バギング係数を24構成の
+ランダム探索で\emph{scaffold 分割上で一度だけ}(seed 0、train→valid)最適化し、
+以後スイープ全体で凍結する。表形式基盤モデル(TabPFN)は表形式データで
+木アンサンブルを上回ると報告されている
 \cite{hollmann2025tabpfn,pinto2025tabpfn,benhicham2026tabpfn}。
-最小構成でも対象ハードウェアの 4 コア CPU で1フォールド $\approx 136$--$200$ 秒、
-80 セル分で $\approx 3.7$ 時間かかるため、TabPFN の2種は本グリッドとは別に
-走らせて結果を併合した(解析は自動で取り込む)。\texttt{tabpfn\_chemberta} は
+1フォールド $\approx 136$--$200$ 秒かかるため、TabPFN の2種は主要2エンドポイント
+に限り本グリッドとは別に走らせて併合した。\texttt{tabpfn\_chemberta} は
 Ben Hicham ら \cite{benhicham2026tabpfn} の「良い分子表現と組み合わせた TabPFN」
 という条件を直接検証するためのものである。グラフニューラルネットワークは
 同じ制約で今後の課題とする。
 
 \subsection{評価と統計解析}
 
-グリッドは 10 モデル $\times$ 8 分割 $\times$ 2 エンドポイント $\times$ 5 シード
-$= 800$ セル(うち TabPFN 2種の各 80 セルは別実行)。主指標は分類が ROC-AUC、
-回帰が Spearman $\rho$。各分割での
+グリッドは 9 モデル $\times$ 8 分割 $\times$ 8 エンドポイント $\times$ 5 シード
+$= 2880$ セル(加えて TabPFN 2種を主要2エンドポイントで、$8\times2\times5\times2=160$
+セル)。主指標は分類が ROC-AUC、回帰が Spearman $\rho$。エンドポイント横断の
+表は全8エンドポイントに共通の9モデルで計算し、TabPFN は別扱いとした。各分割での
 モデル順位、scaffold 分割の順位に対する各分割の順位の Spearman 順位相関
 (シードのブートストラップによる95\% 信頼区間つき)、モデル対ごとの優劣と
 scaffold に対する逆転検出、難易度に対する性能の OLS 傾き(ブートストラップ CI
@@ -198,154 +208,207 @@ scaffold に対する逆転検出、難易度に対する性能の OLS 傾き(�
 選んだ3つの対応点(\texttt{cluster\_0.8}$\leftrightarrow$\texttt{property\_0.6}、
 \texttt{cluster\_0.6}$\leftrightarrow$\texttt{property\_0.4}、
 \texttt{cluster\_0.4}$\leftrightarrow$\texttt{property\_0.25})で性能を直接比較し、
-差にシードのブートストラップ95\% CI を付けた。
+差にシードのブートストラップ95\% CI を付け、(iii) 6つのパラメータ化分割上で
+混合効果モデル \texttt{score $\sim$ difficulty $\times$ axis}(モデルごとの
+ランダム切片+傾き、シードの分散成分)を当てはめ、\texttt{difficulty:axis}
+交互作用項でスイープの傾き自体が軸で変わるかを検定した(エンドポイント別＋プール)。
 
 
 \section{結果と考察}
 % ../docs/results.md と ../results/analysis/summary.md に対応
 
-\subsection{分類エンドポイント(\texttt{BBB\_Martins})}
+\subsection{8エンドポイント横断のパターン}
+\label{sec:pattern}
 
-Random Forest が8分割中7分割で単独最良で、木アンサンブル4モデルがほぼ全分割で
-1--4位を占めた。scaffold 順位に対する各分割の順位相関は、構造軸および
-穏やかな物理化学分割では高い($\rho \approx 0.78$--$0.98$)。
+\textbf{8エンドポイントすべてで、標準スキャフォールド分割の首位モデルは、
+より難しいどこかの分割で必ず別のモデルに敗れた}。スイープを通じて1位を取る
+モデルの種類数はエンドポイントごとに2--5であった。5エンドポイント
+(\texttt{HIA\_Hou}・\texttt{Pgp\_Broccatelli}・\texttt{hERG}・
+\texttt{Clearance\_Microsome\_AZ}・\texttt{VDss\_Lombardo})では入れ替わりは
+木アンサンブル\emph{内}にとどまり、上位数モデルは木のままだった。残る3
+エンドポイント(\texttt{BBB\_Martins}・\texttt{Clearance\_Hepatocyte\_AZ}・
+\texttt{Half\_Life\_Obach})では木の優位そのものが ChemBERTa+MLP または SVM に
+覆され、全順位の scaffold との Spearman 順位相関は最難分割で
+$\rho = 0.28$--$0.57$ まで落ちた。\textbf{どちらが起こるかはタスク種別で
+予測できない}:最難分割での順位相関の平均は分類 $+0.70$(n$=4$)対 回帰
+$+0.67$(n$=4$)でほぼ同じで、最も不安定なのは分類の \texttt{BBB\_Martins}
+($\rho=0.28$)、最も安定な部類には回帰の \texttt{VDss\_Lombardo}・
+\texttt{Clearance\_Microsome\_AZ} が入る。データ規模・難易度スパン・最急傾き
+との相関(n$=8$、参考値)はいずれも弱い($|\rho|\le 0.43$)。
+2エンドポイントの予備実験で見えた「回帰は分類より不安定」という主張は、
+このパネルでは支持されない。以下では主要2エンドポイントを worked example
+として詳述する。
+
+\subsection{主要エンドポイント1:分類(\texttt{BBB\_Martins})}
+
+Random Forest が8分割中7分割で単独最良で、木アンサンブルがほぼ全分割で
+上位を占めた。scaffold 順位に対する各分割の順位相関は、構造軸および
+穏やかな物理化学分割では高い($\rho \approx 0.83$--$0.97$)。
 しかし最も極端な物理化学的外挿分割 \texttt{property\_0.25} では
-$\rho = 0.48$($95\%\,\mathrm{CI}\ [0.38,\,0.64]$)まで落ち、ChemBERTa+MLP が
-1位になる。頑健性(ROC-AUC の対難易度 OLS 傾き)は Random Forest が $-0.29$ と
-最も緩やかで、$k$-NN が $-0.59$ と最も急、ChemBERTa+MLP は $-0.38$ で中間である。
-\textbf{TabPFN} は2種とも木アンサンブルとほぼ並走し(頑健性の傾きは
-\texttt{tabpfn} $-0.34$、\texttt{tabpfn\_chemberta} $-0.39$)、単独最良の分割は
-一つもなかった——分類エンドポイントでは ChemBERTa 表現は TabPFN の頑健性を
-改善しない。すなわち木アンサンブルの優位は構造軸に沿っては安定だが、
+$\rho = 0.28$($95\%\,\mathrm{CI}\ [0.17,\,0.60]$)まで落ち——本研究で最大の
+組み替え——ChemBERTa+MLP が1位になる。頑健性(ROC-AUC の対難易度 OLS 傾き)は
+Random Forest が $-0.29$ と最も緩やかで、$k$-NN が $-0.59$ と最も急、
+ChemBERTa+MLP は $-0.38$、\texttt{catboost\_tuned} は $-0.35$ で
+チューニングなしの CatBoost($-0.31$)とほぼ同じである。
+すなわち木アンサンブルの優位は構造軸と穏やかな物理化学分割では安定だが、
 強い物理化学的外挿分割はそれを覆すのに十分である。
 
-\subsection{回帰エンドポイント(\texttt{Clearance\_Hepatocyte\_AZ})}
+\subsection{主要エンドポイント2:回帰(\texttt{Clearance\_Hepatocyte\_AZ})}
 
-1位のモデルは難易度とともに移り変わる。易しい/中程度の分割では CatBoost、
-\texttt{scaffold} と \texttt{cluster\_0.6} では Random Forest、最も難しい2分割
+1位のモデルは難易度とともに移り変わる。\texttt{random} では CatBoost、
+\texttt{cluster\_0.8}--\texttt{property\_0.4}(5分割)では
+\textbf{\texttt{catboost\_tuned}}、最も難しい2分割
 (\texttt{cluster\_0.4} と \texttt{property\_0.25})では ChemBERTa+MLP が1位で、
 \emph{これは両軸で起こる}。ファミリー平均は、木アンサンブルが
-$\rho \approx 0.50$(\texttt{random})から $\rho \approx 0.28$
+$\rho \approx 0.50$(\texttt{random})から $\rho \approx 0.30$
 (\texttt{cluster\_0.4})へ急落する一方、ChemBERTa+MLP は $0.46$ から $0.40$
-へしか下がらない。scaffold 順位との相関は最難2分割で $\rho \approx 0.36$--$0.38$
-(信頼区間の下限は $0$ 付近)まで落ちる。頑健性の傾きは、\textbf{全10モデル中
-最も緩やかなのが \texttt{tabpfn\_chemberta} の $-0.20$}($\mathrm{CI}\ [-0.31,-0.05]$、
-$r=-0.23$ でほぼ傾向なし)で、次いで線形 $-0.33$、ChemBERTa+MLP
-$-0.35$($\mathrm{CI}\ [-0.59,-0.10]$)、木アンサンブルが最も急
-(CatBoost $-0.94$、LightGBM $-0.98$、XGBoost $-1.17$、XGBoost は
-\texttt{cluster\_0.4} で8位まで落ちる)。フィンガープリント版 \texttt{tabpfn} は
-易しい分割では木アンサンブルより下、頑健性は中位($-0.66$)で、難しい分割では
-木と同様に崩れる(\texttt{cluster\_0.4} で $\rho = 0.29$、\texttt{property\_0.25}
-で $0.26$;最難2分割で ChemBERTa+MLP が \texttt{tabpfn} に $P=1.0$ で勝つ)。
-一方 \texttt{tabpfn\_chemberta} は同じ ChemBERTa 埋め込みを使うことで最難分割でも
-$0.39$/$0.35$ を保ち、そこでは ChemBERTa+MLP($0.40$/$0.36$)とほぼ並ぶ——
-Ben Hicham ら \cite{benhicham2026tabpfn} の「良い表現なら TabPFN が有利」という
-主張が\emph{部分的に}再現するのはこの回帰エンドポイントだけである
-(それでも単独最良の分割は一つもない)。木アンサンブルの優位は
+へしか下がらない。scaffold 順位との相関は最難2分割で
+$\rho = 0.58$/$0.57$(信頼区間の下限は $0$ 付近)まで落ちる。
+頑健性の傾きは線形 $-0.33$ と ChemBERTa+MLP $-0.35$($\mathrm{CI}\ [-0.59,-0.10]$)が
+最も緩やかで、木アンサンブルが最も急(\texttt{catboost\_tuned} $-0.83$、
+CatBoost $-0.94$、LightGBM $-0.98$、XGBoost $-1.17$、XGBoost は
+\texttt{cluster\_0.4} で8位まで落ちる)。木アンサンブルの優位は
 どちらの軸でも難しい分割に耐えず、凍結化学言語モデル + MLP は約3分の1の緩さで
 劣化し、最終的に最良となる。
+
+\paragraph{TabPFN(主要2エンドポイントのみ)}\quad
+\texttt{tabpfn} は \texttt{scaffold} では CatBoost に並ぶ(\texttt{BBB\_Martins}
+0.913 対 0.921、当エンドポイント 0.433 対 0.460、いずれもシード SD 内)が、
+PCA 圧縮フィンガープリントでの頑健性は木的で、当エンドポイントの最難2分割で
+崩れる($\rho$ 0.293/0.264;ChemBERTa+MLP が $P=1$ で勝つ)。ChemBERTa 埋め込みを
+与えた \texttt{tabpfn\_chemberta} は当エンドポイントで傾き $-0.20$——\emph{全モデル中
+最も緩やか}——となり、最難分割でも 0.39/0.35 を保って ChemBERTa+MLP とほぼ並ぶ
+(Ben Hicham ら \cite{benhicham2026tabpfn} の条件が\emph{部分的に}再現)。
+一方 \texttt{BBB\_Martins} では改善せず(傾き $-0.39$)、どちらの変種も
+1分割たりとも首位にならない。
+
+\subsection{チューニング済み木ベースライン(\texttt{catboost\_tuned})}
+\label{sec:tuned}
+
+「木が最も急に劣化するのは、単にチューニングしていないからだ」という反論に
+応えるため、\texttt{catboost\_tuned} を各エンドポイントの scaffold 分割上で
+一度だけ探索し、以後スイープ全体で凍結した(すなわちリーダーボード投稿と
+同じやり方で、難しい分割は一切覗いていない)。
+
+\textbf{チューニングは水準を上げるが頑健性は上げない}。探索が良い構成を
+見つけた場合、絶対スコアは大きく改善し——\texttt{Clearance\_Hepatocyte\_AZ}
+では \texttt{catboost\_tuned} が \texttt{scaffold} を含む\textbf{8分割中5分割で
+単独最良}、\texttt{HIA\_Hou} では \texttt{scaffold} で最良——になった。
+しかし対難易度の劣化傾きは全エンドポイントでチューニングなしの CatBoost と
+ほぼ同じ(\texttt{BBB\_Martins} $-0.35$ 対 $-0.31$;
+\texttt{Clearance\_Hepatocyte\_AZ} $-0.83$ 対 $-0.94$;
+\texttt{Clearance\_Microsome\_AZ} $-0.61$ 対 $-0.57$;\texttt{VDss\_Lombardo}
+$-0.89$ 対 $-0.93$;残り3つは探索がほぼデフォルト構成を返した)。そして
+最難分割では依然として首位を失う(\texttt{Clearance\_Hepatocyte\_AZ} で
+\texttt{cluster\_0.4} にて ChemBERTa+MLP が $P=1.00$ で勝つ)。
+木アンサンブルの分布シフト下での脆弱性は、ここでは(軽量固定の)
+ハイパーパラメータではなくモデルクラスの性質である。
 
 \subsection{分割\emph{軸}そのものが精度を変えるか}
 \label{sec:axis}
 
-これまでの結果は「難易度が上がると性能が落ちる」ことを示すが、
-\emph{どちらの軸で}その難易度に達したかは別問題である。図~\ref{fig:axis} と
-表(未作成、\texttt{axis\_robustness\_slopes.csv} / \texttt{axis\_matched\_
-comparison.csv})に、軸ごとに独立に測った頑健性の傾きと、対応する難易度水準
-での直接比較をまとめる。
+\paragraph{混合効果モデルによる交互作用検定。}
+6つのパラメータ化分割上で \texttt{score $\sim$ difficulty $\times$ axis}
+(モデルごとのランダム切片+傾き、シードの分散成分)を当てはめ、
+\texttt{difficulty:axis} 交互作用でスイープの傾き自体が軸で変わるかを検定した。
+\textbf{8中6エンドポイントで交互作用は有意}(表~\ref{tab:interaction})——
+「どちらの軸が難しいか」は無視できない実効果である。\textbf{ただし向きは
+エンドポイントで反転する}:有意な分類2件(\texttt{BBB\_Martins} 係数 $-0.23$、
+$p=4\times10^{-6}$;\texttt{Pgp\_Broccatelli} $-0.09$、$p=0.001$)では構造軸が
+急、回帰4件と \texttt{HIA\_Hou}(係数 $+0.34$ から $+0.83$)では物理化学軸が
+急である。符号が相殺するため\textbf{プールした検定は有意でない}
+($+0.61$、$p=0.19$)。単一の「難しい軸」は存在しない。
 
-\paragraph{分類(\texttt{BBB\_Martins})では軸が大きく効く。}
-最も厳しい2分割(\texttt{cluster\_0.4} と \texttt{property\_0.25})は、
-名目上ほぼ同じ最近傍 Tanimoto 難易度に達するよう設計したにもかかわらず、
-モデル順位の相関はわずか $\rho = 0.50$ である。軸ごとに独立に測った頑健性の
-傾きも大きく異なり、$k$-NN は構造軸で $-0.71$、物理化学軸で $-0.22$、
-ChemBERTa+MLP は $-0.48$ 対 $-0.15$、SVM は $-0.40$ 対 $-0.17$ と、
-ほぼ全モデルが構造軸で2--3倍速く劣化する(Random Forest と \texttt{tabpfn} のみ
-ほぼ対称:$-0.31$ 対 $-0.34$、$-0.38$ 対 $-0.35$)。$30$ 通り(モデル$\times$
-難易度水準)の直接比較のうち $14$ 通りで有意差(95\% CI が $0$ を含まない)があり、
-最も厳しい水準では $k$-NN・ChemBERTa+MLP・線形・SVM・\texttt{tabpfn\_chemberta}・
-XGBoost のすべてで構造分割の方が物理化学分割より低いスコアになる(差 $0.04$--$0.13$)。
-この分類エンドポイントに関する限り、構造的な(Butina クラスタの)難しさと
-物理化学的外挿の難しさは、同じ Tanimoto 難易度水準であっても\emph{質的に別の
-課題}である。
+\begin{table}[t]
+\centering
+\caption{\texttt{difficulty:axis} 交互作用(混合効果モデル)。正=物理化学軸が急、負=構造軸が急。}
+\label{tab:interaction}
+\begin{tabular}{lrl}
+\toprule
+エンドポイント & 係数 & $p$ \\
+\midrule
+\texttt{VDss\_Lombardo}          & $+0.83$ & $2\times10^{-11}$ \\
+\texttt{Clearance\_Microsome\_AZ} & $+0.81$ & $3\times10^{-8}$ \\
+\texttt{HIA\_Hou}                & $+0.58$ & $1\times10^{-6}$ \\
+\texttt{Clearance\_Hepatocyte\_AZ} & $+0.34$ & $0.017$ \\
+\texttt{BBB\_Martins}            & $-0.23$ & $4\times10^{-6}$ \\
+\texttt{Pgp\_Broccatelli}        & $-0.09$ & $0.001$ \\
+\texttt{Half\_Life\_Obach}       & $+0.05$ & $0.73$(n.s.)\\
+\texttt{hERG}                    & $-0.01$ & $0.88$(n.s.)\\
+プール(z 標準化)               & $+0.61$ & $0.19$(n.s.)\\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\paragraph{回帰(\texttt{Clearance\_Hepatocyte\_AZ})では軸の効果は小さい。}
-同じ2分割の順位相関は $\rho = 0.82$ と高く、「難しい分割ほど ChemBERTa+MLP が
-有利」という結論は軸の選び方に対して比較的頑健である。ただし個々のモデルの
-軸別傾きは endpoint 全体の傾向ほど対称ではない。線形モデル・ChemBERTa+MLP・
-\texttt{tabpfn} はいずれも物理化学軸の方が構造軸よりはっきり急に劣化する(線形:
-$-0.60$ 対 $-0.30$;ChemBERTa+MLP:$-0.63$ 対 $-0.23$;\texttt{tabpfn}:$-0.93$ 対
-$-0.41$)一方、木アンサンブルはより対称に近い(例:XGBoost $-1.11$ 対
-$-1.22$)。\texttt{tabpfn\_chemberta} は両軸ともに最も緩やか($-0.49$ 対 $-0.09$)で、
-ChemBERTa 埋め込みがフィンガープリント版にはない構造軸でのほぼ平坦な応答を
-TabPFN に与えている。つまり ChemBERTa+MLP の「緩やかな劣化」は主に構造軸に
-由来しており、物理化学軸単独ではむしろ敏感である。直接比較で有意だったのは
-$30$ 通り中 $7$ 通りのみで、大半は最も易しい水準(CatBoost・LightGBM・Random
-Forest・SVM・\texttt{tabpfn} で構造分割の方が $0.06$--$0.08$ 厳しい)、
-ChemBERTa+MLP だけは中間水準で逆に構造分割の方が易しかった。
+\paragraph{記述的な軸比較(主要2エンドポイント)。}
+\texttt{BBB\_Martins} では最難2分割の順位相関はわずか $\rho = 0.37$。軸別の
+頑健性傾きも大きく異なり、$k$-NN は構造軸 $-0.71$ 対 物理化学軸 $-0.22$、
+ChemBERTa+MLP $-0.48$ 対 $-0.15$、SVM $-0.40$ 対 $-0.17$ と、ほぼ全モデルが
+構造軸で2--3倍速く劣化する(Random Forest のみほぼ対称:$-0.31$ 対 $-0.34$)。
+対応水準の直接比較 $27$ 通り中 $12$ 通りが有意で、最難水準では複数モデルが
+\texttt{cluster\_0.4} で \texttt{property\_0.25} より低い(差 $0.04$--$0.13$)。
+\texttt{Clearance\_Hepatocyte\_AZ} では最難2分割の順位相関は $\rho = 0.88$ と
+高く「難しい分割ほど ChemBERTa+MLP 有利」は軸に頑健だが、線形モデルと
+ChemBERTa+MLP は物理化学軸の方が急に劣化する(ChemBERTa+MLP $-0.23$ 対 $-0.63$)。
 
 \paragraph{まとめ。}
 不安定性は Tanimoto 指標だけのアーティファクトではない——フィンガープリントに
-依らない物理化学軸でも、構造的なクラスタ軸と質的に同じ順位シフトが生じる。
-しかし「難易度」は軸に依らない単一のスカラーではない。少なくとも
-\texttt{BBB\_Martins} では、どちらの軸で難しくしたかが結果を大きく左右し、
-一方の軸だけをスイープするベンチマークはモデルの実運用での頑健性を過大
-評価または過小評価しうる。
+依らない物理化学軸でも同質の順位シフトが生じ、混合効果検定ではむしろ
+物理化学軸の方が難しいエンドポイントが多い。「難易度」は軸に依らない単一の
+スカラーではなく、一方の軸だけをスイープするベンチマークはモデルの頑健性を
+過大または過小評価しうる——その量と向きはエンドポイント依存である。
 
 \paragraph{指標の選び方に関する注意。}
 主指標である Spearman $\rho$ は順位に基づくため、生スケールの指標が捉える
-破綻を見逃すことがある。線形モデルは \texttt{Clearance\_Hepatocyte\_AZ} /
-\texttt{property\_0.25} / シード4 で RMSE が $2.3\times10^{7}$
-(他セルの中央値 $\approx 47$)に達する破局的な外挿を起こしたが、
-Spearman $\rho$ はこれを示さない。これは線形モデルが極端な物理化学的外挿に
-特に脆弱でありうることの傍証であり、順位指標と生スケール指標の両方を
-報告すべきことの注意でもある。逆に分類側では、ROC-AUC 順位と accuracy 順位の
-相関は平均 $\rho = 0.85$ と高く、\texttt{BBB\_Martins} の結論は指標の選び方に
-よるアーティファクトではないことが確認できる。
+破綻を見逃すことがある。線形モデルは \texttt{VDss\_Lombardo} /
+\texttt{property\_0.25} / シード2 で RMSE が $5\times10^{16}$
+($\log_{10}$ スケールの標的での破局的な Ridge 外挿)に達したが、
+Spearman $\rho$ はこれを示さない。順位指標と生スケール指標の両方を
+報告すべきである。逆に、ROC-AUC 順位と accuracy 順位の相関は分類4
+エンドポイント平均で $\rho = 0.89$ と高く、分類側の結論は指標の選び方に
+よるアーティファクトではない。
 
 \subsection{限界}
 
-エンドポイントは分類・回帰各1つで、結果がエンドポイント依存であること自体が、
-一般化にはより多くのエンドポイントが必要なことを示している。軸の効果の大きさ
-(そして向き)もエンドポイントごとに異なっており、「軸は重要」「軸は重要でない」
-のどちらの主張についても一般化には慎重であるべきである。ハイパーパラメータ
-は軽量な固定値であり、タスクごとにチューニングした木ベースライン(ADMETboost
-系の系譜)はより頑健かもしれない。\texttt{tabpfn} もチューニングせず CPU 向けに
-切り詰めた構成(PCA 100 次元・学習コンテキスト 1000 件上限・単一推定器)で
-用いており、GPU・フルコンテキストならより良い結果になる可能性がある
-(\texttt{tabpfn\_chemberta} は PCA なしだが同じコンテキスト上限・単一推定器)。
-グラフニューラルネットワークは含めていない(CPU コスト)。難易度指標は
-物理化学分割についても
-最近傍 Tanimoto 統計量のままであり、完全に軸非依存な難易度指標
-(例:訓練対テストのドメイン識別器 AUC)があれば、対応する水準どうしを
-構築時の割り当てでなく実測難易度で厳密に揃えられる。実際、対応する3水準は
-構築上(クラスタ閾値と外挿 tail の選び方)近い難易度になるよう選んだだけで、
-実測難易度には数パーセントポイント程度の残差がある(詳細は
-\texttt{axis\_matched\_comparison.csv})。上記の効果量に照らして、この残差が
-結果を説明し尽くすとは考えにくいが、ゼロではない。
+エンドポイントは8つ(分類4・回帰4)。「回帰は分類より不安定」という2
+エンドポイントの予備主張を退けるには十分だが、n$=8$ の記述子相関は\emph{参考値}に
+とどまる。\texttt{catboost\_tuned} はチューニングなし木の反論に CatBoost について
+答えるもので、他の木と古典ベースラインは軽量固定のまま、またチューニングは
+意図的に scaffold のみ(スイープ全体で凍結)なので分割ごとのチューニングは
+論じていない。\texttt{tabpfn} の2変種は主要2エンドポイントのみ、かつ CPU 向けに
+切り詰めた構成で、GPU・フルコンテキストならより良い可能性がある。
+グラフニューラルネットワークは含めていない(CPU コスト)。$k$-NN と線形は
+レンジのアンカーである。難易度指標は物理化学分割についても最近傍 Tanimoto
+統計量のままであり、完全に軸非依存な指標(例:訓練対テストのドメイン識別器
+AUC)は今後の課題。対応する3水準は構築上ほぼ同水準になるよう選んだだけで、
+実測難易度には数パーセントポイントの残差がある(\texttt{axis\_matched\_comparison.csv})。
+\texttt{hERG} は TDC \texttt{Tox} の小規模版(n$\approx$650)、\texttt{VDss\_Lombardo}・
+\texttt{Half\_Life\_Obach} は $\log_{10}$ 変換済み。
 
 
 \section{結論}
 
-TDC ADMET リーダーボードで少なくとも \texttt{Clearance\_Hepatocyte\_AZ} の
-首位モデルは、単一のスキャフォールド分割が訓練・テスト境界をどこに・どう引くかに
-依存する。より厳しい境界、あるいは構造類似度でなく物理化学的極値に沿って引いた
-境界は、別のモデルを首位にする。\texttt{BBB\_Martins} の順位はより頑健だが
-免れてはおらず、極端な物理化学的外挿分割は順位を組み替える。
+今回試した TDC ADMET の\textbf{全8エンドポイント}で、単一のスキャフォールド
+分割での首位モデルは、より難しいどこかの分割で別のモデルに敗れた。5
+エンドポイントでは入れ替わりは木アンサンブル内にとどまるが、3エンドポイント
+では木の優位そのものが覆され、全順位の scaffold との相関は $\rho=0.28$--$0.57$ まで
+落ちる。どちらが起こるかはタスク種別(分類か回帰か)では予測できない。
 
-さらに、分割の\emph{難易度}だけでなく\emph{軸}も独立に効く。同水準の難易度に
-揃えた構造分割と物理化学分割を直接比較すると、\texttt{BBB\_Martins} では
-モデルの劣化速度も到達スコアも軸によって大きく異なり(2つの最難分割の順位相関
-$\rho=0.50$)、一方 \texttt{Clearance\_Hepatocyte\_AZ} では順位そのものへの影響は
-小さい($\rho=0.82$)ものの、個々のモデルの頑健性主張(どのモデルが「頑健」か)
-は軸によって変わりうる。なお、表形式データで木を上回ると報告される TabPFN
-\cite{hollmann2025tabpfn,pinto2025tabpfn,benhicham2026tabpfn} も、
-このチューニングなし・CPU 制約下の評価では、フィンガープリント版・ChemBERTa
-埋め込み版とも両エンドポイントで1分割たりとも首位にならなかった(ChemBERTa
-埋め込み版は回帰エンドポイントで最も緩やかな劣化を示したが、それでも首位には
-届かない)。したがってベンチマーク順位は単一境界では
-なく複数軸の難易度スイープに対して報告し、モデル選択やロバスト性の主張には、
-難易度水準だけでなく分割の\emph{軸}への感度も併記すべきである。
+さらに、分割の\emph{難易度}だけでなく\emph{軸}も独立に効く。混合効果モデルの
+交互作用検定で、8中6エンドポイントで軸が対難易度の劣化傾きを有意に変える。
+ただしその向きはエンドポイント依存で(有意な分類2件では構造軸が、回帰4件と
+\texttt{HIA\_Hou} では物理化学軸が急)、プールすると相殺して有意でない——
+単一の「難しい軸」は存在しない。
+
+scaffold で一度チューニングした CatBoost は(2エンドポイントでその分割の
+単独最良になっても)全エンドポイントでチューニングなしの木と同程度に急に
+劣化し、脆弱性はチューニングのアーティファクトではない。表形式データで木を
+上回ると報告される TabPFN \cite{hollmann2025tabpfn,pinto2025tabpfn,benhicham2026tabpfn}
+も、このチューニングなし・CPU 制約下では両変種とも1分割たりとも首位に
+ならなかった。
+
+したがってベンチマーク順位は単一境界ではなく複数軸の難易度スイープに対して
+報告し、「難しい分割に頑健」という主張はどの軸で測ったかを明記すべきである。
 
 
 \section*{Declarations}
@@ -381,9 +444,8 @@ CPU のみ)は \texttt{pyproject.toml} と \texttt{uv.lock} に固定されて�
 \begin{figure}[h!]
 \centering
 \includegraphics[width=\linewidth]{../results/figures/degradation.png}
-\caption{\textbf{分割難易度に対する性能。}
-テストの主指標(\texttt{BBB\_Martins} は ROC-AUC、
-\texttt{Clearance\_Hepatocyte\_AZ} は Spearman $\rho$)を、分割難易度
+\caption{\textbf{分割難易度に対する性能(全8エンドポイント)。}
+テストの主指標(分類は ROC-AUC、回帰は Spearman $\rho$)を、分割難易度
 ($1-{}$テスト最近傍 Tanimoto 類似度の中央値)に対して示す。太線はモデル
 ファミリー平均、細線は個々のモデル、破線は標準スキャフォールド分割。}
 \end{figure}
@@ -399,11 +461,11 @@ CPU のみ)は \texttt{pyproject.toml} と \texttt{uv.lock} に固定されて�
 \begin{figure}[h!]
 \centering
 \includegraphics[width=\linewidth]{../results/figures/axis_comparison.png}
-\caption{\textbf{構造軸 vs 物理化学軸、難易度を揃えた比較。}
+\caption{\textbf{構造軸 vs 物理化学軸、難易度を揃えた比較(全8エンドポイント)。}
 構築上ほぼ対応する3つの難易度水準(mild/medium/hard)で、ファミリー平均
 スコアを構造的クラスタ軸(実線)と物理化学的外挿軸(破線)で並べる。曲線が
-重なっていれば軸は結果を変えない;分かれていれば(特に \texttt{BBB\_Martins}
-の hard 水準)軸そのものが精度を左右している。}
+分かれていれば軸そのものが精度を左右している(混合効果検定では8中6
+エンドポイントで有意、向きはエンドポイント依存)。}
 \label{fig:axis}
 \end{figure}
 

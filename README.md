@@ -14,49 +14,51 @@ difficulty varies continuously, and asks how stable the resulting ranking is.
 
 ## Result so far
 
-*(10 models, 8 splits, 5 seeds, 2 endpoints — draft; full numbers in
-[`docs/results.md`](docs/results.md) and [`results/analysis/`](results/analysis/summary.md))*
+*(9 models, 8 splits, 5 seeds, 8 endpoints = 2880 cells; + 2 TabPFN variants on
+2 anchor endpoints — draft; full numbers in [`docs/results.md`](docs/results.md)
+and [`results/analysis/`](results/analysis/summary.md))*
 
-The ranking is far less stable for the regression endpoint than the
-classification one, and the instability appears on the **non-Tanimoto** property
-split axis too. But the two axes are not interchangeable: at matched difficulty,
-*which* axis is used changes the outcome — a lot for classification, less for
-regression. **TabPFN**, the modern tabular-foundation-model comparator (run on
-PCA-compressed fingerprints and, separately, on ChemBERTa embeddings), never
-tops a single split on either endpoint.
+**For all eight endpoints, the model that tops the standard scaffold split is
+never the top model across the whole difficulty sweep** — some harder split
+unseats it every time. For five of the eight the churn stays inside the
+tree-ensemble family (a different boosted tree wins the hard split); for three
+(`BBB_Martins`, `Clearance_Hepatocyte_AZ`, `Half_Life_Obach`) the tree lead is
+overturned by ChemBERTa + MLP or SVM and the full ranking's Spearman correlation
+with the scaffold order drops to **0.28–0.57**. Task type does **not** predict
+which happens — the two-endpoint pilot's "regression is less stable" claim does
+not survive the wider panel.
 
-- **`BBB_Martins`** (classification): tree ensembles (Random Forest best on 7/8
-  splits) hold ranks 1–4 across the sweep — *except* the most extreme
-  property-extrapolation split, where the model order vs scaffold drops to
-  ρ = 0.48 and ChemBERTa + MLP takes first. The two hardest splits of each axis
-  agree on model order with only ρ = 0.50, and most models degrade 2–3× faster
-  along the structural axis than the property axis at matched difficulty. Both
-  TabPFN variants track the tree ensembles (robustness slope −0.34 / −0.39) — the
-  ChemBERTa representation does not help here.
-- **`Clearance_Hepatocyte_AZ`** (regression): the rank-1 model migrates
-  CatBoost → Random Forest → ChemBERTa + MLP as the split hardens (both axes).
-  Boosted trees degrade steeply (slope of ρ vs difficulty −0.9 to −1.2);
-  ChemBERTa + MLP is near-flat overall (−0.35) — though that flatness is
-  concentrated on the structural axis (−0.23 vs −0.63 on property alone).
-  Fingerprint-`tabpfn` is mid-pack (−0.66) and collapses on the hard splits like
-  the trees, but `tabpfn_chemberta` — TabPFN on the same ChemBERTa embeddings —
-  has the *flattest* slope of all ten models (−0.20) and matches ChemBERTa + MLP
-  on the hardest splits, the one place the [9] "good representation" condition
-  reproduces. The two hardest splits of each axis agree on model order with
-  ρ = 0.82, so the "harder splits favour ChemBERTa + MLP" headline is fairly
-  axis-independent even though the per-model robustness numbers are not.
+A mixed-effects test confirms the split **axis** (structural distance vs
+physicochemical extrapolation) significantly changes the score-vs-difficulty
+slope for **6 of 8** endpoints — but the direction flips with the endpoint
+(structural harder for `BBB_Martins`/`Pgp_Broccatelli`, property extrapolation
+harder for the four regression endpoints and `HIA_Hou`), so the pooled effect is
+null and there is no universally harder axis.
+
+A CatBoost **tuned** once on the scaffold split (which becomes the single best
+model on that split for `Clearance_Hepatocyte_AZ` and `HIA_Hou`) degrades just as
+steeply as the untuned trees on every endpoint: the fragility is not a tuning
+artefact.
+
+**TabPFN** on the two anchor endpoints (PCA fingerprints and, separately,
+ChemBERTa embeddings) never tops a split, though `tabpfn_chemberta` has the
+flattest `Clearance_Hepatocyte_AZ` degradation slope of any model (−0.20).
 
 ![performance vs split difficulty](results/figures/degradation.png)
 ![model rank per split](results/figures/ranking_stability.png)
 
 ## Study design
 
-**Endpoints** (one classification, one regression):
+**Endpoints** — two anchors (worked examples) + a six-endpoint panel:
 
-| endpoint | task | metric |
-| --- | --- | --- |
-| `BBB_Martins` | blood–brain-barrier penetration (binary) | AUROC |
-| `Clearance_Hepatocyte_AZ` | hepatocyte clearance (real-valued) | Spearman ρ |
+| endpoint | task | metric | role |
+| --- | --- | --- | --- |
+| `BBB_Martins` | blood–brain-barrier penetration | AUROC | anchor |
+| `Clearance_Hepatocyte_AZ` | hepatocyte intrinsic clearance | Spearman ρ | anchor |
+| `HIA_Hou`, `Pgp_Broccatelli`, `hERG` | absorption / transport / tox (binary) | AUROC | panel |
+| `Clearance_Microsome_AZ`, `VDss_Lombardo`*, `Half_Life_Obach`* | clearance / distribution / kinetics | Spearman ρ | panel |
+
+<sub>* log₁₀-transformed (spans > 4 orders of magnitude); Spearman ρ unchanged.</sub>
 
 **Split sweep** — two independent difficulty axes, 8 splits, 5 seeds each:
 
@@ -76,22 +78,28 @@ monotonically along both sweeps on both endpoints.
 | family | models | input features |
 | --- | --- | --- |
 | tree ensembles | CatBoost, XGBoost, LightGBM, Random Forest | ECFP4 (1024 bit) + ~210 RDKit descriptors |
+| tree ensembles (tuned) | `catboost_tuned` — CatBoost tuned once per endpoint on the scaffold split, then frozen | same |
 | kernel / instance / linear | SVM (RBF), k-NN, linear (logistic / ridge) | same, standardised |
 | chemical language model | ChemBERTa embeddings + 2-layer MLP | frozen `DeepChem/ChemBERTa-77M-MLM` mean-pooled embeddings |
-| tabular foundation model | TabPFN — `tabpfn` (CPU-trimmed: PCA-100, 1000-row context, 1 estimator) and `tabpfn_chemberta` | `tabpfn`: ECFP4 + descriptors; `tabpfn_chemberta`: frozen ChemBERTa embeddings (no PCA) |
+| tabular foundation model | TabPFN — `tabpfn` (CPU-trimmed: PCA-100, 1000-row context, 1 estimator) and `tabpfn_chemberta` (ChemBERTa embeddings, no PCA) | anchor endpoints only |
 
-Hyperparameters are fixed at light defaults (no per-split tuning), so the sweep
-measures ranking stability rather than tuning effort. The two TabPFN variants are
-run separately (`uv sync --extra tabpfn && make tabpfn`) because one fold is
-≈ 136–200 s on the 4-core CPU here (each 80-cell sub-grid took ≈ 3.7 h); the
-committed results and figures include both. A graph neural network is left for a
+The 9 models run on all 8 endpoints. `catboost_tuned` is the "tuned tree
+baseline" — it defends "trees crash on hard splits" against the objection that
+they weren't tuned. Every other model keeps light fixed hyperparameters (no
+per-split tuning), so the sweep measures ranking stability, not tuning effort.
+The two TabPFN variants run separately (`uv sync --extra tabpfn && make tabpfn`)
+on the anchor endpoints only, because one fold is ≈ 136–200 s on the 4-core CPU
+here. A graph neural network is left for a
 follow-up (same constraint). Rationale and citations for the model choices:
 [`docs/related-work.md`](docs/related-work.md).
 
 **Analysis:** per-split model rankings; degradation curves (performance vs split
 difficulty); Spearman rank correlation between the leaderboard (scaffold) order
 and every other split's order, with bootstrap 95% CIs over seeds; a robustness
-coefficient (slope of performance vs difficulty) per model.
+coefficient (slope of performance vs difficulty) per model; per-axis robustness
+slopes and matched-rung comparisons; a mixed-effects `score ~ difficulty × axis`
+interaction test (per endpoint + pooled); and a one-row-per-endpoint
+cross-endpoint pattern table.
 
 ## Pipeline
 
@@ -154,21 +162,24 @@ uv run python -m experiments.check_splits      # sanity checks on the above
 uv run python -m src.build_features            # data/processed/<endpoint>/features/{fingerprint_descriptors,chemberta}.npy
 uv run python -m experiments.check_features    # sanity checks on the above
 
+uv run python -m experiments.tune_catboost     # data/processed/<endpoint>/tuned_catboost.json (for catboost_tuned)
+
 uv run python -m src.evaluate --smoke          # one grid cell, end-to-end check
 uv run python -m src.evaluate                  # full grid -> results/raw_metrics/*.json + all_metrics.csv
 
 uv run python -m src.analysis                  # results/analysis/*.csv + summary.md, results/figures/*.png
 ```
 
-Feature extraction is CPU-only; ChemBERTa embeddings for both endpoints
-(~3,000 molecules total) take a few minutes. The full grid is ~30 min on a
-4-core CPU (CatBoost cells dominate).
+Feature extraction is CPU-only; ChemBERTa embeddings for all eight endpoints
+(~7,400 molecules total) take ~10 min. Tuning is ~40 min; the full 2880-cell
+grid is a few hours on a 4-core CPU (the deep-tree `catboost_tuned` cells and
+ChemBERTa + MLP dominate).
 
-Optional TabPFN cells (not in the default grid):
+Optional TabPFN cells (anchor endpoints only, not in the default grid):
 
 ```bash
 uv sync --extra tabpfn
-uv run python -m experiments.run_tabpfn        # writes into results/raw_metrics/; re-run src.analysis after
+uv run python -m experiments.run_tabpfn        # both variants, BBB_Martins + Clearance_Hepatocyte_AZ; re-run src.analysis after
 ```
 
 ### Tests
