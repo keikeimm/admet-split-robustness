@@ -35,13 +35,25 @@ train/test leakage that random and cluster splits would otherwise incur.
 ## Split axes
 
 All splits use a 70/10/20 train/valid/test fraction and are generated with five
-seeds each (TDC's convention).
+seeds each (TDC's convention). Eight splits total: one unbiased baseline plus
+two independent difficulty axes.
 
-### Axis 1 — structural distance
+### Baseline — random
 
 | split | construction |
 | --- | --- |
-| `random` | uniform — lower bound on difficulty |
+| `random` | uniform random assignment — no structural or physicochemical bias in either direction |
+
+`random` is neither a structural-distance split nor a physicochemical
+one — it introduces no deliberate bias at all, so it is the natural
+zero-difficulty point. It is used as the shared low-difficulty anchor when
+fitting a slope *within* each axis (`axis_robustness_slopes` in
+`src/analysis.py`), but it is not itself a rung of either axis.
+
+### Axis 1 — structural distance (4 splits)
+
+| split | construction |
+| --- | --- |
 | `cluster_0.8` | Butina clustering of ECFP4 at Tanimoto cutoff 0.8; whole clusters kept on one side |
 | `scaffold` | TDC's own Bemis–Murcko scaffold split (the leaderboard anchor) |
 | `cluster_0.6` | Butina at Tanimoto 0.6 |
@@ -50,7 +62,7 @@ seeds each (TDC's convention).
 Lower Tanimoto cutoff → coarser clusters → whole neighbourhoods forced onto one
 side → larger generalisation gap.
 
-### Axis 2 — physicochemical extrapolation
+### Axis 2 — physicochemical extrapolation (3 splits)
 
 | split | construction |
 | --- | --- |

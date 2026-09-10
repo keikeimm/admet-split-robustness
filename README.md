@@ -62,12 +62,14 @@ flattest `Clearance_Hepatocyte_AZ` degradation slope of any model (−0.20).
 
 <sub>* log₁₀-transformed (spans > 4 orders of magnitude); Spearman ρ unchanged.</sub>
 
-**Split sweep** — two independent difficulty axes, 8 splits, 5 seeds each:
+**Split sweep** — 8 splits, 5 seeds each: one unbiased baseline plus two
+independent difficulty axes:
 
-| axis | splits (easy → hard) | construction |
+| | splits | construction |
 | --- | --- | --- |
-| structural distance | `random`, `cluster_0.8`, `scaffold`, `cluster_0.6`, `cluster_0.4` | Butina clustering of ECFP4 at a Tanimoto cutoff (whole clusters kept together; lower cutoff → larger gap) + TDC's Bemis–Murcko scaffold split |
-| physicochemical extrapolation | `property_0.6`, `property_0.4`, `property_0.25` | test drawn from the most property-outlying `tail` fraction in a standardised 8-descriptor space (MW, cLogP, TPSA, HBD, HBA, RotB, FractionCSP3, aromatic rings); smaller tail → deeper into the extremes |
+| baseline | `random` | uniform random assignment — no structural or physicochemical bias; the shared zero-difficulty anchor, not a rung of either axis below |
+| structural distance (4) | `cluster_0.8`, `scaffold`, `cluster_0.6`, `cluster_0.4` | Butina clustering of ECFP4 at a Tanimoto cutoff (whole clusters kept together; lower cutoff → larger gap) + TDC's Bemis–Murcko scaffold split |
+| physicochemical extrapolation (3) | `property_0.6`, `property_0.4`, `property_0.25` | test drawn from the most property-outlying `tail` fraction in a standardised 8-descriptor space (MW, cLogP, TPSA, HBD, HBA, RotB, FractionCSP3, aromatic rings); smaller tail → deeper into the extremes |
 
 The property axis is deliberately **not** fingerprint-based, so it checks that
 any ranking instability is not an artefact of the Tanimoto metric. Difficulty is

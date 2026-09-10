@@ -65,15 +65,15 @@ boundary is placed.
 
 \parttitle{Results}
 We re-evaluate model rankings on eight TDC ADMET endpoints (four classification,
-four regression) under eight train/test splits spanning two independent
-difficulty axes: structural distance (five splits of increasing severity ---
-random, ECFP4 Butina cluster splits at three Tanimoto cutoffs, and the standard
+four regression) under eight train/test splits: an unbiased random baseline,
+plus two independent difficulty axes --- structural distance (four splits of
+increasing severity: three ECFP4 Butina-cluster cutoffs and the standard
 scaffold split) and physicochemical extrapolation (three splits, with test sets
 drawn from progressively more property-outlying molecules). Nine models ---
 four boosted-tree ensembles, a CatBoost
 tuned once on the scaffold split, three classical baselines, and a frozen
 chemical-language-model MLP --- are evaluated on all eight endpoints with five
-seeds per split (2880 cells); two TabPFN variants are added on two anchor
+seeds per split; two TabPFN variants are added on two anchor
 endpoints. \textbf{For all eight endpoints the model that tops the standard
 scaffold split is never the top model across the whole difficulty sweep} --- some
 harder split unseats it every time. For five of the eight the churn stays inside
@@ -97,10 +97,10 @@ For every one of the eight TDC ADMET endpoints tested, the model that tops the
 single scaffold split is beaten by another model on some harder split. Which
 axis produces the difficulty also matters (a significant effect for six of
 eight endpoints) with an endpoint-dependent sign that task type does not
-predict. Benchmark rankings should be reported
-against a sweep of split difficulties spanning more than one axis, and
-robustness claims about individual models should specify which axis they were
-measured on.
+predict. For TDC-ADMET-style benchmarks, we recommend reporting rankings
+against a sweep of split difficulties along more than one axis where
+practical, and specifying which axis a stated robustness claim was measured
+on.
 \end{abstract}
 
 \begin{keyword}
@@ -183,9 +183,11 @@ cluster splits would otherwise incur (e.g.\ 2030$\to$1965 molecules for
 
 \subsection*{Split axes}
 All splits use a 70/10/20 train/valid/test fraction and are generated with five
-seeds each. The \emph{structural-distance} axis is
-\texttt{random}, \texttt{cluster\_0.8}, \texttt{scaffold}, \texttt{cluster\_0.6},
-\texttt{cluster\_0.4}: cluster splits apply Butina clustering to ECFP4 with a
+seeds each: an unbiased \texttt{random} baseline (uniform assignment, no
+structural or physicochemical bias in either direction), plus two independent
+difficulty axes. The \emph{structural-distance} axis is \texttt{cluster\_0.8},
+\texttt{cluster\_0.6}, \texttt{cluster\_0.4}, and \texttt{scaffold}: cluster
+splits apply Butina clustering to ECFP4 with a
 distance cutoff of $1-t$ and keep whole clusters on one side, so a lower $t$
 merges more neighbourhood into single clusters and widens the train/test gap;
 \texttt{scaffold} is TDC's own Bemis--Murcko scaffold split. The
@@ -196,7 +198,9 @@ is the Euclidean distance from the dataset centroid in a standardised
 eight-descriptor space (molecular weight, cLogP, TPSA, H-bond donors and
 acceptors, rotatable bonds, FractionCSP3, aromatic rings); a smaller
 \texttt{tail} concentrates the test set further into the property extremes. This
-axis is deliberately not fingerprint-based.
+axis is deliberately not fingerprint-based. \texttt{random} is not itself a
+rung of either axis; it is the shared zero-difficulty anchor used when fitting
+a robustness slope separately within each axis (see below).
 
 \subsection*{Difficulty metric}
 For every split (both axes) we record the distribution of each test molecule's
@@ -442,9 +446,10 @@ there is no universally harder axis. A CatBoost tuned once on the scaffold split
 --- which becomes the single best model on that split for two endpoints ---
 degrades just as steeply as the untuned trees, so the fragility is not a tuning
 artefact; and neither TabPFN variant, on the two anchor endpoints, tops a single
-split. Benchmark rankings should therefore be reported against a sweep of split
-difficulties spanning more than one axis, and claims that a given model is
-``robust to harder splits'' should specify along which axis that robustness was
+split. On this evidence, we recommend that TDC-ADMET-style benchmark rankings
+be reported against a sweep of split difficulties spanning more than one axis
+where practical, and that claims that a given model is
+``robust to harder splits'' specify along which axis that robustness was
 measured. In practice, this means a practitioner selecting a model from a TDC
 ADMET leaderboard should not treat the scaffold-split rank-1 model as a safe
 default: re-scoring the top few candidates on at least one additional axis ---
