@@ -16,9 +16,14 @@ difficulty varies continuously, and asks how stable the resulting ranking is.
 
 ## Result so far
 
-*(9 models, 8 splits, 5 seeds, 8 endpoints = 2880 cells; + 2 TabPFN variants on
+*(9 models, 11 splits, 5 seeds, 8 endpoints = 3960 cells; + 2 TabPFN variants on
 2 anchor endpoints — draft; full numbers in [`docs/results.md`](docs/results.md)
 and [`results/analysis/`](results/analysis/summary.md))*
+
+<!-- TODO: the numeric findings below (rank-corr ranges, "N of 8" counts, tuned
+CatBoost/TabPFN figures) still describe the earlier 2-axis / 2880-cell grid and
+must be recomputed against the new 3-axis / 3960-cell results before this file
+is next read as authoritative. -->
 
 **For all eight endpoints, the model that tops the standard scaffold split is
 never the top model across the whole difficulty sweep** — some harder split
@@ -62,20 +67,24 @@ flattest `Clearance_Hepatocyte_AZ` degradation slope of any model (−0.20).
 
 <sub>* log₁₀-transformed (spans > 4 orders of magnitude); Spearman ρ unchanged.</sub>
 
-**Split sweep** — 8 splits, 5 seeds each: one unbiased baseline plus two
+**Split sweep** — 11 splits, 5 seeds each: one unbiased baseline plus three
 independent difficulty axes:
 
 | | splits | construction |
 | --- | --- | --- |
-| baseline | `random` | uniform random assignment — no structural or physicochemical bias; the shared zero-difficulty anchor, not a rung of either axis below |
+| baseline | `random` | uniform random assignment — no structural or physicochemical bias; the shared zero-difficulty anchor, not a rung of any axis below |
 | structural distance (4) | `cluster_0.8`, `scaffold`, `cluster_0.6`, `cluster_0.4` | Butina clustering of ECFP4 at a Tanimoto cutoff (whole clusters kept together; lower cutoff → larger gap) + TDC's Bemis–Murcko scaffold split |
 | physicochemical extrapolation (3) | `property_0.6`, `property_0.4`, `property_0.25` | test drawn from the most property-outlying `tail` fraction in a standardised 8-descriptor space (MW, cLogP, TPSA, HBD, HBA, RotB, FractionCSP3, aromatic rings); smaller tail → deeper into the extremes |
+| chemical-space extrapolation (3) | `chemspace_0.6`, `chemspace_0.4`, `chemspace_0.25` | same tail-pool-then-sample mechanism as the property axis, but outlyingness is distance from centroid in a whitened PCA embedding of the ECFP4 fingerprint (≥80% of bit-vector variance retained) instead of the 8 descriptors |
 
-The property axis is deliberately **not** fingerprint-based, so it checks that
-any ranking instability is not an artefact of the Tanimoto metric. Difficulty is
-still quantified for every split as **`1 − median`** of each test molecule's
-nearest-neighbour Tanimoto similarity to the training set, and increases
-monotonically along both sweeps on both endpoints.
+The property and chemical-space axes use a different, rank-based mechanism from
+the structural-cluster axis; the property axis is deliberately **not**
+fingerprint-based (so it checks that any ranking instability is not an artefact
+of the Tanimoto metric), while the chemical-space axis *is* fingerprint-based,
+bridging the other two. Difficulty is quantified for every split as
+**`1 − median`** of each test molecule's nearest-neighbour Tanimoto similarity to
+the training set, and increases monotonically along all three sweeps on all
+eight endpoints.
 
 **Models** (feature vector → prediction, unified interface):
 
@@ -187,7 +196,7 @@ uv run python -m src.analysis                  # results/analysis/*.csv + summar
 ```
 
 Feature extraction is CPU-only; ChemBERTa embeddings for all eight endpoints
-(~7,400 molecules total) take ~10 min. Tuning is ~40 min; the full 2880-cell
+(~7,400 molecules total) take ~10 min. Tuning is ~40 min; the full 3960-cell
 grid is a few hours on a 4-core CPU (the deep-tree `catboost_tuned` cells and
 ChemBERTa + MLP dominate).
 

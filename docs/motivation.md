@@ -59,9 +59,11 @@ that is what this project measures.
 
 Relative to [5], which compares the scaffold split against one alternative
 (UMAP clustering) for virtual screening, this study runs a **continuous
-difficulty sweep along two independent axes** (structural-cluster and
-physicochemical-extrapolation) and asks specifically how the TDC ADMET
-*leaderboard ranking* moves, on a regression endpoint as well as a
+difficulty sweep along three independent axes** (structural-cluster,
+physicochemical-extrapolation, and chemical-space-extrapolation — the last a
+continuous, rank-based operationalisation of the same "chemical space"
+alternative [5] uses UMAP clustering for) and asks specifically how the TDC
+ADMET *leaderboard ranking* moves, on a regression endpoint as well as a
 classification one.
 
 ---

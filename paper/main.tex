@@ -65,12 +65,14 @@ boundary is placed.
 
 \parttitle{Results}
 We re-evaluate model rankings on eight TDC ADMET endpoints (four classification,
-four regression) under eight train/test splits: an unbiased random baseline,
-plus two independent difficulty axes --- structural distance (four splits of
+four regression) under eleven train/test splits: an unbiased random baseline,
+plus three independent difficulty axes --- structural distance (four splits of
 increasing severity: three ECFP4 Butina-cluster cutoffs and the standard
-scaffold split) and physicochemical extrapolation (three splits, with test sets
-drawn from progressively more property-outlying molecules). Nine models ---
-four boosted-tree ensembles, a CatBoost
+scaffold split), physicochemical extrapolation (three splits, with test sets
+drawn from progressively more property-outlying molecules), and chemical-space
+extrapolation (three splits, the same rank-based mechanism applied to a PCA
+embedding of the ECFP4 fingerprint instead of physicochemical descriptors).
+Nine models --- four boosted-tree ensembles, a CatBoost
 tuned once on the scaffold split, three classical baselines, and a frozen
 chemical-language-model MLP --- are evaluated on all eight endpoints with five
 seeds per split; two TabPFN variants are added on two anchor
@@ -190,8 +192,8 @@ cluster splits would otherwise incur (e.g.\ 2030$\to$1965 molecules for
 \subsection*{Split axes}
 All splits use a 70/10/20 train/valid/test fraction and are generated with five
 seeds each: an unbiased \texttt{random} baseline (uniform assignment, no
-structural or physicochemical bias in either direction), plus two independent
-difficulty axes, each built by a different mechanism.
+structural or physicochemical bias in either direction), plus three
+independent difficulty axes, each built by a different mechanism.
 
 \paragraph{Structural-distance axis (\texttt{cluster\_0.8}, \texttt{cluster\_0.6},
 \texttt{cluster\_0.4}, \texttt{scaffold}).} Butina clustering of ECFP4 at
@@ -228,17 +230,34 @@ LogP/aromaticity) and cannot say which property drives a given molecule's
 outlyingness. We use it because it gives one difficulty scale applicable
 identically across all eight endpoints; a single-property sweep or a
 covariance-aware distance (Mahalanobis) would be more interpretable per
-property but was not tested here (see Limitations).
+property but was not tested here (see Limitations) --- except on the
+fingerprint itself, which the third axis below does directly.
 
-\texttt{random} is not itself a rung of either axis; it is the shared
+\paragraph{Chemical-space-extrapolation axis (\texttt{chemspace\_0.6},
+\texttt{chemspace\_0.4}, \texttt{chemspace\_0.25}).} The structural analogue of
+the property axis: the same tail-pool-then-sample mechanism, but outlyingness
+is Euclidean distance from the centroid of a whitened PCA embedding of the
+ECFP4 fingerprint (components retaining $\geq 80\%$ of the bit-vector
+variance), rather than of the 8 physicochemical descriptors. Whitening (each
+retained component divided by its own standard deviation) gives every
+direction equal weight after PCA has already decorrelated them --- the
+covariance-aware treatment the property axis lacked. Unlike the compact
+physicochemical space, structural variance is not concentrated in a few
+directions: 80\% coverage needs roughly 150--280 of the available components,
+depending on the endpoint, versus 2 for 73.5\% of the 8-descriptor space. This
+axis directly operationalises, as a continuous rank-based sweep, the
+``chemical space'' alternative to scaffold splits that Guo et al.\
+\cite{guo2024scaffold} use UMAP clustering for.
+
+\texttt{random} is not itself a rung of any axis; it is the shared
 zero-difficulty anchor used when fitting a robustness slope separately within
 each axis (see below).
 
 \subsection*{Difficulty metric}
-For every split (both axes) we record the distribution of each test molecule's
-nearest-neighbour Tanimoto similarity to the training set; the headline
-difficulty is $1-\mathrm{median}$ of that distribution. Difficulty increases
-monotonically along both sweeps on all eight endpoints.
+For every split (all three axes) we record the distribution of each test
+molecule's nearest-neighbour Tanimoto similarity to the training set; the
+headline difficulty is $1-\mathrm{median}$ of that distribution. Difficulty
+increases monotonically along all three sweeps on all eight endpoints.
 
 \subsection*{Models}
 Nine CPU-only models with a unified interface, run on all eight endpoints: four
@@ -269,8 +288,8 @@ to the anchor endpoints. A graph neural network is left for a follow-up on the
 same CPU-cost grounds.
 
 \subsection*{Evaluation and statistical analysis}
-The grid is 9 models $\times$ 8 splits $\times$ 8 endpoints $\times$ 5 seeds
-$=2880$ cells, plus $8\times2\times5\times2=160$ TabPFN cells on the anchor
+The grid is 9 models $\times$ 11 splits $\times$ 8 endpoints $\times$ 5 seeds
+$=3960$ cells, plus $11\times2\times5\times2=220$ TabPFN cells on the anchor
 endpoints. The primary metric is ROC-AUC for classification and Spearman $\rho$
 for regression; the cross-endpoint tables use the nine-model grid common to all
 endpoints, with TabPFN reported separately. For each split we compute the model
@@ -280,14 +299,22 @@ and the OLS slope of score against difficulty per model (a bootstrap-CI
 robustness coefficient). To test whether the split \emph{axis} itself matters,
 independent of difficulty level, we additionally (i) recompute the robustness
 slope separately within each axis, (ii) compare scores directly at three
-difficulty rungs matched by construction across the two axes
-(\texttt{cluster\_0.8}$\leftrightarrow$\texttt{property\_0.6},
-\texttt{cluster\_0.6}$\leftrightarrow$\texttt{property\_0.4},
-\texttt{cluster\_0.4}$\leftrightarrow$\texttt{property\_0.25}) with a
-seed-bootstrap 95\% CI on the difference, and (iii) fit a mixed-effects model
-\texttt{score}~$\sim$~\texttt{difficulty}~$\times$~\texttt{axis} on the six
+difficulty rungs matched by construction across all three axes
+(\texttt{cluster\_0.8}$\leftrightarrow$\texttt{property\_0.6}$\leftrightarrow$
+\texttt{chemspace\_0.6}, \texttt{cluster\_0.6}$\leftrightarrow$
+\texttt{property\_0.4}$\leftrightarrow$\texttt{chemspace\_0.4},
+\texttt{cluster\_0.4}$\leftrightarrow$\texttt{property\_0.25}$\leftrightarrow$
+\texttt{chemspace\_0.25}) with a seed-bootstrap 95\% CI on every pairwise
+difference, and (iii) fit a mixed-effects model
+\texttt{score}~$\sim$~\texttt{difficulty}~$\times$~\texttt{axis} on the nine
 parametrised splits (random per-model intercept and slope, per-seed variance
-component), testing the \texttt{difficulty:axis} interaction (per endpoint and
+component). The primary test is a joint likelihood-ratio test (maximum-likelihood
+fit, full model against a model without the interaction term, $df=2$) of whether
+the score--difficulty slope depends on axis identity at all, which generalises to
+any number of axes rather than fixing one pairwise contrast; the individual
+\texttt{difficulty:axis[T.*]} coefficients (restricted-maximum-likelihood fit,
+relative to the \texttt{property} reference level) are reported alongside as
+descriptive detail on which axis differs and in which direction (per endpoint and
 pooled).
 
 \subsection*{Use of generative AI in this work}

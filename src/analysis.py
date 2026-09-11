@@ -11,26 +11,28 @@ per-endpoint ``data/processed/<endpoint>/split_difficulty.csv`` (written by
     analysis/pairwise_dominance.csv        P(model A > model B) per method, vs the scaffold order
     analysis/robustness_slopes.csv         slope of score vs split difficulty per model (+ bootstrap CI)
     analysis/axis_robustness_slopes.csv    the same slope, computed separately within each split axis
-    analysis/axis_matched_comparison.csv   structural vs property score at 3 matched-difficulty rungs (+ bootstrap CI)
+    analysis/axis_matched_comparison.csv   per-axis score at 3 matched-difficulty rungs, all pairwise diffs (+ bootstrap CI)
     analysis/axis_interaction_test.csv     mixed-effects difficulty x axis interaction (per endpoint + pooled)
     analysis/endpoint_pattern.csv          one row per endpoint: instability metrics vs endpoint descriptors
     analysis/summary.md                    headline numbers
     figures/degradation.png                score vs split difficulty, one line per model
     figures/ranking_stability.png          model rank vs split (ordered by difficulty)
-    figures/axis_comparison.png            structural vs property axis at matched difficulty, per family
+    figures/axis_comparison.png            the three axes at matched difficulty, per family
 
 Both endpoint metrics are "higher is better" (ROC-AUC, Spearman), so rank 1 = best.
 With only three models the rank-correlation takes coarse values; the pairwise
 dominance table is the finer-grained view.
 
-The split sweep has two axes (structural-cluster, physicochemical-property).
-``axis_robustness_slopes`` and ``axis_matched_comparison`` ask directly whether
-*which axis* a given difficulty is reached along changes the measured accuracy,
-holding difficulty level roughly fixed.
+The split sweep has three axes (structural-cluster, physicochemical-property,
+chemical-space-embedding). ``axis_robustness_slopes`` and
+``axis_matched_comparison`` ask directly whether *which axis* a given
+difficulty is reached along changes the measured accuracy, holding difficulty
+level roughly fixed.
 """
 
 from __future__ import annotations
 
+import itertools
 import warnings
 from pathlib import Path
 
@@ -51,8 +53,9 @@ FIG_DIR = ROOT / "results" / "figures"
 
 REFERENCE = "scaffold"  # the current TDC leaderboard split
 METHOD_ORDER = [
-    "random", "cluster_0.8", "property_0.6", "scaffold",
-    "cluster_0.6", "property_0.4", "cluster_0.4", "property_0.25",
+    "random", "cluster_0.8", "property_0.6", "chemspace_0.6", "scaffold",
+    "cluster_0.6", "property_0.4", "chemspace_0.4",
+    "cluster_0.4", "property_0.25", "chemspace_0.25",
 ]
 # Bootstrap resamples for the CIs. The underlying precision is set by the 5
 # seeds, not by the resample count, so 2000 is plenty and keeps `make reproduce`
@@ -88,19 +91,22 @@ FAMILY_COLOR = {
 }
 _MEMBER_STYLE = ["-", "--", ":", "-."]
 
-# The two split axes, restricted to their parametrised sweep (random is the
-# shared zero-difficulty anchor for both; `scaffold` is excluded here -- it is
-# a fixed external reference, not a point on either threshold/tail sweep).
+# The three split axes, restricted to their parametrised sweep (random is the
+# shared zero-difficulty anchor for all three; `scaffold` is excluded here --
+# it is a fixed external reference, not a point on any threshold/tail sweep).
 AXIS_STRUCTURAL = ["random", "cluster_0.8", "cluster_0.6", "cluster_0.4"]
 AXIS_PROPERTY = ["random", "property_0.6", "property_0.4", "property_0.25"]
+AXIS_CHEMSPACE = ["random", "chemspace_0.6", "chemspace_0.4", "chemspace_0.25"]
+AXES = {"structural": AXIS_STRUCTURAL, "property": AXIS_PROPERTY, "chemspace": AXIS_CHEMSPACE}
 
-# Rungs matched by construction: cluster_t and property_t' were chosen so the
-# two axes reach comparable measured difficulty at the same rung (see
-# check_splits.py). "mild" is closest to random, "hard" is the strictest split.
+# Rungs matched by construction: cluster_t, property_t' and chemspace_t' were
+# chosen so the three axes reach comparable measured difficulty at the same
+# rung (see check_splits.py). "mild" is closest to random, "hard" is the
+# strictest split.
 MATCHED_RUNGS = [
-    ("mild", "cluster_0.8", "property_0.6"),
-    ("medium", "cluster_0.6", "property_0.4"),
-    ("hard", "cluster_0.4", "property_0.25"),
+    ("mild", "cluster_0.8", "property_0.6", "chemspace_0.6"),
+    ("medium", "cluster_0.6", "property_0.4", "chemspace_0.4"),
+    ("hard", "cluster_0.4", "property_0.25", "chemspace_0.25"),
 ]
 
 
@@ -275,69 +281,74 @@ def robustness_slopes(m: pd.DataFrame) -> pd.DataFrame:
 
 def axis_robustness_slopes(m: pd.DataFrame) -> pd.DataFrame:
     """The same slope as ``robustness_slopes``, computed separately within each
-    split axis (``AXIS_STRUCTURAL`` / ``AXIS_PROPERTY``, both anchored at
-    ``random``). Answers directly: does a model degrade at a different *rate*
-    depending on which axis its difficulty comes from?"""
+    split axis (``AXES``, all three anchored at ``random``). Answers directly:
+    does a model degrade at a different *rate* depending on which axis its
+    difficulty comes from?"""
     rng = np.random.default_rng(0)
-    axes = {"structural": AXIS_STRUCTURAL, "property": AXIS_PROPERTY}
     rows = []
     for (ep, model), sub_all in m.groupby(["endpoint", "model"]):
-        for axis, methods in axes.items():
+        for axis, methods in AXES.items():
             sub = sub_all[sub_all["method"].isin(methods)]
             rows.append({"endpoint": ep, "model": model, "axis": axis, **_slope_with_ci(sub, rng)})
     out = pd.DataFrame(rows)
 
     diffs = out.pivot(index=["endpoint", "model"], columns="axis", values="slope")
-    diffs["slope_diff_structural_minus_property"] = diffs["structural"] - diffs["property"]
-    out = out.merge(
-        diffs[["slope_diff_structural_minus_property"]].reset_index(),
-        on=["endpoint", "model"],
-    )
+
+    diff_cols = []
+    for a, b in itertools.combinations(AXES, 2):
+        col = f"slope_diff_{a}_minus_{b}"
+        diffs[col] = diffs[a] - diffs[b]
+        diff_cols.append(col)
+    out = out.merge(diffs[diff_cols].reset_index(), on=["endpoint", "model"])
     return out.sort_values(["endpoint", "model", "axis"]).reset_index(drop=True)
 
 
 def axis_matched_comparison(m: pd.DataFrame) -> pd.DataFrame:
     """At three difficulty rungs matched by construction (``MATCHED_RUNGS``),
-    compare the structural-cluster split to the property-extrapolation split
-    directly: mean score difference (structural minus property) per model, with
-    a seed-bootstrap 95% CI. This is the most direct test of whether accuracy
-    depends on *which* split axis is used, independent of difficulty level."""
+    compare the three axes directly: mean score at each axis, plus every
+    pairwise difference (with a seed-bootstrap 95% CI), per model. This is the
+    most direct test of whether accuracy depends on *which* split axis is
+    used, independent of difficulty level."""
+
     rng = np.random.default_rng(0)
+    axis_names = ["structural", "property", "chemspace"]
     rows = []
     for ep, mep in m.groupby("endpoint"):
         for model, msub in mep.groupby("model"):
-            for rung, meth_s, meth_p in MATCHED_RUNGS:
-                s = msub[msub.method == meth_s].set_index("seed")["primary_score"]
-                p = msub[msub.method == meth_p].set_index("seed")["primary_score"]
-                seeds = sorted(set(s.index) & set(p.index))
+            for rung, meth_struct, meth_prop, meth_chem in MATCHED_RUNGS:
+                methods = dict(zip(axis_names, (meth_struct, meth_prop, meth_chem)))
+                series = {
+                    axis: msub[msub.method == meth].set_index("seed")["primary_score"]
+                    for axis, meth in methods.items()
+                }
+                row = {
+                    "endpoint": ep, "model": model,
+                    "family": MODEL_FAMILY.get(model, "?"), "rung": rung,
+                }
+                for axis, meth in methods.items():
+                    row[f"difficulty_{axis}"] = float(
+                        mep.loc[mep.method == meth, "difficulty"].mean()
+                    )
+                    row[f"score_{axis}"] = float(series[axis].mean())
 
-                boot = []
-                for _ in range(N_BOOT):
-                    pick = rng.choice(seeds, size=len(seeds), replace=True)
-                    boot.append(s.loc[pick].mean() - p.loc[pick].mean())
-
-                rows.append(
-                    {
-                        "endpoint": ep,
-                        "model": model,
-                        "family": MODEL_FAMILY.get(model, "?"),
-                        "rung": rung,
-                        "difficulty_structural": float(
-                            mep.loc[mep.method == meth_s, "difficulty"].mean()
-                        ),
-                        "difficulty_property": float(
-                            mep.loc[mep.method == meth_p, "difficulty"].mean()
-                        ),
-                        "score_structural": float(s.mean()),
-                        "score_property": float(p.mean()),
-                        "diff_structural_minus_property": float(s.mean() - p.mean()),
-                        "diff_ci_low": float(np.percentile(boot, 2.5)),
-                        "diff_ci_high": float(np.percentile(boot, 97.5)),
-                    }
-                )
+                sig_any = False
+                for a, b in itertools.combinations(axis_names, 2):
+                    seeds = sorted(set(series[a].index) & set(series[b].index))
+                    boot = []
+                    for _ in range(N_BOOT):
+                        pick = rng.choice(seeds, size=len(seeds), replace=True)
+                        boot.append(series[a].loc[pick].mean() - series[b].loc[pick].mean())
+                    lo, hi = float(np.percentile(boot, 2.5)), float(np.percentile(boot, 97.5))
+                    sig = (lo > 0) or (hi < 0)
+                    sig_any = sig_any or sig
+                    row[f"diff_{a}_minus_{b}"] = float(series[a].mean() - series[b].mean())
+                    row[f"diff_{a}_minus_{b}_ci_low"] = lo
+                    row[f"diff_{a}_minus_{b}_ci_high"] = hi
+                    row[f"significant_{a}_minus_{b}"] = sig
+                row["significant"] = sig_any  # any of the 3 pairwise contrasts is significant
+                rows.append(row)
     out = pd.DataFrame(rows)
     out["rung"] = pd.Categorical(out["rung"], ["mild", "medium", "hard"], ordered=True)
-    out["significant"] = (out["diff_ci_low"] > 0) | (out["diff_ci_high"] < 0)
     return out.sort_values(["endpoint", "rung", "model"]).reset_index(drop=True)
 
 
@@ -345,15 +356,21 @@ def axis_matched_comparison(m: pd.DataFrame) -> pd.DataFrame:
 # interaction test: is "the axis matters" statistically real, not just descriptive?
 # --------------------------------------------------------------------------- #
 def _interaction_frame(m: pd.DataFrame) -> pd.DataFrame:
-    """Long frame for the mixed model: the 6 parametrised threshold/tail splits
+    """Long frame for the mixed model: the 9 parametrised threshold/tail splits
     (3 per axis), labelled by axis, with difficulty centred per endpoint and
-    score z-scored per endpoint so the two endpoints can be pooled on one scale.
-    ``random`` is dropped -- it is the shared anchor of both axes and cannot be
-    attributed to one, and keeping it would double-count."""
-    struct = [x for x in AXIS_STRUCTURAL if x != "random"]
-    prop = [x for x in AXIS_PROPERTY if x != "random"]
-    d = m[m["method"].isin(struct + prop)].copy()
-    d["axis"] = np.where(d["method"].isin(struct), "structural", "property")
+    score z-scored per endpoint so endpoints can be pooled on one scale.
+    ``random`` is dropped -- it is the shared anchor of all three axes and
+    cannot be attributed to one, and keeping it would double-count. ``axis`` is
+    categorical with ``property`` as the reference level (arbitrary but fixed,
+    for readable coefficients), so patsy emits ``axis[T.structural]`` and
+    ``axis[T.chemspace]`` dummies."""
+    methods_by_axis = {axis: [x for x in ms if x != "random"] for axis, ms in AXES.items()}
+    all_methods = [x for ms in methods_by_axis.values() for x in ms]
+    d = m[m["method"].isin(all_methods)].copy()
+    axis_of = {x: axis for axis, ms in methods_by_axis.items() for x in ms}
+    d["axis"] = pd.Categorical(
+        d["method"].map(axis_of), categories=["property", "structural", "chemspace"]
+    )
     d["score_z"] = d.groupby("endpoint")["primary_score"].transform(
         lambda s: (s - s.mean()) / s.std(ddof=0)
     )
@@ -362,21 +379,29 @@ def _interaction_frame(m: pd.DataFrame) -> pd.DataFrame:
     return d
 
 
-_INTERACTION_TERMS = ("difficulty_c", "axis[T.structural]", "difficulty_c:axis[T.structural]")
-
-
 def _fit_interaction(df: pd.DataFrame, response: str) -> dict:
-    """Fit ``response ~ difficulty_c * axis`` as a mixed model and pull out the
-    difficulty x axis interaction (does the degradation *rate* depend on the
-    axis?).
+    """Fit ``response ~ difficulty_c * axis`` as a mixed model.
+
+    The primary test is an omnibus likelihood-ratio test of the whole
+    ``difficulty_c:axis`` interaction block (ML fit, full model
+    ``difficulty_c * axis`` vs reduced ``difficulty_c + axis``, same
+    random-effects structure in both): does the score-vs-difficulty slope
+    depend on axis identity *at all*? This generalises to any number of axes
+    (df = n_axes - 1) rather than hard-coding one pairwise contrast. The
+    individual ``difficulty_c:axis[T.*]`` coefficients (REML fit of the full
+    model) are also kept as descriptive detail on which axis differs from the
+    ``property`` reference, and in which direction.
 
     Tries the richer random-effects structure first (per-model random intercept
     + slope, per-seed variance component); if that does not converge, falls back
     to a per-model random intercept only. Records which structure was used.
     Never raises -- problems are reported, not thrown."""
     import statsmodels.formula.api as smf
+    from scipy.stats import chi2
 
     out = {"response": response, "n_obs": int(len(df)), "n_models": int(df["model"].nunique())}
+    full_f = f"{response} ~ difficulty_c * axis"
+    reduced_f = f"{response} ~ difficulty_c + axis"
     specs = [
         ("model RE: intercept+slope, seed VC",
          dict(groups=df["model"], re_formula="~difficulty_c", vc_formula={"seed": "0 + C(seed)"})),
@@ -387,23 +412,49 @@ def _fit_interaction(df: pd.DataFrame, response: str) -> dict:
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                fit = smf.mixedlm(f"{response} ~ difficulty_c * axis", df, **kw).fit(
-                    method=["lbfgs"], maxiter=200
-                )
+                full_ml = smf.mixedlm(full_f, df, **kw).fit(method=["lbfgs"], maxiter=200, reml=False)
+                reduced_ml = smf.mixedlm(reduced_f, df, **kw).fit(method=["lbfgs"], maxiter=200, reml=False)
         except Exception as exc:  # noqa: BLE001
             out["error"] = f"{type(exc).__name__}: {exc}"
             continue
         out["re_structure"] = label
-        out["converged"] = bool(fit.converged)
-        for term in _INTERACTION_TERMS:
-            if term in fit.params.index:
-                out[term] = {
-                    "coef": float(fit.params[term]),
-                    "se": float(fit.bse[term]),
-                    "z": float(fit.tvalues[term]),
-                    "p": float(fit.pvalues[term]),
+        out["converged"] = bool(full_ml.converged and reduced_ml.converged)
+
+        interaction_terms = [t for t in full_ml.params.index if t.startswith("difficulty_c:axis")]
+        df_lrt = len(interaction_terms)
+        # Accept the LRT once both log-likelihoods are finite, regardless of
+        # the optimizer's own (often overly conservative) convergence flag --
+        # a near-perfect fit can leave `.converged` False while `.llf` is a
+        # perfectly good number. Guard against the opposite failure too: a
+        # degenerate near-zero residual variance can blow `.llf` up to +-inf,
+        # which must not silently propagate as `inf - inf = nan`.
+        llf_ok = bool(df_lrt) and np.isfinite(full_ml.llf) and np.isfinite(reduced_ml.llf)
+        if llf_ok:
+            stat = max(2.0 * (full_ml.llf - reduced_ml.llf), 0.0)
+            out["lrt_stat"] = float(stat)
+            out["lrt_df"] = int(df_lrt)
+            out["lrt_p"] = float(chi2.sf(stat, df_lrt))
+
+        # Descriptive per-contrast coefficients, from a REML fit (point
+        # estimates/SEs are the conventional choice for reporting, even though
+        # the LRT above uses ML for validity).
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                full_reml = smf.mixedlm(full_f, df, **kw).fit(method=["lbfgs"], maxiter=200)
+            out["terms"] = {
+                term: {
+                    "coef": float(full_reml.params[term]),
+                    "se": float(full_reml.bse[term]),
+                    "z": float(full_reml.tvalues[term]),
+                    "p": float(full_reml.pvalues[term]),
                 }
-        if fit.converged:
+                for term in interaction_terms
+            }
+        except Exception:  # noqa: BLE001
+            out["terms"] = {}
+
+        if llf_ok:
             return out
     return out
 
@@ -412,11 +463,13 @@ def axis_interaction_test(m: pd.DataFrame) -> pd.DataFrame:
     """Mixed-effects test of the paper's central claim that *which axis* produces
     a split's difficulty changes model accuracy, not just the difficulty level.
 
-    For each endpoint (and pooled, on the per-endpoint z-scored response) we fit
-    ``score ~ difficulty * axis`` with random per-model intercept+slope and a
-    per-seed variance component, and report the ``difficulty:axis`` interaction:
-    a non-zero coefficient means the score-vs-difficulty slope itself differs
-    between the structural and property axes. One row per (scope, term)."""
+    For each endpoint (and pooled, on the per-endpoint z-scored response) we
+    fit ``score ~ difficulty * axis`` (axis: structural / property /
+    chemspace) with random per-model intercept+slope and a per-seed variance
+    component. One ``row_type="omnibus"`` row per (scope, endpoint) carries the
+    joint likelihood-ratio test of the difficulty:axis interaction (the
+    headline "does axis matter" claim); ``row_type="coefficient"`` rows carry
+    the individual axis-vs-property contrasts as descriptive detail."""
     d = _interaction_frame(m)
     fits = []
     for ep, dep in d.groupby("endpoint"):
@@ -435,20 +488,25 @@ def axis_interaction_test(m: pd.DataFrame) -> pd.DataFrame:
             "re_structure": res.get("re_structure", ""),
             "error": res.get("error", ""),
         }
-        for term in _INTERACTION_TERMS:
-            r = dict(base, term=term)
-            if term in res:
-                r.update(res[term])
-                r["significant"] = bool(res[term]["p"] < 0.05)
+        omnibus = dict(base, row_type="omnibus", term="difficulty_c:axis (joint)")
+        if "lrt_p" in res:
+            omnibus.update(
+                lrt_stat=res["lrt_stat"], lrt_df=res["lrt_df"], p=res["lrt_p"],
+                significant=bool(res["lrt_p"] < 0.05),
+            )
+        rows.append(omnibus)
+        for term, val in res.get("terms", {}).items():
+            r = dict(base, row_type="coefficient", term=term, **val)
+            r["significant"] = bool(val["p"] < 0.05)
             rows.append(r)
     out = pd.DataFrame(rows)
 
     # Multiple-testing correction (Benjamini-Hochberg) across the 8 per-endpoint
-    # difficulty:axis tests -- the headline claim is "significant for N/8
-    # endpoints", so that family of 8 is what needs correcting, not the pooled
-    # confirmatory test alongside it.
-    interaction_term = _INTERACTION_TERMS[-1]
-    mask = (out["scope"] == "endpoint") & (out["term"] == interaction_term) & out["p"].notna()
+    # omnibus difficulty:axis tests -- the headline claim is "significant for
+    # N/8 endpoints", so that family of 8 is what needs correcting, not the
+    # pooled confirmatory test or the descriptive per-contrast coefficients
+    # alongside it.
+    mask = (out["scope"] == "endpoint") & (out["row_type"] == "omnibus") & out["p"].notna()
     out["p_fdr_bh"] = np.nan
     out["significant_fdr_bh"] = False
     if mask.sum():
@@ -600,14 +658,23 @@ def figure_ranking_stability(ranks: pd.DataFrame, m: pd.DataFrame) -> Path:
     return out
 
 
+_AXIS_LINE_STYLE = {"structural": "-", "property": "--", "chemspace": ":"}
+_AXIS_LABEL = {
+    "structural": "structural / cluster",
+    "property": "property / extrapolation",
+    "chemspace": "chemspace / PCA-embedding",
+}
+
+
 def figure_axis_comparison(axis_cmp: pd.DataFrame) -> Path:
-    """Family-mean score at each matched-difficulty rung, structural axis
-    (solid) vs property axis (dashed), so the eye can compare the two curves
-    directly instead of reading the diff table."""
+    """Family-mean score at each matched-difficulty rung, one line per axis
+    (solid = structural, dashed = property, dotted = chemspace), so the eye
+    can compare the three curves directly instead of reading the diff table."""
     eps = [e for e in ENDPOINTS if e in axis_cmp["endpoint"].unique()]
     fig, axflat = _panel_grid(len(eps), 6.2, 4.4)
     rungs = ["mild", "medium", "hard"]
     x = np.arange(len(rungs))
+    score_cols = [f"score_{a}" for a in _AXIS_LINE_STYLE]
 
     for ax, ep in zip(axflat, eps):
         sub = axis_cmp[axis_cmp["endpoint"] == ep]
@@ -615,11 +682,10 @@ def figure_axis_comparison(axis_cmp: pd.DataFrame) -> Path:
             fsub = sub[sub["family"] == fam]
             if fsub.empty:
                 continue
-            g = fsub.groupby("rung", observed=True)[["score_structural", "score_property"]].mean()
-            g = g.reindex(rungs)
-            ax.plot(x, g["score_structural"], "-o", color=col, lw=2.5, ms=6, label=f"{fam} (cluster)")
-            ax.plot(x, g["score_property"], "--o", color=col, lw=2.5, ms=6, mfc="white",
-                     label=f"{fam} (property)")
+            g = fsub.groupby("rung", observed=True)[score_cols].mean().reindex(rungs)
+            for axis, ls in _AXIS_LINE_STYLE.items():
+                ax.plot(x, g[f"score_{axis}"], ls + "o", color=col, lw=2.5, ms=6,
+                         mfc=("white" if ls != "-" else col), label=f"{fam} ({axis})")
         ax.set_xticks(x)
         ax.set_xticklabels(rungs)
         _style_axis(ax)
@@ -631,18 +697,19 @@ def figure_axis_comparison(axis_cmp: pd.DataFrame) -> Path:
     present = set(axis_cmp["family"].unique())
     handles = [
         plt.Line2D([], [], color=col, lw=2.5, ls=ls, marker="o",
-                    mfc=("white" if ls == "--" else col),
-                    label=f"{fam} — {axis}")
+                    mfc=("white" if ls != "-" else col),
+                    label=f"{fam} — {_AXIS_LABEL[axis]}")
         for fam, col in FAMILY_COLOR.items() if fam in present
-        for ls, axis in [("-", "structural / cluster"), ("--", "property / extrapolation")]
+        for axis, ls in _AXIS_LINE_STYLE.items()
     ]
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=8,
-               bbox_to_anchor=(0.5, -0.10))
+               bbox_to_anchor=(0.5, -0.16))
     fig.suptitle(
-        "Structural-cluster vs physicochemical-extrapolation axis, at matched difficulty",
+        "Structural / physicochemical-extrapolation / chemical-space-extrapolation "
+        "axis, at matched difficulty",
         fontsize=12, y=1.03,
     )
-    fig.tight_layout(rect=(0, 0.12, 1, 1))
+    fig.tight_layout(rect=(0, 0.18, 1, 1))
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     out = FIG_DIR / "axis_comparison.png"
     fig.savefig(out, dpi=150, bbox_inches="tight")
@@ -690,14 +757,17 @@ def _metric_choice_note(m: pd.DataFrame) -> list[str]:
     return lines
 
 
+HARDEST_PER_AXIS = ["cluster_0.4", "property_0.25", "chemspace_0.25"]
+
+
 def _endpoint_descriptors(m: pd.DataFrame) -> pd.DataFrame:
     """Per-endpoint facts that might explain how unstable its ranking is:
-    task, dataset size, label balance (classification), and how hard the two
-    axes get. Uses only info already in the merged frame + split_difficulty."""
+    task, dataset size, label balance (classification), and how hard the
+    three axes get. Uses only info already in the merged frame + split_difficulty."""
     rows = []
     for ep, mep in m.groupby("endpoint"):
         task = mep["primary_metric"].iloc[0]
-        d_hard = mep[mep["method"].isin(["cluster_0.4", "property_0.25"])]["difficulty"].mean()
+        d_hard = mep[mep["method"].isin(HARDEST_PER_AXIS)]["difficulty"].mean()
         d_easy = mep[mep["method"] == "random"]["difficulty"].mean()
         try:
             sd = pd.read_csv(PROCESSED / ep / "split_difficulty.csv")
@@ -723,21 +793,30 @@ def endpoint_pattern(m: pd.DataFrame, rc: pd.DataFrame, slopes: pd.DataFrame,
     is ranking instability a pattern, and does it track any endpoint property?).
 
     Columns: instability metrics (rank-corr vs scaffold at the hardest split of
-    each axis; how many distinct models take rank 1 across the 8 splits; spread
-    of the per-model robustness slopes) alongside endpoint descriptors
+    each axis; how many distinct models take rank 1 across the 11 splits;
+    spread of the per-model robustness slopes) alongside endpoint descriptors
     (task, size, difficulty span). With 8 endpoints the correlations at the
     bottom of the summary are indicative, not conclusive."""
+
     desc = _endpoint_descriptors(m).set_index("endpoint")
     rows = []
     for ep in desc.index:
         rcep = rc[(rc.endpoint == ep) & (rc.method_b == REFERENCE)]
-        rho_hard = rcep[rcep.method_a.isin(["cluster_0.4", "property_0.25"])]["spearman"]
+        rho_hard = rcep[rcep.method_a.isin(HARDEST_PER_AXIS)]["spearman"]
         rho_struct = rcep[rcep.method_a == "cluster_0.4"]["spearman"]
         rho_prop = rcep[rcep.method_a == "property_0.25"]["spearman"]
+        rho_chem = rcep[rcep.method_a == "chemspace_0.25"]["spearman"]
         slope_ep = slopes[slopes.endpoint == ep]["slope"]
         rank1 = ranks[(ranks.endpoint == ep) & (ranks["rank"] == 1)]
-        cross = rc[(rc.endpoint == ep) & (rc.method_a == "cluster_0.4")
-                   & (rc.method_b == "property_0.25")]["spearman"]
+        # worst-case pairwise agreement among the three hardest splits (one per
+        # axis) -- 1.0 would mean axis identity does not matter once matched
+        # for difficulty; generalises the old single cluster_0.4-vs-property_0.25
+        # pair to all 3 pairs among the 3 axes' hardest rungs.
+        cross_vals = []
+        for a, b in itertools.combinations(HARDEST_PER_AXIS, 2):
+            v = rc[(rc.endpoint == ep) & (rc.method_a == a) & (rc.method_b == b)]["spearman"]
+            if len(v):
+                cross_vals.append(v.iloc[0])
         rows.append(
             {
                 "endpoint": ep,
@@ -745,7 +824,8 @@ def endpoint_pattern(m: pd.DataFrame, rc: pd.DataFrame, slopes: pd.DataFrame,
                 "rank_corr_vs_scaffold_hardest": float(rho_hard.min()) if len(rho_hard) else np.nan,
                 "rank_corr_structural_hardest": float(rho_struct.iloc[0]) if len(rho_struct) else np.nan,
                 "rank_corr_property_hardest": float(rho_prop.iloc[0]) if len(rho_prop) else np.nan,
-                "cross_axis_rank_corr": float(cross.iloc[0]) if len(cross) else np.nan,
+                "rank_corr_chemspace_hardest": float(rho_chem.iloc[0]) if len(rho_chem) else np.nan,
+                "cross_axis_rank_corr": float(min(cross_vals)) if cross_vals else np.nan,
                 "n_distinct_rank1_models": int(rank1["model"].nunique()),
                 "robustness_slope_spread": float(slope_ep.max() - slope_ep.min()) if len(slope_ep) else np.nan,
                 "worst_robustness_slope": float(slope_ep.min()) if len(slope_ep) else np.nan,
@@ -822,13 +902,14 @@ def tabpfn_addendum(m_full: pd.DataFrame) -> list[str]:
             scaf = gm[gm.method == "scaffold"]["primary_score"].mean()
             hard = {
                 me: gm[gm.method == me]["primary_score"].mean()
-                for me in ("cluster_0.4", "property_0.25")
+                for me in HARDEST_PER_AXIS
             }
             lines.append(
                 f"- {mdl}: slope {sl['slope']:+.3f} "
                 f"[{sl['slope_ci_low']:+.3f}, {sl['slope_ci_high']:+.3f}]; "
                 f"scaffold {scaf:.3f}; cluster_0.4 {hard['cluster_0.4']:.3f}; "
-                f"property_0.25 {hard['property_0.25']:.3f}"
+                f"property_0.25 {hard['property_0.25']:.3f}; "
+                f"chemspace_0.25 {hard['chemspace_0.25']:.3f}"
             )
     return lines
 
@@ -837,43 +918,55 @@ def _interaction_lines(interaction: pd.DataFrame) -> list[str]:
     """Prose for the difficulty x axis mixed-model interaction test."""
     lines = [
         "\n## Does the split axis matter? (mixed-effects interaction test)\n",
-        "Model: `score ~ difficulty * axis` on the 6 parametrised splits (3 per "
-        "axis), random per-model intercept + slope, per-seed variance component. "
-        "The `difficulty:axis` coefficient is how much the score-vs-difficulty "
-        "slope changes on the structural axis relative to the property axis: "
-        "**negative = degradation steeper on the structural axis, positive = "
-        "steeper on the property axis.**\n",
+        "Model: `score ~ difficulty * axis` (axis: structural / property / "
+        "chemspace) on the 9 parametrised splits (3 per axis), random "
+        "per-model intercept + slope, per-seed variance component. The "
+        "primary test is a joint likelihood-ratio test (ML fit, df = 2) of "
+        "whether the score-vs-difficulty slope depends on axis identity at "
+        "all; the individual `difficulty:axis[T.*]` coefficients (REML fit, "
+        "relative to the `property` reference) are reported alongside as "
+        "descriptive detail on which axis differs and in which direction.\n",
     ]
-    term = "difficulty_c:axis[T.structural]"
-    sub = interaction[interaction["term"] == term]
+    omni = interaction[interaction["row_type"] == "omnibus"]
     n_sig = 0
-    for _, r in sub.iterrows():
-        if pd.isna(r.get("coef", np.nan)):
+    for _, r in omni.iterrows():
+        if r["scope"] != "endpoint":
+            continue
+        if pd.isna(r.get("p", np.nan)):
             lines.append(f"- {r['endpoint']}: model did not fit ({r.get('error', 'n/a')}).")
             continue
         sig = bool(r.get("significant", False))
         sig_fdr = bool(r.get("significant_fdr_bh", False))
-        n_sig += sig and r["scope"] == "endpoint"
-        harder = "structural" if r["coef"] < 0 else "property"
-        verdict = f"significant (harder axis: {harder})" if sig else "not significant"
+        n_sig += sig
+        verdict = "significant" if sig else "not significant"
         conv = "" if r.get("converged") else " [did not fully converge]"
         p_fdr = r.get("p_fdr_bh", np.nan)
-        fdr_note = f", FDR-adjusted p = {p_fdr:.3g} ({'survives' if sig_fdr else 'does not survive'})" if pd.notna(p_fdr) else ""
-        lines.append(
-            f"- {r['endpoint']}: coef = {r['coef']:+.3f} "
-            f"(SE {r['se']:.3f}, z = {r['z']:+.2f}, p = {r['p']:.3g}) — {verdict}{conv}{fdr_note}."
+        fdr_note = (
+            f", FDR-adjusted p = {p_fdr:.3g} ({'survives' if sig_fdr else 'does not survive'})"
+            if pd.notna(p_fdr) else ""
         )
+        lines.append(
+            f"- {r['endpoint']}: LRT chi2({int(r['lrt_df'])}) = {r['lrt_stat']:.2f}, "
+            f"p = {r['p']:.3g} — {verdict}{conv}{fdr_note}."
+        )
+        contrasts = interaction[
+            (interaction["scope"] == "endpoint") & (interaction["endpoint"] == r["endpoint"])
+            & (interaction["row_type"] == "coefficient")
+        ]
+        for _, c in contrasts.iterrows():
+            axis_name = c["term"].split("[T.")[-1].rstrip("]")
+            lines.append(
+                f"    - vs property, {axis_name}: coef = {c['coef']:+.3f} "
+                f"(SE {c['se']:.3f}, p = {c['p']:.3g})"
+            )
     n_sig_fdr = int(
-        ((interaction["term"] == term) & (interaction["scope"] == "endpoint")
+        ((interaction["row_type"] == "omnibus") & (interaction["scope"] == "endpoint")
          & interaction["significant_fdr_bh"]).sum()
     )
     lines.append(
         f"\nThe axis significantly modifies the degradation slope for {n_sig}/8 "
         f"endpoints (uncorrected p < 0.05); {n_sig_fdr}/8 survive a "
-        "Benjamini-Hochberg FDR correction across the 8 tests. The sign flips "
-        "between endpoints (structural harder for the classification endpoints "
-        "where it is significant, property harder for the regression ones), so "
-        "the pooled effect is null."
+        "Benjamini-Hochberg FDR correction across the 8 tests."
     )
     return lines
 
@@ -919,39 +1012,46 @@ def _write_summary(ranks, rc, slopes, dom, axis_slopes, axis_cmp, interaction, p
                          f"[{r.slope_ci_low:+.3f}, {r.slope_ci_high:+.3f}]  (r = {r.r:+.2f})")
 
         # -- does the split AXIS (not just its difficulty) change the outcome? -- #
-        hard = rc[
-            (rc.endpoint == ep) & (rc.method_a == "cluster_0.4") & (rc.method_b == "property_0.25")
-        ]
-        if len(hard):
+
+        cross_lines = []
+        for a, b in itertools.combinations(HARDEST_PER_AXIS, 2):
+            hard = rc[(rc.endpoint == ep) & (rc.method_a == a) & (rc.method_b == b)]
+            if len(hard):
+                cross_lines.append(f"{a} vs {b}: rho = {hard.iloc[0].spearman:+.2f}")
+        if cross_lines:
             lines.append(
-                f"\nCross-axis check: the two hardest splits of each axis "
-                f"(`cluster_0.4` vs `property_0.25`) agree on model order with "
-                f"rho = {hard.iloc[0].spearman:+.2f} "
-                f"(1.0 would mean the axis identity does not matter once matched for difficulty)."
+                "\nCross-axis check: pairwise agreement on model order between the "
+                "hardest split of each axis (1.0 would mean axis identity does not "
+                "matter once matched for difficulty): " + "; ".join(cross_lines) + "."
             )
 
         acmp = axis_cmp[axis_cmp.endpoint == ep]
-        n_sig = int(acmp["significant"].sum())
-        lines.append(
-            f"\nAxis comparison at matched difficulty (structural cluster split minus "
-            f"property-extrapolation split, same rung): {n_sig}/{len(acmp)} "
-            f"(model, rung) cells differ significantly (95% CI excludes 0)."
-        )
-        sig = acmp[acmp["significant"]].sort_values("diff_structural_minus_property")
-        for _, r in sig.head(6).iterrows():
-            sign = "harder" if r.diff_structural_minus_property < 0 else "easier"
+        for a, b in itertools.combinations(["structural", "property", "chemspace"], 2):
+            sig_col = f"significant_{a}_minus_{b}"
+            diff_col = f"diff_{a}_minus_{b}"
+            if sig_col not in acmp.columns:
+                continue
+            n_sig = int(acmp[sig_col].sum())
             lines.append(
-                f"- {r.model} @ {r.rung}: structural {sign} than property by "
-                f"{abs(r.diff_structural_minus_property):.3f} "
-                f"[{r.diff_ci_low:+.3f}, {r.diff_ci_high:+.3f}]"
+                f"\nAxis comparison at matched difficulty ({a} minus {b}, same rung): "
+                f"{n_sig}/{len(acmp)} (model, rung) cells differ significantly "
+                f"(95% CI excludes 0)."
             )
+            sig = acmp[acmp[sig_col]].sort_values(diff_col)
+            for _, r in sig.head(6).iterrows():
+                sign = f"{a} harder" if r[diff_col] < 0 else f"{b} harder"
+                lines.append(
+                    f"- {r.model} @ {r.rung}: {sign} by {abs(r[diff_col]):.3f} "
+                    f"[{r[diff_col + '_ci_low']:+.3f}, {r[diff_col + '_ci_high']:+.3f}]"
+                )
 
         aslopes = axis_slopes[axis_slopes.endpoint == ep].pivot(
             index="model", columns="axis", values="slope"
         )
         lines.append(
-            "\nRobustness slope by axis (structural vs property; large |diff| = "
-            "a model is much more sensitive to one axis than the other):\n"
+            "\nRobustness slope by axis (structural / property / chemspace; large "
+            "spread across columns = a model is much more sensitive to one axis "
+            "than the others):\n"
         )
         lines.append("```\n" + aslopes.round(3).to_string() + "\n```")
         lines.append("")

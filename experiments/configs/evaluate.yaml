@@ -28,6 +28,10 @@ methods:
   - property_0.6
   - property_0.4
   - property_0.25
+  # chemical-space-extrapolation axis
+  - chemspace_0.6
+  - chemspace_0.4
+  - chemspace_0.25
 
 models:
   # boosted trees

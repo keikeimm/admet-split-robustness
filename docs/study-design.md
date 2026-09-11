@@ -1,7 +1,7 @@
 # Study design
 
 We re-evaluate model rankings on eight TDC ADMET endpoints under a sweep of
-train/test splits whose difficulty varies continuously along two independent
+train/test splits whose difficulty varies continuously along three independent
 axes, and measure how stable the ranking is.
 
 ## Endpoints
@@ -35,8 +35,8 @@ train/test leakage that random and cluster splits would otherwise incur.
 ## Split axes
 
 All splits use a 70/10/20 train/valid/test fraction and are generated with five
-seeds each (TDC's convention). Eight splits total: one unbiased baseline plus
-two independent difficulty axes.
+seeds each (TDC's convention). Eleven splits total: one unbiased baseline plus
+three independent difficulty axes.
 
 ### Baseline — random
 
@@ -120,16 +120,56 @@ endpoints regardless of which individual property matters most for a given
 one. A single-property sweep (e.g. splitting on cLogP alone, repeated per
 property) would be more interpretable per property, and a covariance-aware
 distance (Mahalanobis, or Euclidean in a PCA-whitened space) would not conflate
-correlated descriptors the way raw standardised Euclidean does — neither was
-run here; see Limitations in `results.md`.
+correlated descriptors the way raw standardised Euclidean does — the latter is
+exactly what Axis 3 below does, on the fingerprint instead of the 8
+descriptors.
+
+### Axis 3 — chemical-space extrapolation (3 splits)
+
+| split | construction |
+| --- | --- |
+| `chemspace_0.6` | test drawn from the most PCA-outlying 60% of molecules |
+| `chemspace_0.4` | … most outlying 40% |
+| `chemspace_0.25` | … most outlying 25% — test packed into the embedding extremes |
+
+This axis is the structural analogue of Axis 2: same rank-based
+pool-then-sample mechanism (`chemspace_split` in `src/splits.py`), but
+outlyingness is measured in *chemical* space rather than *physicochemical*
+space. Concretely: take each molecule's ECFP4 fingerprint, run PCA on the
+fingerprint matrix keeping the components that jointly explain ≥80% of the
+bit-vector variance, whiten them (divide each retained component by its own
+standard deviation, so every direction counts equally — this also resolves
+the Axis 2 "not covariance-aware" complaint, since PCA decorrelates first),
+and take the Euclidean norm of each molecule's whitened coordinates from the
+origin (PCA already centres the data, so this is distance from the centroid).
+Molecules are ranked by that distance; the same tail-pool-then-sample
+mechanism as `property_split` builds the split.
+
+Unlike Axis 2, this needed many more components to reach 80% of variance —
+roughly 150–280 out of ~600–2000 possible, depending on the endpoint
+(`k` is chosen per endpoint by `_chemspace_outlyingness`, not fixed), versus
+2 components for 73.5% of the 8-descriptor space. Structural variation in a
+2048-bit Morgan fingerprint is spread across far more independent directions
+than 8 correlated physicochemical descriptors, so no small number of PCs
+captures "the" chemical-space position the way 2 PCs captured "the"
+physicochemical position.
+
+This axis directly operationalises the "chemical space" alternative to
+scaffold splits that Guo et al. propose (they use UMAP clustering for virtual
+screening); here it is folded into the same continuous rank-based difficulty
+sweep as Axis 2, and is fingerprint-based like Axis 1 but rank-based like
+Axis 2 — a bridge between the two, and a second, independent way (beyond the
+Butina-cluster axis) of checking whether ranking instability tracks
+structural similarity specifically or physicochemical extrapolation more
+generally.
 
 ## Difficulty metric
 
-For every split (both axes) we record the distribution of each test molecule's
-nearest-neighbour Tanimoto similarity to the training set; the headline
-difficulty value is **`1 − median`** of that distribution. Measured difficulty
-increases monotonically along both sweeps on both endpoints, which is checked by
-`experiments/check_splits.py`.
+For every split (all three axes) we record the distribution of each test
+molecule's nearest-neighbour Tanimoto similarity to the training set; the
+headline difficulty value is **`1 − median`** of that distribution. Measured
+difficulty increases monotonically along all three sweeps on all endpoints,
+which is checked by `experiments/check_splits.py`.
 
 ## Models
 
@@ -174,14 +214,19 @@ endpoints. For each endpoint (`src/analysis.py`):
    fixed): (a) an axis-specific robustness slope per model, to check whether a
    model's apparent robustness is symmetric across axes or concentrated on one;
    (b) a direct score comparison at three difficulty rungs matched by
-   construction across the two axes (`cluster_0.8`↔`property_0.6`,
-   `cluster_0.6`↔`property_0.4`, `cluster_0.4`↔`property_0.25`), with a
-   seed-bootstrap CI on the difference.
+   construction across all three axes (`cluster_0.8`↔`property_0.6`↔
+   `chemspace_0.6`, `cluster_0.6`↔`property_0.4`↔`chemspace_0.4`,
+   `cluster_0.4`↔`property_0.25`↔`chemspace_0.25`), with every pairwise
+   difference between axes reported with a seed-bootstrap CI.
 7. **Interaction test** — a mixed-effects model `score ~ difficulty × axis` on
-   the six parametrised splits (random per-model intercept + slope, per-seed
-   variance component). The `difficulty:axis` term makes the "the axis matters"
-   claim inferential rather than descriptive: a non-zero coefficient means the
-   score-vs-difficulty slope itself differs between the two axes. Fitted per
+   the nine parametrised splits (random per-model intercept + slope, per-seed
+   variance component). The primary test is a joint likelihood-ratio test (ML
+   fit, full model vs a model without the interaction term, df = 2) of whether
+   the score-vs-difficulty slope depends on axis identity at all — this
+   generalises to any number of axes rather than hard-coding one pairwise
+   contrast. The individual `difficulty:axis[T.*]` coefficients (REML fit,
+   relative to the `property` reference level) are also reported, as
+   descriptive detail on which axis differs and in which direction. Fitted per
    endpoint and pooled (per-endpoint z-scored response).
 8. **Cross-endpoint pattern** — one row per endpoint (`endpoint_pattern.csv`):
    ranking instability at the hardest split, number of distinct rank-1 models
@@ -189,8 +234,8 @@ endpoints. For each endpoint (`src/analysis.py`):
    endpoint descriptors (task, size, difficulty span), with indicative
    (n = 8) correlations.
 
-Grid: 9 models × 8 splits × 8 endpoints × 5 seeds = 2880 cells via
+Grid: 9 models × 11 splits × 8 endpoints × 5 seeds = 3960 cells via
 `make reproduce` (`make tune` first tunes the CatBoost baseline). The two TabPFN
-variants add 8 splits × 2 anchor endpoints × 5 seeds × 2 = 160 cells via
+variants add 11 splits × 2 anchor endpoints × 5 seeds × 2 = 220 cells via
 `make tabpfn`. One JSON record per cell (metadata + all metrics + raw test
 predictions) so the analysis can resample.

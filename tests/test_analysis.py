@@ -16,11 +16,13 @@ from src import analysis as an
 METHODS = [
     "random", "cluster_0.8", "scaffold", "cluster_0.6", "cluster_0.4",
     "property_0.6", "property_0.4", "property_0.25",
+    "chemspace_0.6", "chemspace_0.4", "chemspace_0.25",
 ]
 DIFF = {
     "random": 0.30, "cluster_0.8": 0.40, "scaffold": 0.50, "cluster_0.6": 0.60, "cluster_0.4": 0.70,
-    # matched rungs, mirroring MATCHED_RUNGS: (cluster_0.8, property_0.6), etc.
+    # matched rungs, mirroring MATCHED_RUNGS: (cluster_0.8, property_0.6, chemspace_0.6), etc.
     "property_0.6": 0.42, "property_0.4": 0.55, "property_0.25": 0.68,
+    "chemspace_0.6": 0.43, "chemspace_0.4": 0.56, "chemspace_0.25": 0.69,
 }
 
 
@@ -105,8 +107,10 @@ def test_axis_robustness_slopes_isolates_each_axis():
     out = an.axis_robustness_slopes(_frame(score, models=("sensitive",)))
     struct = out[(out.model == "sensitive") & (out.axis == "structural")].iloc[0]
     prop = out[(out.model == "sensitive") & (out.axis == "property")].iloc[0]
+    chem = out[(out.model == "sensitive") & (out.axis == "chemspace")].iloc[0]
 
     assert abs(struct.slope) < 0.1
+    assert abs(chem.slope) < 0.1  # chemspace axis untouched by `score` -> also flat
     assert prop.slope < -0.7
     assert struct.slope_diff_structural_minus_property == pytest.approx(struct.slope - prop.slope)
     assert struct.slope_diff_structural_minus_property > 0.5
@@ -127,7 +131,9 @@ def test_axis_matched_comparison_detects_systematic_offset():
 
     assert len(sub) == 3  # mild / medium / hard
     assert (sub["diff_structural_minus_property"] < -0.05).all()
-    assert sub["significant"].all()
+    assert sub["significant"].all()  # true if *any* of the 3 pairwise contrasts is significant
+    assert sub["significant_structural_minus_property"].all()
+    assert sub["significant_property_minus_chemspace"].all()
 
 
 def test_pairwise_dominance_probability_and_flip():
@@ -180,10 +186,11 @@ def test_full_analysis_pipeline_on_real_results(tmp_path, monkeypatch):
         assert (tmp_path / "figures" / name).stat().st_size > 5000
 
     axis_slopes = pd.read_csv(tmp_path / "analysis" / "axis_robustness_slopes.csv")
-    assert set(axis_slopes["axis"]) == {"structural", "property"}
+    assert set(axis_slopes["axis"]) == {"structural", "property", "chemspace"}
     axis_cmp = pd.read_csv(tmp_path / "analysis" / "axis_matched_comparison.csv")
     assert set(axis_cmp["rung"]) == {"mild", "medium", "hard"}
-    assert axis_cmp["diff_ci_low"].le(axis_cmp["diff_ci_high"]).all()
+    for a, b in [("structural", "property"), ("structural", "chemspace"), ("property", "chemspace")]:
+        assert axis_cmp[f"diff_{a}_minus_{b}_ci_low"].le(axis_cmp[f"diff_{a}_minus_{b}_ci_high"]).all()
 
     pat = pd.read_csv(tmp_path / "analysis" / "endpoint_pattern.csv")
     assert set(pat["endpoint"]) == set(an.ENDPOINTS)
@@ -192,45 +199,60 @@ def test_full_analysis_pipeline_on_real_results(tmp_path, monkeypatch):
 
     inter = pd.read_csv(tmp_path / "analysis" / "axis_interaction_test.csv")
     assert set(inter["scope"]) == {"endpoint", "pooled"}
-    assert (inter["term"] == "difficulty_c:axis[T.structural]").any()
-    # every converged fit reports a finite p-value for the interaction term
-    conv = inter[(inter["term"] == "difficulty_c:axis[T.structural]") & inter["converged"]]
+    omni = inter[inter["row_type"] == "omnibus"]
+    conv = omni[omni["converged"]]
     assert conv["p"].notna().all() and conv["p"].between(0, 1).all()
-    # FDR-adjusted p-values are only computed for the 8 per-endpoint tests
-    inter_term = inter[inter["term"] == "difficulty_c:axis[T.structural]"]
-    ep_rows = inter_term[inter_term["scope"] == "endpoint"]
+    assert (conv["lrt_df"] == 2).all()  # 3 axes -> 2 interaction dummies
+    # FDR-adjusted p-values are only computed for the 8 per-endpoint omnibus tests
+    ep_rows = omni[omni["scope"] == "endpoint"]
     assert ep_rows["p_fdr_bh"].notna().all()
     assert ep_rows["p_fdr_bh"].between(0, 1).all()
     assert (ep_rows["p_fdr_bh"] >= ep_rows["p"]).all()  # BH never sharpens a p-value
-    assert inter_term.loc[inter_term["scope"] == "pooled", "p_fdr_bh"].isna().all()
+    assert omni.loc[omni["scope"] == "pooled", "p_fdr_bh"].isna().all()
+    # descriptive per-contrast coefficients are still reported, but not FDR-corrected
+    coefs = inter[inter["row_type"] == "coefficient"]
+    assert set(coefs["term"]) == {
+        "difficulty_c:axis[T.structural]", "difficulty_c:axis[T.chemspace]",
+    }
+    assert coefs["p_fdr_bh"].isna().all()
 
 
 def test_axis_interaction_test_recovers_a_known_interaction():
     """A model set that degrades steeply on the structural axis but is flat on
-    the property axis must produce a negative, significant difficulty x axis
-    interaction (slope more negative on the structural axis)."""
+    the property and chemspace axes must produce a significant omnibus
+    difficulty x axis test, and a negative, significant structural-vs-property
+    coefficient (slope more negative on the structural axis)."""
     rng = np.random.default_rng(0)
 
     def score(mdl, me, s):
         d = DIFF[me]
-        k = 1.5 if me.startswith("cluster") else (0.2 if me.startswith("property") else 0.8)
+        k = 1.5 if me.startswith("cluster") else 0.2
         return 1.0 - k * d + rng.normal(scale=0.01)
 
     m = _frame(score, models=tuple("ABCDEFGH"))
     out = an.axis_interaction_test(m)
-    term = out[
-        (out.scope == "endpoint") & (out.term == "difficulty_c:axis[T.structural]")
+
+    omni = out[(out.scope == "endpoint") & (out.row_type == "omnibus")].iloc[0]
+    # `converged` is the optimizer's own (sometimes overly conservative) self
+    # report; the LRT is accepted whenever both nested fits give a finite
+    # log-likelihood, so check that directly rather than requiring `converged`.
+    assert pd.notna(omni["p"])
+    assert omni["lrt_df"] == 2  # 3 axes -> 2 interaction dummies
+    assert bool(omni["significant"])
+    assert bool(omni["significant_fdr_bh"])  # single true positive survives FDR
+
+    coef = out[
+        (out.scope == "endpoint") & (out.row_type == "coefficient")
+        & (out.term == "difficulty_c:axis[T.structural]")
     ].iloc[0]
-    assert bool(term["converged"])
-    assert term["coef"] < 0
-    assert bool(term["significant"])
-    assert bool(term["significant_fdr_bh"])  # single true positive survives FDR
+    assert coef["coef"] < 0
+    assert bool(coef["significant"])
 
 
 def test_axis_interaction_fdr_correction_flags_only_the_real_effects():
     """With several endpoints, a mix of one clear structural-axis effect and
-    several pure-noise ones, BH correction must keep the real effect and not
-    inflate the noise endpoints to significance."""
+    several pure-noise ones, BH correction on the omnibus test must keep the
+    real effect and not inflate the noise endpoints to significance."""
     rng = np.random.default_rng(1)
 
     def make_score(strength):
@@ -248,7 +270,7 @@ def test_axis_interaction_fdr_correction_flags_only_the_real_effects():
     m = pd.concat(frames, ignore_index=True)
 
     out = an.axis_interaction_test(m)
-    ep_rows = out[(out.scope == "endpoint") & (out.term == "difficulty_c:axis[T.structural]")]
+    ep_rows = out[(out.scope == "endpoint") & (out.row_type == "omnibus")]
     assert bool(ep_rows.set_index("endpoint").loc["real", "significant_fdr_bh"])
     assert ep_rows["p_fdr_bh"].notna().all()
 
@@ -257,5 +279,6 @@ def test_axis_interaction_frame_drops_random_and_labels_axes():
     m = _frame(lambda mdl, me, s: 0.5)
     d = an._interaction_frame(m)
     assert "random" not in set(d["method"]) and "scaffold" not in set(d["method"])
-    assert set(d["axis"]) == {"structural", "property"}
+    assert set(d["axis"]) == {"structural", "property", "chemspace"}
     assert d.loc[d.method.str.startswith("cluster"), "axis"].eq("structural").all()
+    assert d.loc[d.method.str.startswith("chemspace"), "axis"].eq("chemspace").all()

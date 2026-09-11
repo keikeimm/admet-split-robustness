@@ -1,6 +1,6 @@
 """Train/valid/test split strategies of varying generalisation difficulty.
 
-The study sweeps the split from "easy" to "hard" along two independent axes:
+The study sweeps the split from "easy" to "hard" along three independent axes:
 
 * **structural distance** — ``random`` < ``cluster_0.8`` < ``scaffold`` ~
   ``cluster_0.6`` < ``cluster_0.4`` (ECFP4 Tanimoto + Bemis-Murcko scaffold);
@@ -10,6 +10,14 @@ The study sweeps the split from "easy" to "hard" along two independent axes:
   space (MW, cLogP, TPSA, HBD, HBA, rotatable bonds, FractionCSP3, aromatic
   rings). This axis is deliberately *not* fingerprint-based, so it checks that
   any ranking instability is not an artefact of the Tanimoto metric.
+* **chemical-space extrapolation** — ``chemspace_0.6`` < ``chemspace_0.4`` <
+  ``chemspace_0.25``: the same rank-based tail-sampling mechanism as the
+  property axis, but the outlyingness is Euclidean distance from the centroid
+  of a whitened PCA embedding of the ECFP4 fingerprint (components retaining
+  >=80% of the bit-vector variance), rather than of the 8 physicochemical
+  descriptors. It is fingerprint-based like the structural axis, but
+  rank/extrapolation-based like the property axis -- a continuous operationalisation
+  of the "chemical space" alternative to scaffold splits proposed by Guo et al.
 
 Every strategy takes a list of SMILES (``scaffold`` additionally needs the TDC
 endpoint name, since it re-uses TDC's own implementation) plus a seed, and
@@ -30,6 +38,9 @@ Design notes
 * ``property_split(tail)`` puts the test set inside the most property-outlying
   ``tail`` fraction of the data; a *smaller* tail packs it further into the
   extremes -> harder.
+* ``chemspace_split(tail)`` is the structural analogue of ``property_split``:
+  same tail-pool-then-sample mechanism, but outlyingness comes from the PCA
+  embedding of ECFP4 (see ``_chemspace_outlyingness``).
 * Seeds shuffle the order in which clusters / scaffolds are poured into
   test -> valid -> train (and which outliers land in test), matching TDC's
   convention of 5 seeded repeats.
@@ -52,15 +63,22 @@ SPLIT_METHODS: list[str] = [
     "random",
     "cluster_0.8",
     "property_0.6",
+    "chemspace_0.6",
     "scaffold",
     "cluster_0.6",
     "property_0.4",
+    "chemspace_0.4",
     "cluster_0.4",
     "property_0.25",
+    "chemspace_0.25",
 ]
 CLUSTER_THRESHOLDS = (0.4, 0.6, 0.8)
 PROPERTY_TAILS = (0.25, 0.4, 0.6)
+CHEMSPACE_TAILS = (0.25, 0.4, 0.6)
 SEEDS = (0, 1, 2, 3, 4)
+# Minimum fraction of ECFP4 bit-vector variance the PCA embedding underlying
+# ``chemspace_split`` must retain (see ``_chemspace_outlyingness``).
+CHEMSPACE_PCA_VARIANCE = 0.8
 
 # ADMET-relevant physicochemical descriptors for the property-extrapolation axis
 PROPERTY_DESCRIPTORS = (
@@ -239,6 +257,68 @@ def property_split(smiles: Sequence[str], seed: int, *, tail: float) -> Indices:
     }
 
 
+def _chemspace_outlyingness(
+    smiles: Sequence[str], variance: float = CHEMSPACE_PCA_VARIANCE
+) -> np.ndarray:
+    """Euclidean distance of each molecule from the dataset centroid in a
+    whitened PCA embedding of its ECFP4 fingerprint, keeping the components
+    that jointly explain at least ``variance`` of the bit-vector variance.
+
+    Whitening (dividing each retained component by its own standard
+    deviation) gives every retained direction equal weight, so this is the
+    fingerprint analogue of standardising the 8 raw descriptors in
+    ``_property_outlyingness`` -- in fact slightly stronger, since PCA also
+    decorrelates the components first. Molecules with an unparseable SMILES
+    get outlyingness 0 (so they sort last and are never selected into a test
+    pool)."""
+    from sklearn.decomposition import PCA
+
+    fps = _ecfp(smiles)
+    valid = [i for i, f in enumerate(fps) if f is not None]
+    out = np.zeros(len(smiles))
+    if len(valid) < 2:
+        return out
+
+    from rdkit import DataStructs
+
+    bits = np.zeros((len(valid), ECFP_BITS), dtype=np.float64)
+    for row, i in enumerate(valid):
+        arr = np.zeros(ECFP_BITS, dtype=np.int8)
+        DataStructs.ConvertToNumpyArray(fps[i], arr)
+        bits[row] = arr
+
+    n_components = min(len(valid) - 1, ECFP_BITS)
+    pca = PCA(n_components=n_components, svd_solver="full", whiten=True, random_state=0)
+    emb = pca.fit_transform(bits)
+    cum_var = np.cumsum(pca.explained_variance_ratio_)
+    k = min(int(np.searchsorted(cum_var, variance)) + 1, emb.shape[1])
+    out[valid] = np.linalg.norm(emb[:, :k], axis=1)
+    return out
+
+
+def chemspace_split(smiles: Sequence[str], seed: int, *, tail: float) -> Indices:
+    """Chemical-space-extrapolation split: the structural analogue of
+    ``property_split`` -- same tail-pool-then-sample mechanism, but
+    outlyingness is measured in a PCA embedding of the ECFP4 fingerprint
+    instead of the 8 physicochemical descriptors (see
+    ``_chemspace_outlyingness``). Smaller ``tail`` -> stricter split."""
+    n = len(smiles)
+    n_test = round(FRAC[2] * n)
+    n_valid = round(FRAC[1] * n)
+
+    order = np.argsort(-_chemspace_outlyingness(smiles))  # most outlying first
+    pool = order[: max(n_test, round(tail * n))]
+
+    rng = np.random.default_rng(seed)
+    test = rng.choice(pool, size=n_test, replace=False)
+    rest = rng.permutation(np.setdiff1d(np.arange(n), test))
+    return {
+        "train": sorted(rest[n_valid:].tolist()),
+        "valid": sorted(rest[:n_valid].tolist()),
+        "test": sorted(test.tolist()),
+    }
+
+
 # --------------------------------------------------------------------------- #
 # dispatch
 # --------------------------------------------------------------------------- #
@@ -250,6 +330,8 @@ def make_split(method: str, smiles: Sequence[str], seed: int, *, endpoint: str) 
         return scaffold_split(smiles, seed, endpoint=endpoint)
     if method.startswith("cluster_"):
         return cluster_split(smiles, seed, threshold=float(method.split("_", 1)[1]))
+    if method.startswith("chemspace_"):
+        return chemspace_split(smiles, seed, tail=float(method.split("_", 1)[1]))
     if method.startswith("property_"):
         return property_split(smiles, seed, tail=float(method.split("_", 1)[1]))
     raise ValueError(f"unknown split method {method!r}; known: {SPLIT_METHODS}")

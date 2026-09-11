@@ -29,6 +29,7 @@ PROCESSED = Path(__file__).resolve().parents[1] / "data" / "processed"
 SWEEPS = {
     "cluster": ["cluster_0.8", "cluster_0.6", "cluster_0.4"],
     "property": ["property_0.6", "property_0.4", "property_0.25"],
+    "chemspace": ["chemspace_0.6", "chemspace_0.4", "chemspace_0.25"],
 }
 
 

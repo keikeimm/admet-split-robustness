@@ -81,7 +81,7 @@ def test_no_leakage_random_labels_score_near_chance(workspace, model):
     assert 0.28 < r["primary_score"] < 0.72
 
 
-@pytest.mark.parametrize("method", ["random", "scaffold", "cluster_0.4", "property_0.25"])
+@pytest.mark.parametrize("method", ["random", "scaffold", "cluster_0.4", "property_0.25", "chemspace_0.25"])
 def test_run_cell_scores_the_split_file_test_set_for_any_method(workspace, tmp_path, method):
     """Every split method feeds run_cell the exact test indices from its JSON."""
     rng = np.random.default_rng(hash(method) % 1000)

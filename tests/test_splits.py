@@ -14,8 +14,10 @@ import pytest
 
 from src.data_loading import ENDPOINTS
 from src.splits import (
+    _chemspace_outlyingness,
     _ecfp,
     _property_outlyingness,
+    chemspace_split,
     cluster_split,
     make_split,
     nearest_neighbor_similarity,
@@ -26,6 +28,7 @@ from src.splits import (
 ALL_METHODS = [
     "random", "cluster_0.8", "scaffold", "cluster_0.6", "cluster_0.4",
     "property_0.6", "property_0.4", "property_0.25",
+    "chemspace_0.6", "chemspace_0.4", "chemspace_0.25",
 ]
 from tests.conftest import PROCESSED, require_processed
 
@@ -117,6 +120,43 @@ def test_property_split_seed_changes_the_test_set():
     assert property_split(smi, seed=1, tail=0.6) != a
 
 
+def test_chemspace_split_puts_outliers_in_test():
+    # a handful of alkanes/benzenes plus a few large, unusual macrocycle-ish
+    # outliers -- outlying in fingerprint/PCA space, not just by size.
+    smi = (
+        ["CCCC", "CCCCC", "CCCCCC", "c1ccccc1", "Cc1ccccc1", "CCc1ccccc1"] * 4
+        + ["O=C1CCCCCCCCCCCCCCCCC1", "c1ccc2c(c1)ccc1ccccc12",
+           "C1CC2CCC1CC2", "FC(F)(F)c1ccc(cc1)S(=O)(=O)N"]
+    )
+    d = _chemspace_outlyingness(smi)
+    idx = chemspace_split(smi, seed=0, tail=0.25)
+    _disjoint_and_complete(idx, len(smi))
+    assert d[idx["test"]].mean() > d[idx["train"]].mean()
+
+
+def test_chemspace_split_tail_controls_concentration():
+    smi = FAMILY_SMILES * 4
+    d = _chemspace_outlyingness(smi)
+    mild = chemspace_split(smi, seed=0, tail=0.6)
+    strict = chemspace_split(smi, seed=0, tail=0.25)
+    assert d[strict["test"]].mean() >= d[mild["test"]].mean()
+
+
+def test_chemspace_outlyingness_is_deterministic_and_per_molecule():
+    smi = FAMILY_SMILES * 4
+    a = _chemspace_outlyingness(smi)
+    b = _chemspace_outlyingness(list(smi))
+    np.testing.assert_array_equal(a, b)
+    assert np.isfinite(a).all() and (a >= 0).all()
+
+
+def test_chemspace_split_seed_changes_the_test_set():
+    smi = FAMILY_SMILES * 4
+    a = chemspace_split(smi, seed=0, tail=0.6)
+    assert chemspace_split(smi, seed=0, tail=0.6) == a
+    assert chemspace_split(smi, seed=1, tail=0.6) != a
+
+
 def test_nearest_neighbor_similarity_values():
     # identical molecule in train -> similarity 1.0; unrelated -> low
     smi = ["c1ccccc1", "CCCCCCCC", "c1ccccc1"]
@@ -184,12 +224,14 @@ def test_real_difficulty_ordering(endpoint):
 
     t = pd.read_csv(PROCESSED / endpoint / "split_difficulty.csv")
     d = t.groupby("method")["difficulty"].mean()
-    # both sweeps must get monotonically harder
+    # all three sweeps must get monotonically harder
     assert d["cluster_0.8"] < d["cluster_0.6"] < d["cluster_0.4"]
     assert d["property_0.6"] < d["property_0.4"] < d["property_0.25"]
-    # and both must clear the random baseline at their hard end
+    assert d["chemspace_0.6"] < d["chemspace_0.4"] < d["chemspace_0.25"]
+    # and all three must clear the random baseline at their hard end
     assert d["random"] < d["cluster_0.4"]
     assert d["random"] < d["property_0.25"]
+    assert d["random"] < d["chemspace_0.25"]
 
 
 def test_make_split_rejects_unknown_method():

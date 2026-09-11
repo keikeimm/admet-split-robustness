@@ -28,6 +28,10 @@ methods:
   - property_0.6
   - property_0.4
   - property_0.25
+  # chemical-space-extrapolation axis (ECFP4 PCA-embedding outlyingness)
+  - chemspace_0.6
+  - chemspace_0.4
+  - chemspace_0.25
 
 fingerprint:
   type: ECFP4
@@ -38,3 +42,7 @@ fingerprint:
 # clusters => harder split.
 # property_<tail>: test drawn from the most property-outlying <tail> fraction;
 # smaller tail => test packed further into the extremes => harder split.
+# chemspace_<tail>: same mechanism as property_<tail>, but outlyingness is
+# distance from centroid in a whitened PCA embedding of the ECFP4 fingerprint
+# (>=80% of bit-vector variance retained) instead of the 8 physicochemical
+# descriptors.
