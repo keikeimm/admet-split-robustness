@@ -124,14 +124,10 @@ reaches late-stage development, avoids the far larger budget cost of the
 same failure surfacing late \cite{kola2004attrition}.
 
 To address this, machine-learning-based ADMET prediction is expected to help
-early in drug discovery, yet
-industrial adoption of \emph{ADME} models specifically (the survey's own
-category, distinct from ADMET, which adds toxicity) remains limited --- of the
-order of 29\% --- with trust in the predictions, rather than headline
-accuracy, cited as the barrier \cite{benchling2026}. Restricted access to
-pharmacokinetic data and inconsistent benchmarking practice across studies are
-also implicated in this trust gap \cite{tomin2026gaps}. Benchmarking practice
-is part of that trust problem.
+early in drug discovery, yet the barrier is less raw predictive accuracy than
+restricted access to pharmacokinetic data and inconsistent benchmarking
+practice across studies \cite{tomin2026gaps}. Benchmarking practice is part
+of that trust problem.
 
 The Therapeutics Data Commons (TDC) \cite{huang2021tdc} is the de facto
 standard dataset and benchmark suite for ADMET property prediction: its
@@ -160,7 +156,7 @@ between train/test structural distance and performance is not measured --- a
 point made by Guo et al.\ \cite{guo2024scaffold}, who show scaffold splits
 overestimate virtual-screening performance and propose a continuous
 clustering alternative. A generalisation metric this narrow may itself be
-part of why industrial adoption remains limited.
+part of why industrial adoption remains limited \cite{benchling2026}.
 
 There is no prior work on this; to examine it, this study runs, relative to
 \cite{guo2024scaffold} (which compares the scaffold split against one
