@@ -75,7 +75,42 @@ Discovery and Development.*** NeurIPS 2021, Datasets and Benchmarks track.
 
 ---
 
-**[5] Guo, Hernández-Hernández, Ballester (Imperial College London).
+**[5] Sheridan, Feuston, Maiorov, Kearsley. *Similarity to Molecules in the
+Training Set Is a Good Discriminator for Prediction Accuracy in QSAR.***
+J. Chem. Inf. Comput. Sci. 44(6), 1912–1928 (2004). DOI 10.1021/ci049782w.
+
+- Asks directly how well a QSAR model predicts the activity of a molecule
+  *not* in the training set; across 20 in-house activity datasets, similarity
+  of the query molecule to its nearest neighbour(s) in the training set (and
+  neighbour count) is a good discriminator of prediction accuracy for
+  compounds outside that set.
+- Supports: that the concern motivating TDC's scaffold split — generalising to
+  structurally distant, previously unseen compounds — is not new to
+  benchmark-era ML; it is a direct, empirically demonstrated QSAR finding from
+  2004, roughly 17 years before TDC (motivation §1). Also the direct precedent
+  for this study's own difficulty metric (nearest-neighbour Tanimoto
+  similarity to the training set).
+
+**[6] Netzeva, Worth, Aldenberg, Benigni, Cronin, Gramatica, Jaworska, Kahn,
+Klopman, Marchant, Myatt, Nikolova-Jeliazkova, Patlewicz, Perkins, Roberts,
+Schultz, Stanton, van de Sandt, Tong, Veith, Yang. *Current Status of Methods
+for Defining the Applicability Domain of (Quantitative) Structure-Activity
+Relationships. The Report and Recommendations of ECVAM Workshop 52.*** Altern.
+Lab. Anim. (ATLA) 33(2), 155–173 (2005). DOI 10.1177/026119290503300209.
+
+- Report of an ECVAM expert workshop (Ispra, Sept.\ 2004) reviewing and
+  formalising methods for defining the **applicability domain** of (Q)SARs —
+  the chemical-space region within which a model's predictions can be trusted,
+  as opposed to extrapolation onto genuinely novel chemistry.
+- Supports: that "can this model be trusted on chemistry outside what it was
+  trained on" is a foundational, decades-old QSAR question (applicability
+  domain), not a concern introduced by modern ML benchmarks — this study's
+  split-difficulty sweep is, in effect, a systematic probe of applicability-
+  domain boundaries (motivation §1).
+
+---
+
+**[7] Guo, Hernández-Hernández, Ballester (Imperial College London).
 *Scaffold Splits Overestimate Virtual Screening Performance.*** arXiv:2406.00873,
 2 June 2024. <https://arxiv.org/abs/2406.00873>
 
@@ -106,7 +141,7 @@ warrant the marginal support it added.)
 
 ## Model-choice justification (cited in [`related-work.md`](related-work.md))
 
-**[6] Tian, Ketkar, Tao. *ADMETboost: a web server for accurate ADMET
+**[8] Tian, Ketkar, Tao. *ADMETboost: a web server for accurate ADMET
 prediction.*** J. Mol. Model. 28, 408 (2022). Based on the winning entry to the
 2022 TDC ADMET prediction challenge.
 
@@ -115,7 +150,7 @@ prediction.*** J. Mol. Model. 28, 408 (2022). Based on the winning entry to the
 - Supports: gradient-boosted trees as the repeatedly validated TDC ADMET
   front-runner.
 
-**[7] Notwell & Wood. *ADMET property prediction through combinations of
+**[9] Notwell & Wood. *ADMET property prediction through combinations of
 molecular fingerprints.*** arXiv:2310.00174, 29 September 2023.
 <https://arxiv.org/abs/2310.00174>
 
@@ -126,7 +161,7 @@ molecular fingerprints.*** arXiv:2310.00174, 29 September 2023.
   top-3 16/22). **Verified** against the paper.
 - Supports: tree ensembles / classical models over contemporary DL on TDC ADMET.
 
-**[8] Hollmann, Müller, Purucker, Krishnakumar, Körfer, Hoo, Schirrmeister,
+**[10] Hollmann, Müller, Purucker, Krishnakumar, Körfer, Hoo, Schirrmeister,
 Hutter. *Accurate predictions on small data with a tabular foundation model.***
 Nature 637, 319–326 (2025). DOI 10.1038/s41586-024-08328-6.
 
@@ -138,7 +173,7 @@ Nature 637, 319–326 (2025). DOI 10.1038/s41586-024-08328-6.
   the "TabPFN ≈ CatBoost" picture only on the standard split; past it TabPFN's
   robustness is tree-like (see `results.md`).*
 
-**[9] Pinto. *Superior Molecular Representations from Intermediate Encoder
+**[11] Pinto. *Superior Molecular Representations from Intermediate Encoder
 Layers.*** arXiv:2506.06443, 6 June 2025 (v1).
 <https://arxiv.org/abs/2506.06443>
 
@@ -155,7 +190,7 @@ Layers.*** arXiv:2506.06443, 6 June 2025 (v1).
   *This study reproduces "TabPFN ≈ CatBoost" on `scaffold` (both anchor
   endpoints, within one seed SD).*
 
-**[10] Ben Hicham, Rittig, Grohe, Mitsos. *Tabular foundation models for
+**[12] Ben Hicham, Rittig, Grohe, Mitsos. *Tabular foundation models for
 in-context prediction of molecular properties.*** arXiv:2604.16123, 17 April
 2026 (v1). <https://arxiv.org/abs/2604.16123>
 
@@ -168,7 +203,7 @@ in-context prediction of molecular properties.*** arXiv:2604.16123, 17 April
 - **Condition:** a *good* (learned) molecular representation, not raw
   fingerprints.
 - Supports: TabPFN + representation over tree ensembles on molecular benchmarks.
-  *This study's `tabpfn` uses PCA-compressed fingerprints (does not test [10]);
+  *This study's `tabpfn` uses PCA-compressed fingerprints (does not test [12]);
   `tabpfn_chemberta` uses the ChemBERTa embeddings and does. Result: partial
   reproduction — on the regression endpoint the ChemBERTa representation gives
   TabPFN the flattest degradation slope of any model (robustness parity with
