@@ -147,14 +147,7 @@ TDC's ADMET leaderboard evaluates every submission under a single, fixed
 Bemis--Murcko scaffold split, on the rationale that medicinal-chemistry
 programmes move continually into new chemical territory, so a model must
 generalise from a known compound set to structurally distant, previously
-unseen compounds \cite{huang2021tdc}. This concern predates benchmark-era
-machine learning: whether a model can be trusted on chemistry it was not
-trained on is the classic QSAR \emph{applicability domain} question, formalised
-in an ECVAM expert workshop as early as 2005 \cite{netzeva2005applicability},
-with a direct empirical precedent showing that a query compound's similarity
-to the training set predicts prediction accuracy on compounds outside it
-\cite{sheridan2004similarity} --- TDC's rationale continues a line of
-reasoning roughly two decades old.
+unseen compounds \cite{huang2021tdc}.
 
 This standard split has two under-examined limitations. First, it is
 confined to a \emph{single axis}, scaffold identity: how much a leaderboard

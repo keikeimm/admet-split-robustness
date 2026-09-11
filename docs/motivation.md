@@ -26,25 +26,19 @@ standard for ADMET property prediction**: its ADMET group packages 22 curated
 endpoints behind one API, and it is the leaderboard against which essentially
 every recent gradient-boosted-tree and tabular-foundation-model ADMET method
 reports results (see [`related-work.md`](related-work.md) and references
-[8]/[9]/[11]/[12]). TDC's ADMET leaderboard evaluates models under a
+[6]/[7]/[9]/[10]). TDC's ADMET leaderboard evaluates models under a
 **Bemis–Murcko scaffold split**: the stated rationale is that compound
 structures change continually in drug discovery, so a useful model must
 generalise from a known compound set to structurally distant unknown drugs,
 and a scaffold split emulates that distance [4]. (The 70/10/20 train/valid/test
-ratio used here also follows [4].) This concern is not new: whether a model
-can be trusted on chemistry it was not trained on is the classic QSAR
-**applicability domain** question, formalised as early as an ECVAM expert
-workshop in 2005 [6], with a direct empirical precedent showing that
-similarity to the training set predicts prediction accuracy on unseen
-compounds [5] — TDC's scaffold-split rationale continues a line of reasoning
-roughly two decades old, not a benchmark-era invention.
+ratio used here also follows [4].)
 
 ## Two limitations of the standard split
 
 **It is binary.** Generalisation difficulty is captured only as "same scaffold
 or not". How far structural similarity has to drop before predictive
 performance starts to break down — the continuous trend — is not measured.
-Guo et al. [7] make the related point that scaffold splits *overestimate*
+Guo et al. [5] make the related point that scaffold splits *overestimate*
 performance because molecules with different scaffolds are often still similar,
 and propose a continuous UMAP-clustering alternative; this is the closest prior
 work, and this study extends it (see below).
@@ -63,12 +57,12 @@ graph neural networks on the TDC ADMET leaderboard (see
 *how hard*, or *how differently*, the train/test split is drawn is open — and
 that is what this project measures.
 
-Relative to [7], which compares the scaffold split against one alternative
+Relative to [5], which compares the scaffold split against one alternative
 (UMAP clustering) for virtual screening, this study runs a **continuous
 difficulty sweep along three independent axes** (structural-cluster,
 physicochemical-extrapolation, and chemical-space-extrapolation — the last a
 continuous, rank-based operationalisation of the same "chemical space"
-alternative [7] uses UMAP clustering for) and asks specifically how the TDC
+alternative [5] uses UMAP clustering for) and asks specifically how the TDC
 ADMET *leaderboard ranking* moves, on a regression endpoint as well as a
 classification one.
 
