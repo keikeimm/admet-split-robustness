@@ -18,7 +18,7 @@ import pytest
 from experiments.run_tabpfn import ANCHOR_ENDPOINTS
 from src.data_loading import ENDPOINTS
 from src.models import MODEL_NAMES, OPTIONAL_MODEL_NAMES
-from src.splits import SEEDS, SPLIT_METHODS
+from src.splits import SEEDS, SPLIT_METHODS, TABPFN_METHODS
 
 RAW_METRICS = "results/raw_metrics/all_metrics.csv"
 
@@ -46,7 +46,7 @@ def _expected_tabpfn_cells() -> set[tuple[str, str, str, int]]:
     return {
         (ep, method, model, seed)
         for ep in ANCHOR_ENDPOINTS
-        for method in SPLIT_METHODS
+        for method in TABPFN_METHODS
         for model in OPTIONAL_MODEL_NAMES
         for seed in SEEDS
     }
@@ -54,7 +54,7 @@ def _expected_tabpfn_cells() -> set[tuple[str, str, str, int]]:
 
 def test_row_count_matches_the_designed_grid(grid):
     n_core = len(ENDPOINTS) * len(SPLIT_METHODS) * len(MODEL_NAMES) * len(SEEDS)
-    n_tabpfn = len(ANCHOR_ENDPOINTS) * len(SPLIT_METHODS) * len(OPTIONAL_MODEL_NAMES) * len(SEEDS)
+    n_tabpfn = len(ANCHOR_ENDPOINTS) * len(TABPFN_METHODS) * len(OPTIONAL_MODEL_NAMES) * len(SEEDS)
     assert len(grid) == n_core + n_tabpfn, (
         f"expected {n_core} core + {n_tabpfn} TabPFN = {n_core + n_tabpfn} rows, "
         f"got {len(grid)} -- a cell was silently added, duplicated, or dropped"

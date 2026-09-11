@@ -873,7 +873,11 @@ def tabpfn_addendum(m_full: pd.DataFrame) -> list[str]:
     kept out of the cross-endpoint tables. This reports them on their own:
     per-endpoint degradation slope, whether either ever tops a split (checked
     against *every* model run for that endpoint), and the scaffold-split mean
-    (for the "TabPFN =~ CatBoost on the leaderboard split" comparison)."""
+    (for the "TabPFN =~ CatBoost on the leaderboard split" comparison).
+
+    Given TabPFN's per-fold cost, it remains scoped to the original two axes
+    (structural, property) it was designed against; it was not extended to the
+    chemical-space axis added later for the core 9-model grid."""
     tp = m_full[m_full["model"].isin(OPTIONAL_MODELS)]
     if tp.empty:
         return [
@@ -902,14 +906,13 @@ def tabpfn_addendum(m_full: pd.DataFrame) -> list[str]:
             scaf = gm[gm.method == "scaffold"]["primary_score"].mean()
             hard = {
                 me: gm[gm.method == me]["primary_score"].mean()
-                for me in HARDEST_PER_AXIS
+                for me in ("cluster_0.4", "property_0.25")
             }
             lines.append(
                 f"- {mdl}: slope {sl['slope']:+.3f} "
                 f"[{sl['slope_ci_low']:+.3f}, {sl['slope_ci_high']:+.3f}]; "
                 f"scaffold {scaf:.3f}; cluster_0.4 {hard['cluster_0.4']:.3f}; "
-                f"property_0.25 {hard['property_0.25']:.3f}; "
-                f"chemspace_0.25 {hard['chemspace_0.25']:.3f}"
+                f"property_0.25 {hard['property_0.25']:.3f}"
             )
     return lines
 

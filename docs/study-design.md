@@ -236,6 +236,8 @@ endpoints. For each endpoint (`src/analysis.py`):
 
 Grid: 9 models × 11 splits × 8 endpoints × 5 seeds = 3960 cells via
 `make reproduce` (`make tune` first tunes the CatBoost baseline). The two TabPFN
-variants add 11 splits × 2 anchor endpoints × 5 seeds × 2 = 220 cells via
-`make tabpfn`. One JSON record per cell (metadata + all metrics + raw test
-predictions) so the analysis can resample.
+variants add 8 splits × 2 anchor endpoints × 5 seeds × 2 = 160 cells via
+`make tabpfn` -- given TabPFN's per-fold cost, it remains scoped to the
+original two axes (structural, property) rather than extended to the
+chemical-space axis. One JSON record per cell (metadata + all metrics + raw
+test predictions) so the analysis can resample.

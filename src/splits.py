@@ -76,6 +76,12 @@ CLUSTER_THRESHOLDS = (0.4, 0.6, 0.8)
 PROPERTY_TAILS = (0.25, 0.4, 0.6)
 CHEMSPACE_TAILS = (0.25, 0.4, 0.6)
 SEEDS = (0, 1, 2, 3, 4)
+
+# TabPFN (experiments/run_tabpfn.py) is compute-constrained (minutes per fold),
+# so it stays scoped to the two axes it was originally designed against
+# (structural, property) rather than following every new axis added to
+# SPLIT_METHODS -- currently that means all of SPLIT_METHODS except chemspace_*.
+TABPFN_METHODS: list[str] = [m for m in SPLIT_METHODS if not m.startswith("chemspace_")]
 # Minimum fraction of ECFP4 bit-vector variance the PCA embedding underlying
 # ``chemspace_split`` must retain (see ``_chemspace_outlyingness``).
 CHEMSPACE_PCA_VARIANCE = 0.8

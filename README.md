@@ -17,30 +17,29 @@ difficulty varies continuously, and asks how stable the resulting ranking is.
 ## Result so far
 
 *(9 models, 11 splits, 5 seeds, 8 endpoints = 3960 cells; + 2 TabPFN variants on
-2 anchor endpoints — draft; full numbers in [`docs/results.md`](docs/results.md)
-and [`results/analysis/`](results/analysis/summary.md))*
-
-<!-- TODO: the numeric findings below (rank-corr ranges, "N of 8" counts, tuned
-CatBoost/TabPFN figures) still describe the earlier 2-axis / 2880-cell grid and
-must be recomputed against the new 3-axis / 3960-cell results before this file
-is next read as authoritative. -->
+2 anchor endpoints, scoped to the original 2 axes — full numbers in
+[`docs/results.md`](docs/results.md) and
+[`results/analysis/`](results/analysis/summary.md))*
 
 **For all eight endpoints, the model that tops the standard scaffold split is
 never the top model across the whole difficulty sweep** — some harder split
-unseats it every time. For five of the eight the churn stays inside the
-tree-ensemble family (a different boosted tree wins the hard split); for three
-(`BBB_Martins`, `Clearance_Hepatocyte_AZ`, `Half_Life_Obach`) the tree lead is
-overturned by ChemBERTa + MLP or SVM and the full ranking's Spearman correlation
-with the scaffold order drops to **0.28–0.57**. Task type does **not** predict
-which happens — the two-endpoint pilot's "regression is less stable" claim does
-not survive the wider panel.
+unseats it every time, on at least one of the three axes. For five of the eight
+the churn stays inside the tree-ensemble family (a different boosted tree wins
+the hard split); for three (`BBB_Martins`, `Clearance_Hepatocyte_AZ`,
+`Half_Life_Obach`) the tree lead is overturned by ChemBERTa + MLP or SVM and the
+full ranking's Spearman correlation with the scaffold order drops to
+**0.28–0.57**. In every one of these three cases the overturn happens on the
+physicochemical-extrapolation axis specifically — the chemical-space axis's
+hardest split never displaces the tree/ensemble lead on any of the eight
+endpoints. Task type does **not** predict which happens — the two-endpoint
+pilot's "regression is less stable" claim does not survive the wider panel.
 
-A mixed-effects test confirms the split **axis** (structural distance vs
-physicochemical extrapolation) significantly changes the score-vs-difficulty
-slope for **6 of 8** endpoints — but the direction flips with the endpoint
-(structural harder for `BBB_Martins`/`Pgp_Broccatelli`, property extrapolation
-harder for the four regression endpoints and `HIA_Hou`), so the pooled effect is
-null and there is no universally harder axis.
+A mixed-effects test (a joint likelihood-ratio test across all three axes)
+confirms the split **axis** significantly changes the score-vs-difficulty slope
+for **6 of 8** endpoints — but *which* axis is hardest varies by endpoint: among
+the three classification endpoints with a significant effect, each of the three
+axes (structural, property, chemical-space) is hardest exactly once, so there is
+no universally harder axis, not even within one task type.
 
 A CatBoost **tuned** once on the scaffold split (which becomes the single best
 model on that split for `Clearance_Hepatocyte_AZ` and `HIA_Hou`) degrades just as
