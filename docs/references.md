@@ -38,30 +38,7 @@ conducted November 2025 (North America 70%, Europe 30%; biopharma 59%, biotech
 
 ---
 
-**[3] Tomin, Bodaghi-Namileh, Schwartz, Samudrala, Falls. *Gaps in AI-Driven
-Pharmacokinetic Property Prediction for Early Drug Development: A Scoping
-Review.*** J. Chem. Inf. Model. 66(16), 9761–9783 (2026).
-DOI 10.1021/acs.jcim.6c01331.
-
-- *(per full text)* Identifies barriers to AI-driven PK prediction beyond raw
-  accuracy: restricted access to *in vivo*/clinical PK data (largely retained
-  by industry, not released after successful or failed trials); the high
-  cost and consequent scarcity of some measurements (e.g. brain PK); and
-  heterogeneity across studies in datasets, endpoints, curation, and
-  validation strategies that makes reported model performance difficult to
-  compare directly.
-- Supports: that the industry-adoption trust gap (see [2]) is not only about
-  model accuracy — data scarcity/access and cross-study benchmarking
-  heterogeneity are separate, documented barriers (motivation §1). The last
-  point (benchmarking heterogeneity) is a different failure mode from the one
-  this study addresses (single-split sensitivity *within* one benchmark, TDC
-  ADMET) but is the same broader concern: reported performance is hard to
-  trust or compare without a clearly specified, representative evaluation
-  protocol.
-
----
-
-**[4] Huang, Fu, Gao, Zhao, Roohani, Leskovec, Coley, Xiao, Sun, Zitnik.
+**[3] Huang, Fu, Gao, Zhao, Roohani, Leskovec, Coley, Xiao, Sun, Zitnik.
 *Therapeutics Data Commons: Machine Learning Datasets and Tasks for Drug
 Discovery and Development.*** NeurIPS 2021, Datasets and Benchmarks track.
 <https://arxiv.org/abs/2102.09548>
@@ -75,7 +52,7 @@ Discovery and Development.*** NeurIPS 2021, Datasets and Benchmarks track.
 
 ---
 
-**[5] Guo, Hernández-Hernández, Ballester (Imperial College London).
+**[4] Guo, Hernández-Hernández, Ballester (Imperial College London).
 *Scaffold Splits Overestimate Virtual Screening Performance.*** arXiv:2406.00873,
 2 June 2024. <https://arxiv.org/abs/2406.00873>
 
@@ -106,7 +83,7 @@ warrant the marginal support it added.)
 
 ## Model-choice justification (cited in [`related-work.md`](related-work.md))
 
-**[6] Tian, Ketkar, Tao. *ADMETboost: a web server for accurate ADMET
+**[5] Tian, Ketkar, Tao. *ADMETboost: a web server for accurate ADMET
 prediction.*** J. Mol. Model. 28, 408 (2022). Based on the winning entry to the
 2022 TDC ADMET prediction challenge.
 
@@ -115,7 +92,7 @@ prediction.*** J. Mol. Model. 28, 408 (2022). Based on the winning entry to the
 - Supports: gradient-boosted trees as the repeatedly validated TDC ADMET
   front-runner.
 
-**[7] Notwell & Wood. *ADMET property prediction through combinations of
+**[6] Notwell & Wood. *ADMET property prediction through combinations of
 molecular fingerprints.*** arXiv:2310.00174, 29 September 2023.
 <https://arxiv.org/abs/2310.00174>
 
@@ -126,7 +103,7 @@ molecular fingerprints.*** arXiv:2310.00174, 29 September 2023.
   top-3 16/22). **Verified** against the paper.
 - Supports: tree ensembles / classical models over contemporary DL on TDC ADMET.
 
-**[8] Hollmann, Müller, Purucker, Krishnakumar, Körfer, Hoo, Schirrmeister,
+**[7] Hollmann, Müller, Purucker, Krishnakumar, Körfer, Hoo, Schirrmeister,
 Hutter. *Accurate predictions on small data with a tabular foundation model.***
 Nature 637, 319–326 (2025). DOI 10.1038/s41586-024-08328-6.
 
@@ -138,7 +115,7 @@ Nature 637, 319–326 (2025). DOI 10.1038/s41586-024-08328-6.
   the "TabPFN ≈ CatBoost" picture only on the standard split; past it TabPFN's
   robustness is tree-like (see `results.md`).*
 
-**[9] Pinto. *Superior Molecular Representations from Intermediate Encoder
+**[8] Pinto. *Superior Molecular Representations from Intermediate Encoder
 Layers.*** arXiv:2506.06443, 6 June 2025 (v1).
 <https://arxiv.org/abs/2506.06443>
 
@@ -155,7 +132,7 @@ Layers.*** arXiv:2506.06443, 6 June 2025 (v1).
   *This study reproduces "TabPFN ≈ CatBoost" on `scaffold` (both anchor
   endpoints, within one seed SD).*
 
-**[10] Ben Hicham, Rittig, Grohe, Mitsos. *Tabular foundation models for
+**[9] Ben Hicham, Rittig, Grohe, Mitsos. *Tabular foundation models for
 in-context prediction of molecular properties.*** arXiv:2604.16123, 17 April
 2026 (v1). <https://arxiv.org/abs/2604.16123>
 
@@ -168,7 +145,7 @@ in-context prediction of molecular properties.*** arXiv:2604.16123, 17 April
 - **Condition:** a *good* (learned) molecular representation, not raw
   fingerprints.
 - Supports: TabPFN + representation over tree ensembles on molecular benchmarks.
-  *This study's `tabpfn` uses PCA-compressed fingerprints (does not test [10]);
+  *This study's `tabpfn` uses PCA-compressed fingerprints (does not test [9]);
   `tabpfn_chemberta` uses the ChemBERTa embeddings and does. Result: partial
   reproduction — on the regression endpoint the ChemBERTa representation gives
   TabPFN the flattest degradation slope of any model (robustness parity with

@@ -9,36 +9,27 @@ safety late in development wastes far more of a programme's budget than one
 screened out early [1].
 
 To address this, machine-learning-based ADMET prediction is expected to help
-early in drug discovery. Adoption in industry nevertheless remains limited: for *ADME* prediction
-specifically (absorption, distribution, metabolism, excretion — this survey's
-own category, distinct from ADMET, which adds toxicity), reported uptake is
-around 29% [2], and the barrier is less raw model accuracy than whether a
-prediction can be *trusted* enough to act on. Restricted access to
-pharmacokinetic data and inconsistent benchmarking practice across studies are
-also implicated in this trust gap [3]. Benchmarking practice is part of that
-trust problem: a reported leaderboard rank is only informative if the
-leaderboard's split is representative of how the model will actually be
-deployed.
+early in drug discovery.
 
-The Therapeutics Data Commons (TDC) [4] is the dataset and benchmark suite
+The Therapeutics Data Commons (TDC) [3] is the dataset and benchmark suite
 this study uses to examine that practice, because it is the **de facto
 standard for ADMET property prediction**: its ADMET group packages 22 curated
 endpoints behind one API, and it is the leaderboard against which essentially
 every recent gradient-boosted-tree and tabular-foundation-model ADMET method
 reports results (see [`related-work.md`](related-work.md) and references
-[6]/[7]/[9]/[10]). TDC's ADMET leaderboard evaluates models under a
+[5]/[6]/[8]/[9]). TDC's ADMET leaderboard evaluates models under a
 **Bemis–Murcko scaffold split**: the stated rationale is that compound
 structures change continually in drug discovery, so a useful model must
 generalise from a known compound set to structurally distant unknown drugs,
-and a scaffold split emulates that distance [4]. (The 70/10/20 train/valid/test
-ratio used here also follows [4].)
+and a scaffold split emulates that distance [3]. (The 70/10/20 train/valid/test
+ratio used here also follows [3].)
 
 ## Two limitations of the standard split
 
 **It is binary.** Generalisation difficulty is captured only as "same scaffold
 or not". How far structural similarity has to drop before predictive
 performance starts to break down — the continuous trend — is not measured.
-Guo et al. [5] make the related point that scaffold splits *overestimate*
+Guo et al. [4] make the related point that scaffold splits *overestimate*
 performance because molecules with different scaffolds are often still similar,
 and propose a continuous UMAP-clustering alternative; this is the closest prior
 work, and this study extends it (see below).
@@ -57,12 +48,12 @@ graph neural networks on the TDC ADMET leaderboard (see
 *how hard*, or *how differently*, the train/test split is drawn is open — and
 that is what this project measures.
 
-Relative to [5], which compares the scaffold split against one alternative
+Relative to [4], which compares the scaffold split against one alternative
 (UMAP clustering) for virtual screening, this study runs a **continuous
 difficulty sweep along three independent axes** (structural-cluster,
 physicochemical-extrapolation, and chemical-space-extrapolation — the last a
 continuous, rank-based operationalisation of the same "chemical space"
-alternative [5] uses UMAP clustering for) and asks specifically how the TDC
+alternative [4] uses UMAP clustering for) and asks specifically how the TDC
 ADMET *leaderboard ranking* moves, on a regression endpoint as well as a
 classification one.
 
