@@ -9,11 +9,9 @@ safety late in development wastes far more of a programme's budget than one
 screened out early [1].
 
 To address this, machine-learning-based ADMET prediction is expected to help
-early in drug discovery.
-
-The Therapeutics Data Commons (TDC) [3] is the dataset and benchmark suite
-this study uses to examine that practice, because it is the **de facto
-standard for ADMET property prediction**: its ADMET group packages 22 curated
+early in drug discovery. Multiple benchmarks exist for ADMET property
+prediction, but the Therapeutics Data Commons (TDC) [3] has become the
+**de facto standard**: its ADMET group packages 22 curated
 endpoints behind one API, and it is the leaderboard against which essentially
 every recent gradient-boosted-tree and tabular-foundation-model ADMET method
 reports results (see [`related-work.md`](related-work.md) and references
