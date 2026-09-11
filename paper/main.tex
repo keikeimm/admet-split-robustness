@@ -255,13 +255,11 @@ axis directly operationalises, as a continuous rank-based sweep, the
 
 \texttt{random} is not itself a rung of any axis; it is the shared
 zero-difficulty anchor used when fitting a robustness slope separately within
-each axis (see below).
-
-\subsection*{Difficulty metric}
-For every split (all three axes) we record the distribution of each test
-molecule's nearest-neighbour Tanimoto similarity to the training set; the
-headline difficulty is $1-\mathrm{median}$ of that distribution. Difficulty
-increases monotonically along all three sweeps on all eight endpoints.
+each axis (see below). For every split (all three axes) we record the
+distribution of each test molecule's nearest-neighbour Tanimoto similarity to
+the training set; the headline difficulty is $1-\mathrm{median}$ of that
+distribution, which increases monotonically along all three sweeps on all
+eight endpoints.
 
 \subsection*{Models}
 Nine CPU-only models with a unified interface, run on all eight endpoints: four
@@ -321,14 +319,6 @@ any number of axes rather than fixing one pairwise contrast; the individual
 relative to the \texttt{property} reference level) are reported alongside as
 descriptive detail on which axis differs and in which direction (per endpoint and
 pooled).
-
-\subsection*{Use of generative AI in this work}
-The pipeline code, statistical analysis, and drafts of this manuscript were
-produced with the assistance of Claude Code (Anthropic); see the Declarations
-for the full disclosure. All results reported below were independently
-verified against the pipeline's own committed output before being written
-into the text.
-
 
 \section*{Results and discussion}
 % see ../docs/results.md and ../results/analysis/summary.md
