@@ -15,7 +15,12 @@ prediction, but the Therapeutics Data Commons (TDC) [3] has become the
 endpoints behind one API, and it is the leaderboard against which essentially
 every recent gradient-boosted-tree and tabular-foundation-model ADMET method
 reports results (see [`related-work.md`](related-work.md) and references
-[6]/[7]/[9]/[10]). TDC's ADMET leaderboard evaluates models under a
+[6]/[7]/[9]/[10]). A recent systematic comparison of 11 molecular
+representations across TDC, NIH, and industry ADMET datasets underscores how
+sensitive reported ADMET benchmarking conclusions can be to such evaluation
+choices, using repeated cross-validation with non-parametric hypothesis
+testing to separate real effects from noise [11]. TDC's ADMET leaderboard
+evaluates models under a
 **Bemis–Murcko scaffold split** [4]: the stated rationale is that compound
 structures change continually in drug discovery, so a useful model must
 generalise from a known compound set to structurally distant unknown drugs,
@@ -34,8 +39,14 @@ work, and this study extends it (see below).
 
 **It is a single boundary.** The scaffold assignment that defines the test set
 is fixed. How much a leaderboard would reshuffle under a different, equally
-defensible boundary has not been quantified. There is no prior work on this;
-it is this study's own contribution.
+defensible boundary has not been quantified. Closest to this, a concurrent
+study across fifteen generic QSAR datasets reports that splitting-strategy
+choice moves the *reliability* of a performance estimate far more than it
+moves the model's *realised* performance, with comparatively little effect on
+which model class is selected [12]; whether that last conclusion also holds
+for a single, widely used leaderboard restricted to ADMET endpoints — where
+"model selection" means specifically "which model tops the board" — is
+untested, and is this study's own contribution.
 
 ## The open question
 

@@ -112,6 +112,18 @@ task type. For TDC-ADMET-style benchmarks, we recommend reporting rankings
 against a sweep of split difficulties along more than one axis where
 practical, and specifying which axis a stated robustness claim was measured
 on.
+
+\parttitle{Scientific contribution}
+Prior split-robustness work tests one alternative split against the standard
+one at a time; we instead sweep three independent, continuously graded
+difficulty axes and use a joint mixed-effects likelihood-ratio test to ask,
+per endpoint, whether axis choice itself changes the score-difficulty
+relationship, rather than only whether one alternative split beats another.
+Applied to the TDC ADMET leaderboard, this shows the model ranked first on
+the standard scaffold split is never the overall winner across the sweep and
+that the hardest axis is endpoint-specific, not universal, and we translate
+this into a concrete, no-retraining mitigation (a post-hoc ensemble) that a
+practitioner can apply today.
 \end{abstract}
 
 \begin{keyword}
@@ -144,6 +156,11 @@ one API, and it is the leaderboard against which essentially every recent
 gradient-boosted-tree and tabular-foundation-model ADMET method reports
 results
 \cite{tian2022admetboost,notwell2023fingerprints,pinto2025tabpfn,benhicham2026tabpfn}.
+A recent systematic comparison of eleven molecular representations across TDC,
+NIH, and industry ADMET datasets underscores how sensitive reported ADMET
+benchmarking conclusions can be to such evaluation choices, using repeated
+cross-validation with non-parametric hypothesis testing to separate real
+effects from noise \cite{kamuntavicius2025admet}.
 TDC's ADMET leaderboard evaluates every submission under a single, fixed
 Bemis--Murcko scaffold split \cite{bemis1996molecular}, on the rationale that
 medicinal-chemistry
@@ -161,13 +178,21 @@ chemical space, for example, can equally determine what a model actually has
 to generalise to. Second, it is \emph{binary}: generalisation difficulty is
 captured only as ``same scaffold or not'', and the continuous relationship
 between train/test structural distance and performance is not measured --- a
-point made by Guo et al.\ \cite{guo2024scaffold}, who show scaffold splits
+point made by Guo et al.\ \cite{guo2025umap}, who show scaffold splits
 overestimate virtual-screening performance and propose a continuous
 clustering alternative. A generalisation metric this narrow may itself be
 part of why industrial adoption remains limited \cite{benchling2026}.
 
-There is no prior work on this; to examine it, this study runs, relative to
-\cite{guo2024scaffold} (which compares the scaffold split against one
+Closest to this question, a concurrent study across fifteen generic QSAR
+datasets reports that splitting-strategy choice moves the reliability of a
+model's performance \emph{estimate} far more than it moves the model's
+realised performance, with comparatively little effect on which model class
+is selected \cite{crucitti2026traintest}; whether that last conclusion also
+holds for a single, widely used leaderboard restricted to ADMET endpoints ---
+where ``model selection'' means specifically ``which model tops the
+board'' --- is untested. To examine that leaderboard-specific question, this
+study runs, relative to
+\cite{guo2025umap} (which compares the scaffold split against one
 alternative, UMAP clustering, for virtual screening), a continuous difficulty
 sweep along three independent axes across eight TDC ADMET endpoints (four
 classification, four regression) and asks specifically how the
@@ -254,7 +279,7 @@ directions: 80\% coverage needs roughly 150--280 of the available components,
 depending on the endpoint, versus 2 for 73.5\% of the eight-descriptor space. This
 axis directly operationalises, as a continuous rank-based sweep, the
 ``chemical space'' alternative to scaffold splits that Guo et al.\
-\cite{guo2024scaffold} use UMAP clustering for.
+\cite{guo2025umap} use UMAP clustering for.
 
 \texttt{random} is not itself a rung of any axis; it is the shared
 zero-difficulty anchor used when fitting a robustness slope separately within
@@ -511,6 +536,18 @@ extrapolation) that its Spearman score does not flag. Conversely, ranking
 models by ROC-AUC vs by accuracy agrees with mean $\rho = 0.92$ over the four
 classification endpoints.
 
+\textbf{Relation to a concurrent evaluation-bias finding.} A recent
+cross-dataset comparison of splitting strategies reports that split choice
+mainly perturbs the \emph{reliability} of a performance estimate rather than
+realised performance itself, with little effect on relative model-class
+selection \cite{crucitti2026traintest}. The leaderboard-ranking instability
+documented above is not inconsistent with that: a single-endpoint,
+single-leaderboard, single-winner criterion (which model is \emph{first}) is
+far more sensitive to a small shift in relative rank than an
+average-performance or model-class-level comparison is, so both can hold at
+once --- split choice may leave typical performance mostly unchanged while
+still flipping who wins.
+
 \subsection*{Practical implications: improving generalisation to novel compounds}
 The results above converge on a single, actionable problem: neither ``which
 axis is hardest'' nor ``which model is most robust on it'' can be read off a
@@ -560,8 +597,9 @@ is a natural next step.
 Data-centric interventions --- active learning that preferentially samples
 structurally or physicochemically extrapolative compounds during a
 design-make-test-analyse cycle, or explicit uncertainty quantification (e.g.\
-conformal prediction) calibrated per axis --- are also promising and are not
-tested in this study; the axis-profiling and applicability-domain framing
+conformal prediction, for which open cheminformatics tooling already exists
+\cite{mcshane2024cpsign}) calibrated per axis --- are also promising and are
+not tested in this study; the axis-profiling and applicability-domain framing
 above is offered as a low-cost first step, not a complete answer.
 
 \subsection*{Limitations}

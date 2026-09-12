@@ -64,8 +64,11 @@ Frameworks.*** J. Med. Chem. 39(15), 2887–2893 (1996). DOI 10.1021/jm9602928.
 ---
 
 **[5] Guo, Hernández-Hernández, Ballester (Imperial College London).
-*Scaffold Splits Overestimate Virtual Screening Performance.*** arXiv:2406.00873,
-2 June 2024. <https://arxiv.org/abs/2406.00873>
+*UMAP-based clustering split for rigorous evaluation of AI models for virtual
+screening on cancer cell lines.*** Journal of Cheminformatics 17, 94 (2025).
+DOI 10.1186/s13321-025-01039-8. (Peer-reviewed, expanded version of the
+arXiv:2406.00873 preprint this study previously cited: 4 model classes instead
+of 3, 5 seeds and 7-fold CV instead of 1, 8400 models trained in total.)
 
 - Scaffold splits inflate virtual-screening performance estimates because
   molecules with *different* scaffolds are often structurally similar, so
@@ -75,10 +78,59 @@ Frameworks.*** J. Med. Chem. 39(15), 2887–2893 (1996). DOI 10.1021/jm9602928.
   how far similarity must fall before performance degrades (motivation §2).
 - **Novelty boundary.** This is the closest prior work. It compares the scaffold
   split against *one* alternative (UMAP clustering) in a virtual-screening
-  setting. This study instead runs a *continuous difficulty sweep* along two
-  independent axes (structural-cluster and physicochemical-extrapolation) and
-  asks specifically how the TDC ADMET *leaderboard ranking* moves — including on
-  a regression endpoint.
+  setting. This study instead runs a *continuous difficulty sweep* along three
+  independent axes (structural-cluster, physicochemical-extrapolation, and
+  chemical-space-extrapolation) and asks specifically how the TDC ADMET
+  *leaderboard ranking* moves — including on a regression endpoint.
+
+---
+
+**[11] Kamuntavičius, Paquet, Bastas, Šalkauskas, Prat, Abdel Aty, Pabrinkis,
+Norvaišas, Tal (Ro5). *Benchmarking ML in ADMET predictions: the practical
+impact of feature representations in ligand-based models.*** Journal of
+Cheminformatics 17, 108 (2025). DOI 10.1186/s13321-025-01041-0.
+
+- Systematic comparison of 11 molecular representations × 5 model classes
+  across 25 ADMET endpoints from TDC, NIH, and an industry (Biogen) data
+  source, using repeated cross-validation with Friedman/Nemenyi hypothesis
+  testing rather than single-hold-out comparison, plus a cross-laboratory
+  transferability experiment.
+- Supports: the general point that reported ADMET benchmarking conclusions
+  are sensitive to evaluation-design choices, not only to which model is used
+  (motivation §1) — a companion concern to this study's finding that the
+  choice is also sensitive to *which split* is used.
+
+---
+
+**[12] Crucitti, Mosquera Orgueira. *Train–test splits matter more for
+evaluation than for performance.*** Journal of Cheminformatics (2026),
+published online 4 August 2026. DOI 10.1186/s13321-026-01266-7.
+
+- Compares 15 splitting strategies (four method families, including
+  Kennard–Stone/SPXY structure-aware splits and cluster-shuffle splits) across
+  15 generic drug-discovery QSAR datasets. Reports that splitter choice moves
+  the *reliability* of a performance estimate far more than it moves *realised*
+  performance, and finds comparatively little effect on which model class is
+  selected.
+- **Novelty boundary.** This is the closest prior work to this study's core
+  question, found only via post-hoc comparison against recent Journal of
+  Cheminformatics literature (not during the original literature search) —
+  see the note below. Its "little effect on model selection" finding appears,
+  on its face, to sit in tension with this study's headline result (split axis
+  changes which model tops a fixed TDC ADMET leaderboard on all eight
+  endpoints tested). The papers likely do not actually conflict: this study
+  asks about a single-winner criterion on one fixed leaderboard per endpoint,
+  which is far more sensitive to small rank perturbations than an
+  average-performance or model-class-level comparison across many datasets.
+  Discussed in the paper's Results-and-discussion section, not dismissed.
+- **Verification note.** Full text was inaccessible (Springer/BioMed Central
+  cookie-auth wall; too recent for a PMC mirror). Bibliographic details
+  (title, authors, DOI, date) are corroborated by Semantic Scholar and
+  Crossref; the qualitative findings above are corroborated consistently
+  across independent search-engine summaries of the abstract, but exact
+  reported statistics (e.g. effect-size figures) were not independently
+  verified against the primary text and are deliberately not quoted in the
+  paper.
 
 ---
 
@@ -88,7 +140,11 @@ assignment is stated as this study's own contribution. (An earlier draft cited
 an indirect, weakly-related arXiv preprint on conformal-prediction calibration
 for this point; it was dropped as its connection to split-boundary sensitivity
 was too loose, and its unreviewed, non-institutional provenance did not
-warrant the marginal support it added.)
+warrant the marginal support it added. The paper's practical-implications
+discussion does now point to CPSign — Arvidsson McShane et al., *Journal of
+Cheminformatics* 16, 75 (2024), DOI 10.1186/s13321-024-00870-9 — as an example
+of existing open conformal-prediction tooling; that citation supports a
+"tooling exists" aside, not this limitation, so it is not numbered here.)
 
 ---
 
