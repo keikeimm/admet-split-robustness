@@ -5,9 +5,10 @@
 %% IMPORTANT: do not delete the first line of this template — the BMC
 %% submission system checks for it.
 %%
-%% Draft manuscript for Journal of Cheminformatics. Sections mirror the
-%% documentation in ../docs/. [TODO] marks text or numbers still to finalise
-%% against ../results/analysis/summary.md.
+%% Manuscript for Journal of Cheminformatics. Sections mirror the
+%% documentation in ../docs/. Numbers are checked against
+%% ../results/analysis/summary.md; the only remaining [TODO]s are the
+%% Zenodo DOI/release tag, filled in at acceptance (Declarations).
 
 \documentclass{bmcart}
 
@@ -70,8 +71,9 @@ plus three independent difficulty axes --- structural distance (four splits of
 increasing severity: three ECFP4 Butina-cluster cutoffs and the standard
 scaffold split), physicochemical extrapolation (three splits, with test sets
 drawn from progressively more property-outlying molecules), and chemical-space
-extrapolation (three splits, the same rank-based mechanism applied to a PCA
-embedding of the ECFP4 fingerprint instead of physicochemical descriptors).
+extrapolation (three splits, the same rank-based mechanism applied to a
+principal-component embedding of the ECFP4 fingerprint instead of
+physicochemical descriptors).
 Nine models --- four boosted-tree ensembles, a CatBoost
 tuned once on the scaffold split, three classical baselines, and a frozen
 chemical-language-model MLP --- are evaluated on all eight endpoints with five
@@ -81,7 +83,7 @@ scaffold split is never the top model across the whole difficulty sweep} --- som
 harder split unseats it every time. For five of the eight the churn stays inside
 the tree-ensemble family; for three (\texttt{BBB\_Martins},
 \texttt{Clearance\_Hepatocyte\_AZ}, \texttt{Half\_Life\_Obach}) the tree lead
-itself is overturned by a ChemBERTa-embedding MLP or SVM, and the full-ranking
+itself is overturned by ChemBERTa + MLP or SVM, and the full-ranking
 Spearman correlation with the scaffold order drops to $\rho=0.28$--$0.57$; in
 every one of these three cases the overturn happens on the
 physicochemical-extrapolation axis specifically, while the chemical-space axis's
@@ -115,6 +117,7 @@ on.
 \kwd{data splitting}
 \kwd{scaffold split}
 \kwd{model evaluation}
+\kwd{applicability domain}
 \kwd{Therapeutics Data Commons}
 \end{keyword}
 \end{abstractbox}
@@ -165,8 +168,9 @@ There is no prior work on this; to examine it, this study runs, relative to
 alternative, UMAP clustering, for virtual screening), a continuous difficulty
 sweep along three independent axes across eight TDC ADMET endpoints (four
 classification, four regression) and asks specifically how the
-\emph{leaderboard ranking} moves and how that depends on which axis the
-difficulty is built from.
+\emph{leaderboard ranking} moves, how that depends on which axis the
+difficulty is built from, and, from those results, what a practitioner
+selecting a model off such a leaderboard can practically do about it.
 
 
 \section*{Methods}
@@ -238,13 +242,13 @@ fingerprint itself, which the third axis below does directly.
 the property axis: the same tail-pool-then-sample mechanism, but outlyingness
 is Euclidean distance from the centroid of a whitened PCA embedding of the
 ECFP4 fingerprint (components retaining $\geq 80\%$ of the bit-vector
-variance), rather than of the 8 physicochemical descriptors. Whitening (each
+variance), rather than of the eight physicochemical descriptors. Whitening (each
 retained component divided by its own standard deviation) gives every
 direction equal weight after PCA has already decorrelated them --- the
 covariance-aware treatment the property axis lacked. Unlike the compact
 physicochemical space, structural variance is not concentrated in a few
 directions: 80\% coverage needs roughly 150--280 of the available components,
-depending on the endpoint, versus 2 for 73.5\% of the 8-descriptor space. This
+depending on the endpoint, versus 2 for 73.5\% of the eight-descriptor space. This
 axis directly operationalises, as a continuous rank-based sweep, the
 ``chemical space'' alternative to scaffold splits that Guo et al.\
 \cite{guo2024scaffold} use UMAP clustering for.
@@ -308,8 +312,9 @@ difference, and (iii) fit a mixed-effects model
 \texttt{score}~$\sim$~\texttt{difficulty}~$\times$~\texttt{axis} on the nine
 parametrised splits (random per-model intercept and slope, per-seed variance
 component). The primary test is a joint likelihood-ratio test (maximum-likelihood
-fit, full model against a model without the interaction term, $df=2$) of whether
-the score--difficulty slope depends on axis identity at all, which generalises to
+fit, full model against a model without the interaction term, $\mathrm{df}=2$)
+of whether
+the score-vs-difficulty slope depends on axis identity at all, which generalises to
 any number of axes rather than fixing one pairwise contrast; the individual
 \texttt{difficulty:axis[T.*]} coefficients (restricted-maximum-likelihood fit,
 relative to the \texttt{property} reference level) are reported alongside as
@@ -326,11 +331,12 @@ unseats it every time, on at least one of the three axes. The number of distinct
 models that hold rank 1 on at least one split ranges from 2 to 5 per endpoint.
 For five of the eight (\texttt{HIA\_Hou}, \texttt{Pgp\_Broccatelli}, \texttt{hERG},
 \texttt{Clearance\_Microsome\_AZ}, \texttt{VDss\_Lombardo}) the churn stays
-\emph{inside} the tree-ensemble family --- the top ranks remain trees. For three
+\emph{inside} the tree-ensemble family --- the top ranks remain trees (Figure~\ref{fig:ranking}).
+For three
 (\texttt{BBB\_Martins}, \texttt{Clearance\_Hepatocyte\_AZ},
 \texttt{Half\_Life\_Obach}) the tree lead itself is overturned by ChemBERTa + MLP
 or SVM, and the full-ranking Spearman correlation with the scaffold order drops
-to $\rho = 0.28$--$0.57$. \textbf{In every one of these three cases the overturn
+to $\rho = 0.28$--$0.57$ (Figure~\ref{fig:degradation}). \textbf{In every one of these three cases the overturn
 happens on the physicochemical-extrapolation axis specifically}
 (\texttt{property\_0.25}): across all eight endpoints, \texttt{chemspace\_0.25}
 (the chemical-space-extrapolation axis's hardest rung) never displaces the
@@ -411,7 +417,7 @@ Neither variant tops a single split.
 are untuned. \textbf{Tuning raises the level, not the robustness.} Where the
 search found a better configuration it improved absolute scores substantially ---
 on \texttt{Clearance\_Hepatocyte\_AZ} \texttt{catboost\_tuned} becomes the single
-best model on \emph{six of the eleven splits} including scaffold, and on
+best model on \emph{six of the 11 splits} including scaffold, and on
 \texttt{HIA\_Hou} it is (tied for) best on scaffold --- but its degradation slope
 tracks untuned CatBoost on every endpoint (\texttt{BBB\_Martins} $-0.32$ vs
 $-0.29$; \texttt{Clearance\_Hepatocyte\_AZ} $-1.00$ vs $-1.05$;
@@ -421,11 +427,10 @@ axes), and it still loses its lead on the hardest splits. The fragility of tree 
 a property of the model class here, not of the (light, fixed) hyperparameters.
 
 \subsection*{Does the split axis itself change the outcome?}
-\label{sec:axis}
 A mixed-effects model \texttt{score}~$\sim$~\texttt{difficulty}~$\times$~\texttt{axis}
 (axis: structural / property / chemspace; random per-model intercept and slope,
 per-seed variance component) tests, via a joint likelihood-ratio test
-($\mathrm{df}=2$: does the score--difficulty slope depend on axis identity at
+($\mathrm{df}=2$: does the score-vs-difficulty slope depend on axis identity at
 all, jointly across both axis contrasts), whether \textbf{which axis} a split's
 difficulty comes from changes the outcome. It is \textbf{significant for six of
 the eight endpoints} (Table~\ref{tab:interaction}), and \textbf{six of eight
@@ -457,7 +462,7 @@ endpoints alone.
 \centering
 \caption{The joint \texttt{difficulty:axis} likelihood-ratio test
 ($\mathrm{df}=2$) per endpoint, and which axis has the steepest
-score--difficulty slope where the test is significant.}
+score-vs-difficulty slope where the test is significant.}
 \label{tab:interaction}
 \begin{tabular}{lrrl}
 \hline
@@ -475,8 +480,9 @@ Endpoint & $\chi^2$ & $p$ & hardest axis \\
 \end{tabular}
 \end{table}
 
-Descriptively, the three axes' hardest splits do not always agree on model
-order, and which axis is the odd one out differs by endpoint. On
+Descriptively (Figure~\ref{fig:axis}), the three axes' hardest splits do not
+always agree on model order, and which axis is the odd one out differs by
+endpoint. On
 \texttt{BBB\_Martins}, the structural and chemical-space hard ends agree
 closely ($\rho = 0.85$) while each disagrees sharply with the property hard end
 ($\rho = 0.37$, $\rho = 0.23$) --- consistent with \texttt{property\_0.25} being
@@ -503,7 +509,6 @@ models by ROC-AUC vs by accuracy agrees with mean $\rho = 0.92$ over the four
 classification endpoints.
 
 \subsection*{Practical implications: improving generalisation to novel compounds}
-\label{sec:practical}
 The results above converge on a single, actionable problem: neither ``which
 axis is hardest'' nor ``which model is most robust on it'' can be read off a
 scaffold-split leaderboard, and both vary by endpoint. Three responses follow
@@ -563,8 +568,8 @@ primary metric remain perfectly confounded (classification is always ROC-AUC,
 regression always Spearman $\rho$), so a metric-driven explanation for any one
 endpoint's axis direction cannot be ruled out; but no such explanation could
 produce three different ``hardest axes'' among the three classification
-endpoints alone (Section~\ref{sec:axis}), which argues against a simple
-task-type or metric story. Only 5 seeds per split (TDC's own convention), so the
+endpoints alone (see ``Does the split axis itself change the outcome?''
+above), which argues against a simple task-type or metric story. Only 5 seeds per split (TDC's own convention), so the
 seed-bootstrap CIs and the mixed-effects models' per-seed variance component are
 built on a coarse resample; more seeds would sharpen them but requires
 re-running the full grid. \texttt{catboost\_tuned} addresses the untuned-tree objection for CatBoost only,
@@ -584,7 +589,7 @@ so it cannot attribute a molecule's outlyingness to a specific property and is
 not equivalent to sweeping each property independently; a single-property
 sweep was not tested here, and while a covariance-aware (whitened-PCA) distance
 is tested on the fingerprint via the chemical-space axis, the analogous
-treatment of the 8 physicochemical descriptors themselves was not.
+treatment of the eight physicochemical descriptors themselves was not.
 \texttt{hERG} is the small ($n \approx 650$) TDC \texttt{Tox}
 set; \texttt{VDss\_Lombardo} and \texttt{Half\_Life\_Obach} are
 $\log_{10}$-transformed.
@@ -624,9 +629,10 @@ reshuffling documented above.
 \section*{List of abbreviations}
 ADMET: absorption, distribution, metabolism, excretion, toxicity;
 AUROC / ROC-AUC: area under the receiver operating characteristic curve;
-CLM: chemical language model; ECFP4: extended-connectivity fingerprint,
-diameter 4; MLP: multilayer perceptron; QSAR: quantitative
-structure--activity relationship; TDC: Therapeutics Data Commons.
+ECFP4: extended-connectivity fingerprint, diameter 4; MLP: multilayer
+perceptron; PCA: principal component analysis; QSAR: quantitative
+structure--activity relationship; SVM: support vector machine; TDC:
+Therapeutics Data Commons.
 
 \section*{Declarations}
 
@@ -651,8 +657,8 @@ model: the exact train/valid/test indices and nearest-neighbour-similarity
 values for every split, the per-split difficulty summaries, the tuned
 CatBoost hyperparameters, the flat per-cell metric table
 (\texttt{results/raw\_metrics/all\_metrics.csv}), the post-hoc ensemble
-predictions and per-axis robustness ranking behind
-Section~\ref{sec:practical} (\texttt{results/analysis/ensemble\_metrics.csv},
+predictions and per-axis robustness ranking behind the ``Practical
+implications'' discussion (\texttt{results/analysis/ensemble\_metrics.csv},
 \texttt{results/analysis/ensemble\_summary.csv}), and a record of the exact
 package versions and git commit used to produce the committed results
 (\texttt{results/analysis/run\_metadata.json}). A dedicated test
@@ -699,6 +705,7 @@ regression) against split difficulty ($1-\mathrm{median}$ test-set
 nearest-neighbour Tanimoto similarity to train). Thick lines: model-family
 means; thin lines: individual models; dashed vertical: the standard scaffold
 split. Source: \texttt{results/figures/degradation.png}.}
+\label{fig:degradation}
 \end{figure}
 
 \begin{figure}[h!]
@@ -706,6 +713,7 @@ split. Source: \texttt{results/figures/degradation.png}.}
 Rank (1 = best) of each model on each split, with splits ordered by measured
 difficulty (easy $\rightarrow$ hard). Source:
 \texttt{results/figures/ranking\_stability.png}.}
+\label{fig:ranking}
 \end{figure}
 
 \begin{figure}[h!]
@@ -721,18 +729,21 @@ Table~\ref{tab:interaction}). Source:
 \label{fig:axis}
 \end{figure}
 
-\section*{Tables}
-% [TODO] Table 1: per-split family-mean scores + best model                 (rankings.csv)
-%        Table 2: rank correlation vs scaffold (+ 95% CI) per split         (rank_correlation.csv)
-%        Table 3: robustness slopes per model (+ 95% CI)                   (robustness_slopes.csv)
-%        Table 4: axis-specific robustness slopes (+ 95% CI)               (axis_robustness_slopes.csv)
-%        Table 5: matched-rung axis comparison (+ 95% CI, significance)    (axis_matched_comparison.csv)
-% built from results/analysis/*.csv
-
 \section*{Additional Files}
-\subsection*{Additional file 1 --- Full per-cell metrics}
-CSV, \texttt{results/analysis/} (rankings, rank correlation, pairwise dominance,
-robustness slopes) plus \texttt{results/raw\_metrics/all\_metrics.csv}.
+\subsection*{Additional file 1 --- Full analysis tables}
+The single in-text table (Table~\ref{tab:interaction}) reports only the
+axis-interaction test; the per-split rankings, rank correlations,
+robustness slopes, axis-specific slopes, and matched-rung axis comparisons
+that support the numbers quoted throughout Results and discussion are
+provided as CSV files rather than reproduced as static tables, since each
+covers all eight endpoints and nine models at once:
+\texttt{results/analysis/rankings.csv},
+\texttt{rank\_correlation.csv}, \texttt{pairwise\_dominance.csv},
+\texttt{robustness\_slopes.csv}, \texttt{axis\_robustness\_slopes.csv},
+\texttt{axis\_matched\_comparison.csv}, and \texttt{endpoint\_pattern.csv},
+alongside the flat per-cell metric table
+\texttt{results/raw\_metrics/all\_metrics.csv}. All are version-controlled at
+\repo{} (see Availability of data and materials).
 
 \end{backmatter}
 \end{document}

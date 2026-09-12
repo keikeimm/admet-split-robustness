@@ -294,11 +294,12 @@ axis}(モデルごとのランダム切片+傾き、シードの分散成分)を
 スイープを通じて1位を取るモデルの種類数はエンドポイントごとに2--5であった。
 5エンドポイント(\texttt{HIA\_Hou}・\texttt{Pgp\_Broccatelli}・\texttt{hERG}・
 \texttt{Clearance\_Microsome\_AZ}・\texttt{VDss\_Lombardo})では入れ替わりは
-木アンサンブル\emph{内}にとどまり、上位数モデルは木のままだった。残る3
+木アンサンブル\emph{内}にとどまり、上位数モデルは木のままだった
+(図~\ref{fig:ranking})。残る3
 エンドポイント(\texttt{BBB\_Martins}・\texttt{Clearance\_Hepatocyte\_AZ}・
 \texttt{Half\_Life\_Obach})では木の優位そのものが ChemBERTa+MLP または SVM に
 覆され、全順位の scaffold との Spearman 順位相関は最難分割で
-$\rho = 0.28$--$0.57$ まで落ちた。\textbf{この3例はいずれも、物理化学的外挿軸
+$\rho = 0.28$--$0.57$ まで落ちた(図~\ref{fig:degradation})。\textbf{この3例はいずれも、物理化学的外挿軸
 (\texttt{property\_0.25})で起きている}:8エンドポイントすべてを通じて、
 \texttt{chemspace\_0.25}(chemical space 外挿軸の最難点)が木・アンサンブルの
 優位を覆すことは一度もなかった——\texttt{Clearance\_Hepatocyte\_AZ} では、
@@ -442,7 +443,7 @@ chemical space 軸、\texttt{Clearance\_Microsome\_AZ} と \texttt{VDss\_Lombard
 \end{tabular}
 \end{table}
 
-\paragraph{記述的な軸比較(主要2エンドポイント)。}
+\paragraph{記述的な軸比較(主要2エンドポイント、図~\ref{fig:axis})。}
 3軸の最難点は必ずしも順位で一致せず、どの軸が「外れ値」になるかはエンドポイント
 によって異なる。\texttt{BBB\_Martins} では、構造軸と chemical space 軸の
 最難点どうしはよく一致する($\rho=0.85$)一方、物理化学軸の最難点はそのどちらとも
@@ -652,6 +653,7 @@ Claude モデル、Anthropic 社)を用いて、データパイプライン・�
 テストの主指標(分類は ROC-AUC、回帰は Spearman $\rho$)を、分割難易度
 ($1-{}$テスト最近傍 Tanimoto 類似度の中央値)に対して示す。太線はモデル
 ファミリー平均、細線は個々のモデル、破線は標準スキャフォールド分割。}
+\label{fig:degradation}
 \end{figure}
 
 \begin{figure}[h!]
@@ -660,6 +662,7 @@ Claude モデル、Anthropic 社)を用いて、データパイプライン・�
 \caption{\textbf{分割ごとのモデル順位。}
 各モデルの各分割での順位(1が最良)。列は測定難易度の昇順(易しい$\rightarrow$
 難しい)。}
+\label{fig:ranking}
 \end{figure}
 
 \begin{figure}[h!]
@@ -676,12 +679,18 @@ Claude モデル、Anthropic 社)を用いて、データパイプライン・�
 \end{figure}
 
 
-\section*{表(未作成)}
-% [TODO] ../results/analysis/*.csv から作成
-%  表1: 分割ごとのファミリー平均スコア + 最良モデル              (rankings.csv)
-%  表2: scaffold に対する順位相関(95\% CI つき)                 (rank_correlation.csv)
-%  表3: モデルごとの頑健性の傾き(95\% CI つき)                  (robustness_slopes.csv)
-%  表4: 軸別の頑健性の傾き(構造 vs 物理化学、95\% CI つき)       (axis_robustness_slopes.csv)
-%  表5: 対応する3難易度水準での軸間の直接比較(95\% CI・有意性)  (axis_matched_comparison.csv)
+\section*{追加ファイル}
+\subsection*{追加ファイル1 --- 解析結果一式}
+本文中の表は交互作用検定の表(表~\ref{tab:interaction})のみである。
+分割ごとの順位・scaffold に対する順位相関・頑健性の傾き・軸別の頑健性の傾き・
+対応水準での軸間比較など、本文で引用した数値の根拠となる表は、いずれも
+8エンドポイント・9モデルを同時に扱うため静的な表としてではなく CSV として
+提供する:\texttt{results/analysis/rankings.csv}、
+\texttt{rank\_correlation.csv}、\texttt{pairwise\_dominance.csv}、
+\texttt{robustness\_slopes.csv}、\texttt{axis\_robustness\_slopes.csv}、
+\texttt{axis\_matched\_comparison.csv}、\texttt{endpoint\_pattern.csv}、
+およびセルごとの指標を平坦化した \texttt{results/raw\_metrics/all\_metrics.csv}。
+いずれも \url{https://github.com/keikeimm/admet-split-robustness} で
+バージョン管理されている(Availability of data and materials 参照)。
 
 \end{document}
