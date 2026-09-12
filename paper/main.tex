@@ -502,6 +502,59 @@ extrapolation) that its Spearman score does not flag. Conversely, ranking
 models by ROC-AUC vs by accuracy agrees with mean $\rho = 0.92$ over the four
 classification endpoints.
 
+\subsection*{Practical implications: improving generalisation to novel compounds}
+\label{sec:practical}
+The results above converge on a single, actionable problem: neither ``which
+axis is hardest'' nor ``which model is most robust on it'' can be read off a
+scaffold-split leaderboard, and both vary by endpoint. Three responses follow
+directly from this study's own methodology.
+
+\textbf{Profile candidate models along more than one axis before choosing
+one.} The recurring failure mode here is not that some models are
+inaccurate --- it is that a model's rank on the standard scaffold split does
+not predict its rank once the axis or the difficulty level changes. Running
+the same lightweight structural-, physicochemical-, and
+chemical-space-extrapolation splits used here against a small pool of
+candidate models, and preferring the one that is not the worst on any axis
+over the one that is best on the scaffold split alone, costs a handful of
+extra evaluations and directly addresses the reshuffling documented above.
+
+\textbf{Reuse the difficulty axes as applicability-domain diagnostics at
+deployment time, not only to build the benchmark.} Each axis is, by
+construction, a distance from the training set (nearest-neighbour Tanimoto
+for structure, Euclidean distance for physicochemical outlyingness,
+whitened-PCA distance for chemical space). Computing all three for a query
+compound and flagging predictions that fall in the extrapolating tail of any
+of them is a direct, low-cost way to know when a prediction should be
+trusted less, rather than reporting every prediction with the same implicit
+confidence --- exactly the applicability-domain question QSAR has asked of
+individual descriptor spaces for decades, applied here across three
+complementary notions of ``distance from what the model has seen.''
+
+\textbf{A simple, unweighted ensemble across model families is a cheap
+hedge, though not a cure.} We built a post-hoc mean-prediction ensemble
+across all nine core models directly from this study's own committed raw
+predictions (no retraining) and re-ran the robustness analysis on it
+(\texttt{experiments/build\_ensemble.py}). Pooling across the three axes, the
+ensemble's overall degradation slope ranks, across the eight endpoints,
+between 1st and 9th of the 10 candidates (mean rank $4.6$, vs.\ $5.5$
+expected under no effect) and is never last. Broken down by individual axis
+(32 endpoint $\times$ axis combinations), it is the single flattest candidate
+in 4 of 32 and the steepest in only 1 of 32 --- essentially never the best
+choice, but also essentially never the worst, which is precisely the useful
+property when the hardest axis cannot be predicted in advance. This comes at
+a cost: averaging in weaker, higher-variance members (\texttt{knn},
+\texttt{linear}) dilutes what a curated or performance-weighted ensemble of
+just the stronger models might achieve; that comparison was not run here and
+is a natural next step.
+
+Data-centric interventions --- active learning that preferentially samples
+structurally or physicochemically extrapolative compounds during a
+design-make-test-analyse cycle, or explicit uncertainty quantification (e.g.\
+conformal prediction) calibrated per axis --- are also promising and are not
+tested in this study; the axis-profiling and applicability-domain framing
+above is offered as a low-cost first step, not a complete answer.
+
 \subsection*{Limitations}
 Eight endpoints (four classification, four regression) --- enough to retire the
 two-endpoint ``regression is less stable'' claim, but still small for the
@@ -597,7 +650,10 @@ intermediate artefacts needed to audit the results without re-running any
 model: the exact train/valid/test indices and nearest-neighbour-similarity
 values for every split, the per-split difficulty summaries, the tuned
 CatBoost hyperparameters, the flat per-cell metric table
-(\texttt{results/raw\_metrics/all\_metrics.csv}), and a record of the exact
+(\texttt{results/raw\_metrics/all\_metrics.csv}), the post-hoc ensemble
+predictions and per-axis robustness ranking behind
+Section~\ref{sec:practical} (\texttt{results/analysis/ensemble\_metrics.csv},
+\texttt{results/analysis/ensemble\_summary.csv}), and a record of the exact
 package versions and git commit used to produce the committed results
 (\texttt{results/analysis/run\_metadata.json}). A dedicated test
 (\texttt{tests/test\_grid\_integrity.py}) checks that committed table for
