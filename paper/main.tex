@@ -53,8 +53,9 @@ train/test split?}
 \begin{abstractbox}
 \begin{abstract}
 \parttitle{Background}
-The Therapeutics Data Commons (TDC) ADMET benchmark \cite{huang2021tdc} is the
-standard reference suite for ADMET property prediction: it is the leaderboard
+The Therapeutics Data Commons (TDC) benchmark for ADMET (absorption,
+distribution, metabolism, excretion, toxicity) property prediction
+\cite{huang2021tdc} is the standard reference suite: it is the leaderboard
 against which essentially every recent gradient-boosted-tree and
 tabular-foundation-model ADMET method reports results
 \cite{tian2022admetboost,notwell2023fingerprints,pinto2025tabpfn,benhicham2026tabpfn}.
@@ -68,22 +69,24 @@ boundary is placed.
 We re-evaluate model rankings on eight TDC ADMET endpoints (four classification,
 four regression) under eleven train/test splits: an unbiased random baseline,
 plus three independent difficulty axes --- structural distance (four splits of
-increasing severity: three ECFP4 Butina-cluster cutoffs and the standard
-scaffold split), physicochemical extrapolation (three splits, with test sets
-drawn from progressively more property-outlying molecules), and chemical-space
-extrapolation (three splits, the same rank-based mechanism applied to a
-principal-component embedding of the ECFP4 fingerprint instead of
-physicochemical descriptors).
+increasing severity: three extended-connectivity-fingerprint (ECFP4)
+Butina-cluster cutoffs and the standard scaffold split), physicochemical
+extrapolation (three splits, with test sets drawn from progressively more
+property-outlying molecules), and chemical-space extrapolation (three splits,
+the same rank-based mechanism applied to a principal-component embedding of
+the ECFP4 fingerprint instead of physicochemical descriptors).
 Nine models --- four boosted-tree ensembles, a CatBoost
 tuned once on the scaffold split, three classical baselines, and a frozen
-chemical-language-model MLP --- are evaluated on all eight endpoints with five
+chemical-language model with a multilayer-perceptron (MLP) head --- are
+evaluated on all eight endpoints with five
 seeds per split; two TabPFN variants are added on two anchor
 endpoints. \textbf{For all eight endpoints the model that tops the standard
 scaffold split is never the top model across the whole difficulty sweep} --- some
 harder split unseats it every time. For five of the eight the churn stays inside
 the tree-ensemble family; for three (\texttt{BBB\_Martins},
 \texttt{Clearance\_Hepatocyte\_AZ}, \texttt{Half\_Life\_Obach}) the tree lead
-itself is overturned by ChemBERTa + MLP or SVM, and the full-ranking
+itself is overturned by ChemBERTa + MLP or a support vector machine (SVM), and
+the full-ranking
 Spearman correlation with the scaffold order drops to $\rho=0.28$--$0.57$; in
 every one of these three cases the overturn happens on the
 physicochemical-extrapolation axis specifically, while the chemical-space axis's
@@ -297,7 +300,7 @@ structural and property axes rather than extended to the chemical-space axis). T
 for regression; the cross-endpoint tables use the nine-model grid common to all
 endpoints, with TabPFN reported separately. For each split we compute the model
 ranking, the Spearman rank correlation of that ranking against the scaffold-split
-ranking (seed-bootstrap 95\% CI), pairwise model dominance with flip detection,
+ranking (seed-bootstrap 95\% confidence interval, CI), pairwise model dominance with flip detection,
 and the OLS slope of score against difficulty per model (a bootstrap-CI
 robustness coefficient). To test whether the split \emph{axis} itself matters,
 independent of difficulty level, we additionally (i) recompute the robustness
@@ -532,9 +535,10 @@ whitened-PCA distance for chemical space). Computing all three for a query
 compound and flagging predictions that fall in the extrapolating tail of any
 of them is a direct, low-cost way to know when a prediction should be
 trusted less, rather than reporting every prediction with the same implicit
-confidence --- exactly the applicability-domain question QSAR has asked of
-individual descriptor spaces for decades, applied here across three
-complementary notions of ``distance from what the model has seen.''
+confidence --- exactly the applicability-domain question quantitative
+structure--activity relationship (QSAR) modelling has asked of individual
+descriptor spaces for decades, applied here across three complementary
+notions of ``distance from what the model has seen.''
 
 \textbf{A simple, unweighted ensemble across model families is a cheap
 hedge, though not a cure.} We built a post-hoc mean-prediction ensemble
@@ -629,6 +633,7 @@ reshuffling documented above.
 \section*{List of abbreviations}
 ADMET: absorption, distribution, metabolism, excretion, toxicity;
 AUROC / ROC-AUC: area under the receiver operating characteristic curve;
+CI: confidence interval;
 ECFP4: extended-connectivity fingerprint, diameter 4; MLP: multilayer
 perceptron; PCA: principal component analysis; QSAR: quantitative
 structure--activity relationship; SVM: support vector machine; TDC:
