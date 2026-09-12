@@ -52,7 +52,18 @@ Discovery and Development.*** NeurIPS 2021, Datasets and Benchmarks track.
 
 ---
 
-**[4] Guo, Hernández-Hernández, Ballester (Imperial College London).
+**[4] Bemis, Murcko. *The Properties of Known Drugs. 1. Molecular
+Frameworks.*** J. Med. Chem. 39(15), 2887–2893 (1996). DOI 10.1021/jm9602928.
+
+- The original paper defining a molecule's "scaffold" as its ring systems and
+  the linkers connecting them (side chains removed) — the framework TDC's
+  scaffold split assigns molecules to groups by.
+- Supports: naming the specific structural definition ("Bemis–Murcko
+  scaffold") behind TDC's standard split (motivation §1).
+
+---
+
+**[5] Guo, Hernández-Hernández, Ballester (Imperial College London).
 *Scaffold Splits Overestimate Virtual Screening Performance.*** arXiv:2406.00873,
 2 June 2024. <https://arxiv.org/abs/2406.00873>
 
@@ -83,7 +94,7 @@ warrant the marginal support it added.)
 
 ## Model-choice justification (cited in [`related-work.md`](related-work.md))
 
-**[5] Tian, Ketkar, Tao. *ADMETboost: a web server for accurate ADMET
+**[6] Tian, Ketkar, Tao. *ADMETboost: a web server for accurate ADMET
 prediction.*** J. Mol. Model. 28, 408 (2022). Based on the winning entry to the
 2022 TDC ADMET prediction challenge.
 
@@ -92,7 +103,7 @@ prediction.*** J. Mol. Model. 28, 408 (2022). Based on the winning entry to the
 - Supports: gradient-boosted trees as the repeatedly validated TDC ADMET
   front-runner.
 
-**[6] Notwell & Wood. *ADMET property prediction through combinations of
+**[7] Notwell & Wood. *ADMET property prediction through combinations of
 molecular fingerprints.*** arXiv:2310.00174, 29 September 2023.
 <https://arxiv.org/abs/2310.00174>
 
@@ -103,7 +114,7 @@ molecular fingerprints.*** arXiv:2310.00174, 29 September 2023.
   top-3 16/22). **Verified** against the paper.
 - Supports: tree ensembles / classical models over contemporary DL on TDC ADMET.
 
-**[7] Hollmann, Müller, Purucker, Krishnakumar, Körfer, Hoo, Schirrmeister,
+**[8] Hollmann, Müller, Purucker, Krishnakumar, Körfer, Hoo, Schirrmeister,
 Hutter. *Accurate predictions on small data with a tabular foundation model.***
 Nature 637, 319–326 (2025). DOI 10.1038/s41586-024-08328-6.
 
@@ -115,7 +126,7 @@ Nature 637, 319–326 (2025). DOI 10.1038/s41586-024-08328-6.
   the "TabPFN ≈ CatBoost" picture only on the standard split; past it TabPFN's
   robustness is tree-like (see `results.md`).*
 
-**[8] Pinto. *Superior Molecular Representations from Intermediate Encoder
+**[9] Pinto. *Superior Molecular Representations from Intermediate Encoder
 Layers.*** arXiv:2506.06443, 6 June 2025 (v1).
 <https://arxiv.org/abs/2506.06443>
 
@@ -132,7 +143,7 @@ Layers.*** arXiv:2506.06443, 6 June 2025 (v1).
   *This study reproduces "TabPFN ≈ CatBoost" on `scaffold` (both anchor
   endpoints, within one seed SD).*
 
-**[9] Ben Hicham, Rittig, Grohe, Mitsos. *Tabular foundation models for
+**[10] Ben Hicham, Rittig, Grohe, Mitsos. *Tabular foundation models for
 in-context prediction of molecular properties.*** arXiv:2604.16123, 17 April
 2026 (v1). <https://arxiv.org/abs/2604.16123>
 
@@ -145,7 +156,7 @@ in-context prediction of molecular properties.*** arXiv:2604.16123, 17 April
 - **Condition:** a *good* (learned) molecular representation, not raw
   fingerprints.
 - Supports: TabPFN + representation over tree ensembles on molecular benchmarks.
-  *This study's `tabpfn` uses PCA-compressed fingerprints (does not test [9]);
+  *This study's `tabpfn` uses PCA-compressed fingerprints (does not test [10]);
   `tabpfn_chemberta` uses the ChemBERTa embeddings and does. Result: partial
   reproduction — on the regression endpoint the ChemBERTa representation gives
   TabPFN the flattest degradation slope of any model (robustness parity with
