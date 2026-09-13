@@ -175,30 +175,37 @@ TDC の生データは重複構造を含むため、全 SMILES を RDKit で正�
 全分割は 70/10/20(訓練/検証/テスト)で、各分割を5シード生成し、8エンドポイント
 すべてに適用した。内訳は、偏りのない \texttt{random} 分割1つに加え、独立な
 3つの難易度軸である。3スイープとも8エンドポイントで難易度は単調に増加する。
+2つのメカニズムを図~\ref{fig:axisdiagram}に模式的に示す。末尾の数値が意味する
+ものは軸ごとに異なる点に注意されたい:\texttt{cluster\_t} では Tanimoto
+類似度カットオフそのものだが、\texttt{property\_tail}/\texttt{chemspace\_tail}
+では外れ値テールの割合であり、両者は共通の数値尺度ではない——軸をまたぐ難易度
+の対応づけは、後述する「対応水準(matched rungs)」で別途行う。
 
 \paragraph{ベースライン:random}\quad
 一様ランダムな振り分けで、構造・物性いずれの方向にも意図的な偏りを加えない。
 そのため難易度ゼロの自然な基準点であり、各軸内で頑健性の傾きを推定する際の
 共通アンカーとして用いる(下記参照)が、いずれの軸の1段でもない。
 
-\paragraph{軸1:構造的距離(4分割:\texttt{cluster\_0.8}、\texttt{cluster\_0.6}、
-\texttt{cluster\_0.4}、\texttt{scaffold})}\quad
+\paragraph{軸1:構造的距離(4分割:\texttt{cluster\_0.8/0.6/0.4}、\texttt{scaffold})}\quad
 ECFP4 上の Butina クラスタリング(距離カットオフ $1-t$)\cite{butina1999clustering}
-で分子を多数のクラスタに分ける。分割を作る際は、クラスタを分割のシード値で
+で分子を多数のクラスタに分け、テスト分子が訓練分子とほぼ同一になることを
+防ぐ——これはランダム分割がもたらす状況であり、記憶(memorization)を
+真の汎化であるかのように過大評価させることが知られている
+\cite{wallach2018memorization}。分割を作る際は、クラスタを分割のシード値で
 シャッフルし、その順に\textbf{クラスタ丸ごと}、テストが20\%・バリデーションが
 10\%を超えない範囲で詰めていき、残りを訓練とする(クラスタが境界をまたぐ
-ことはない)。難易度は「最も異なるクラスタを意図的にテストへ選ぶ」結果ではなく、
-$t$ が小さいほど少数の大きなクラスタへ統合され、類似分子の近傍がまとまって
-片側に寄りやすくなることで\emph{付随的に}生じる。\texttt{scaffold} は
+ことはない)。難易度は\emph{付随的に}生じる:$t$ が小さいほど少数の大きな
+クラスタへ統合され、類似分子の近傍がまとまって片側に寄りやすくなる。
+\texttt{scaffold} は
 Butina クラスタの代わりにスキャフォールド群を使う以外は同じ手続きで生成される、
 TDC 実装の Bemis--Murcko スキャフォールド分割(リーダーボードの基準)である。
 
-\paragraph{軸2:物理化学的外挿(3分割:\texttt{property\_0.6}、
-\texttt{property\_0.4}、\texttt{property\_0.25})}\quad
-こちらは軸1とは異なる、\emph{順位に基づく}手続きを用いる。各分子の
-「外れ度」を、標準化した8記述子空間(分子量、cLogP、TPSA、水素結合供与体数・
-受容体数、回転可能結合数、FractionCSP3、芳香環数)における訓練集合重心からの
-ユークリッド距離として定義する\cite{sahigara2012applicability}。分子を外れ度で
+\paragraph{軸2:物理化学的外挿(3分割:\texttt{property\_0.6/0.4/0.25})}\quad
+この軸は、QSAR における適用範囲(applicability domain)という古典的な概念
+\cite{sahigara2012applicability}を、連続的な\emph{順位に基づく}手続きとして
+具体化したものである:各分子の「外れ度」を、標準化した8記述子空間(分子量、
+cLogP、TPSA、水素結合供与体数・受容体数、回転可能結合数、FractionCSP3、
+芳香環数)における訓練集合重心からのユークリッド距離として定義する。分子を外れ度で
 順位付けし、最も外れた \texttt{tail} 割合を候補プールとして、そこからテストを
 サンプリングする(訓練・バリデーションは残りからランダムに分ける;
 \texttt{tail} が小さいほど極値に集中する)。フィンガープリントに基づかないため、
@@ -207,15 +214,14 @@ TDC 実装の Bemis--Murcko スキャフォールド分割(リーダーボード
 ただし8記述子を1つの距離にまとめることは、それらを等しい重みで互いに
 独立とみなすことを意味するが、実際には全8エンドポイントで28通り中10通りの
 記述子ペアが $|r|\geq 0.5$(最大 $r=0.88$)、第1・第2主成分だけで分散の
-73.5\% を説明する(\texttt{experiments/check\_property\_descriptors.py})。
+73.5\% を説明する。
 つまり合成距離は少数の潜在因子(サイズ・極性、LogP・芳香族性)に支配されており、
 どの物性が外れ度を駆動しているかは特定できない。全8エンドポイントに同一に
 使える単一尺度が必要だったためこの方式を採ったが、単一物性ごとのスイープの
 方が解釈しやすく、本研究では未検証である(限界の節を参照)。共分散を考慮した
 距離については、フィンガープリント側で軸3が実際に採用している。
 
-\paragraph{軸3:chemical space 外挿(3分割:\texttt{chemspace\_0.6}、
-\texttt{chemspace\_0.4}、\texttt{chemspace\_0.25})}\quad
+\paragraph{軸3:chemical space 外挿(3分割:\texttt{chemspace\_0.6/0.4/0.25})}\quad
 軸2の構造版にあたる:同じ「候補プールからテストをサンプリングする」手続きを
 使うが、外れ度は8個の物理化学的記述子ではなく、ECFP4 フィンガープリントの
 白色化 PCA 埋め込み(ビットベクトルの分散の80\%以上を説明する成分を保持)に
@@ -230,8 +236,7 @@ Guo ら\cite{guo2025umap}が UMAP クラスタリングで提案した「chemica
 直接具体化したものである。各分割(全3軸)について、テスト分子ごとに訓練集合
 への最近傍 Tanimoto 類似度を求め、その分布の中央値を用いて難易度を
 $1-\mathrm{median}$ と定義する。8エンドポイントすべてで、3スイープとも
-難易度は単調に増加することを確認した
-(\texttt{experiments/check\_splits.py})。
+難易度は単調に増加することを確認した。
 
 \subsection{モデル}
 
@@ -543,7 +548,7 @@ Spearman $\rho$ はこれを示さない。順位指標と生スケール指標�
 \textbf{モデルファミリーをまたぐ単純な等重みアンサンブルは、安価な保険には
 なるが万能薬ではない。} 本研究自身がコミット済みの生の予測値から
 (再学習なしで)、9つの主要モデル全体の事後的な平均予測アンサンブルを構築し、
-同じ頑健性解析をかけ直した(\texttt{experiments/build\_ensemble.py})。
+同じ頑健性解析をかけ直した。
 3軸をプールした全体の劣化傾きで見ると、アンサンブルの順位は8エンドポイントを
 通じて10候補中1位から9位の範囲に収まり(平均順位 $4.6$、効果なしの場合の
 期待値は $5.5$)、一度も最下位にならない。軸ごとに分解した32通り
@@ -653,8 +658,7 @@ Arm Cortex-A76 @ 2.4\,GHz、RAM 8\,GB、aarch64 Debian~13)、GPU なしで実行
 (\texttt{results/analysis/ensemble\_metrics.csv}、
 \texttt{results/analysis/ensemble\_summary.csv})、
 および結果生成時のパッケージバージョンと git コミットの記録
-(\texttt{results/analysis/run\_metadata.json})。専用テスト
-(\texttt{tests/test\_grid\_integrity.py})がこの表に欠損・重複・範囲外の
+(\texttt{results/analysis/run\_metadata.json})。専用テストがこの表に欠損・重複・範囲外の
 セルがないかを検証し、継続的インテグレーション(CI)が push のたびに
 高速テストスイートと分割の健全性チェックを自動実行する。
 
@@ -687,6 +691,19 @@ Claude モデル、Anthropic 社)を用いて、データパイプライン・�
 
 \begin{figure}[h!]
 \centering
+\includegraphics[width=\linewidth]{../results/figures/axis_diagram.png}
+\caption{\textbf{各軸が分子を訓練・検証・テストへどう振り分けるかの模式図。}
+(架空の点であり実データではない。)軸1(左):Butina クラスタまたは
+スキャフォールド群をシード値でシャッフルし、\emph{クラスタ丸ごと}訓練/検証/
+テストへ移す——クラスタが分割されることはない。軸2・3(中央・右):同じ
+順位に基づく手続きを2つの異なる特徴空間(物理化学的記述子 vs.\ ECFP4 の
+PCA 埋め込み)に適用したもの——訓練集合重心からのユークリッド距離で分子を
+順位付けし、最も外れたテールをテストに割り当てる。}
+\label{fig:axisdiagram}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
 \includegraphics[width=\linewidth]{../results/figures/degradation.png}
 \caption{\textbf{分割難易度に対する性能(全8エンドポイント)。}
 テストの主指標(分類は ROC-AUC、回帰は Spearman $\rho$)を、分割難易度
@@ -710,7 +727,7 @@ Claude モデル、Anthropic 社)を用いて、データパイプライン・�
 \caption{\textbf{構造軸・物理化学軸・chemical space 軸、難易度を揃えた比較
 (全8エンドポイント)。}
 構築上ほぼ対応する3つの難易度水準(mild/medium/hard)で、ファミリー平均
-スコアを構造的クラスタ軸(実線)・物理化学的外挿軸(破線)・chemical space
+スコアを構造距離軸(実線)・物理化学的外挿軸(破線)・chemical space
 外挿軸(点線)で並べる。曲線が分かれていれば軸そのものが精度を左右している
 (混合効果検定では8中6エンドポイントで有意、最も難しい軸はエンドポイント
 依存)。}

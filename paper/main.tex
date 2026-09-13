@@ -17,9 +17,19 @@
 \usepackage{url}
 
 %% BMC requires \includegraphics to be disabled on submission — figures go in
-%% as separate files, legends stay in the text. Comment out locally to preview.
-\def\includegraphic{}
-\def\includegraphics{}
+%% as separate files, legends stay in the text (bmcart.cls does not load
+%% graphicx at all, since the final submission never needs it). Toggle below:
+%% true previews figures inline for local review; set to false before the
+%% final BMC submission, which loads no graphicx and makes \includegraphics a
+%% no-op, matching what the journal expects.
+\newif\ifpreviewfigures
+\previewfigurestrue
+\ifpreviewfigures
+  \usepackage{graphicx}
+\else
+  \def\includegraphic{}
+  \def\includegraphics{}
+\fi
 
 \startlocaldefs
 \newcommand{\repo}{\texttt{github.com/keikeimm/admet-split-robustness}}
@@ -225,38 +235,45 @@ cluster splits would otherwise incur (e.g.\ 2030$\to$1965 molecules for
 All splits use a 70/10/20 train/valid/test fraction and are generated with five
 seeds each: an unbiased \texttt{random} baseline (uniform assignment, no
 structural or physicochemical bias in either direction), plus three
-independent difficulty axes, each built by a different mechanism.
+independent difficulty axes, each built by a different mechanism
+(Figure~\ref{fig:axisdiagram} illustrates the two mechanisms schematically).
+The trailing number means something different per axis --- a Tanimoto
+similarity cutoff for \texttt{cluster\_t}, an outlier-tail fraction for
+\texttt{property\_tail}/\texttt{chemspace\_tail} --- so the two are not on a
+common numeric scale; cross-axis difficulty is instead equated separately via
+the matched rungs described below.
 
-\paragraph{Structural-distance axis (\texttt{cluster\_0.8}, \texttt{cluster\_0.6},
-\texttt{cluster\_0.4}, \texttt{scaffold}).} Butina clustering of ECFP4 at
+\paragraph{Structural-distance axis (\texttt{cluster\_0.8/0.6/0.4},
+\texttt{scaffold}).} Butina clustering of ECFP4 at
 distance cutoff $1-t$ \cite{butina1999clustering} partitions the molecules into
-clusters. To build a split, the clusters are shuffled by seed and poured, one
-whole cluster at a time, into test (up to 20\%) then validation (up to 10\%),
-with the remainder assigned to train; no cluster is ever divided. Difficulty
-is thus \emph{emergent}, not a deliberate choice of ``the most different''
-clusters for test: a lower $t$ merges more molecules into fewer, larger
-clusters, so whole neighbourhoods of similar compounds are more likely to move
-to one side together. \texttt{scaffold} is TDC's own Bemis--Murcko scaffold
-split, generated the same way with scaffold groups in place of clusters.
+clusters, so that no held-out molecule can be near-identical to a training one
+--- the random-split scenario shown to reward memorisation over genuine
+generalisation \cite{wallach2018memorization}. To build a split, the clusters
+are shuffled by seed and poured, one whole cluster at a time, into test (up to
+20\%) then validation (up to 10\%), with the remainder assigned to train; no
+cluster is ever divided. Difficulty is thus \emph{emergent}: a lower $t$
+merges more molecules into fewer, larger clusters, so whole neighbourhoods of
+similar compounds are more likely to move to one side together.
+\texttt{scaffold} is TDC's own Bemis--Murcko scaffold split, generated the
+same way with scaffold groups in place of clusters.
 
-\paragraph{Physicochemical-extrapolation axis (\texttt{property\_0.6},
-\texttt{property\_0.4}, \texttt{property\_0.25}).} This axis uses a different,
-\emph{rank-based} mechanism: every molecule's outlyingness is its Euclidean
-distance from the training-set centroid in a standardised eight-descriptor
-space (molecular weight, cLogP, TPSA, H-bond donors and acceptors, rotatable
-bonds, FractionCSP3, aromatic rings) \cite{sahigara2012applicability};
-molecules are ranked by outlyingness, the most outlying \texttt{tail} fraction
-becomes a candidate pool, and test is sampled from it (train/valid split
-randomly from the remainder; a smaller \texttt{tail} concentrates the pool
-further into the extremes). It is deliberately not fingerprint-based, so it
-also checks that ranking instability is not an artefact of the Tanimoto
-metric.
+\paragraph{Physicochemical-extrapolation axis (\texttt{property\_0.6/0.4/0.25}).}
+This axis operationalises
+the classic QSAR notion of applicability domain \cite{sahigara2012applicability}
+as a continuous, \emph{rank-based} mechanism: every molecule's outlyingness is
+its Euclidean distance from the training-set centroid in a standardised
+eight-descriptor space (molecular weight, cLogP, TPSA, H-bond donors and
+acceptors, rotatable bonds, FractionCSP3, aromatic rings); molecules are
+ranked by outlyingness, the most outlying \texttt{tail} fraction becomes a
+candidate pool, and test is sampled from it (train/valid split randomly from
+the remainder; a smaller \texttt{tail} concentrates the pool further into the
+extremes). It is deliberately not fingerprint-based, so it also checks that
+ranking instability is not an artefact of the Tanimoto metric.
 
 Collapsing eight descriptors into one distance treats them as equally weighted
 and independent, which they are not: pooled across all eight endpoints, 10 of
 28 descriptor pairs have $|r| \geq 0.5$ (up to $0.88$), and the first two
-principal components already explain 73.5\% of the variance
-(\texttt{experiments/check\_property\_descriptors.py}). The combined distance
+principal components already explain 73.5\% of the variance. The combined distance
 is therefore dominated by a few latent factors (size/polarity;
 LogP/aromaticity) and cannot say which property drives a given molecule's
 outlyingness. We use it because it gives one difficulty scale applicable
@@ -265,8 +282,8 @@ covariance-aware distance (Mahalanobis) would be more interpretable per
 property but was not tested here (see Limitations) --- except on the
 fingerprint itself, which the third axis below does directly.
 
-\paragraph{Chemical-space-extrapolation axis (\texttt{chemspace\_0.6},
-\texttt{chemspace\_0.4}, \texttt{chemspace\_0.25}).} The structural analogue of
+\paragraph{Chemical-space-extrapolation axis (\texttt{chemspace\_0.6/0.4/0.25}).}
+The structural analogue of
 the property axis: the same tail-pool-then-sample mechanism, but outlyingness
 is Euclidean distance from the centroid of a whitened PCA embedding of the
 ECFP4 fingerprint (components retaining $\geq 80\%$ of the bit-vector
@@ -585,8 +602,8 @@ notions of ``distance from what the model has seen.''
 \textbf{A simple, unweighted ensemble across model families is a cheap
 hedge, though not a cure.} We built a post-hoc mean-prediction ensemble
 across all nine core models directly from this study's own committed raw
-predictions (no retraining) and re-ran the robustness analysis on it
-(\texttt{experiments/build\_ensemble.py}). Pooling across the three axes, the
+predictions (no retraining) and re-ran the robustness analysis on it.
+Pooling across the three axes, the
 ensemble's overall degradation slope ranks, across the eight endpoints,
 between 1st and 9th of the 10 candidates (mean rank $4.6$, vs.\ $5.5$
 expected under no effect) and is never last. Broken down by individual axis
@@ -711,8 +728,7 @@ predictions and per-axis robustness ranking behind the ``Practical
 implications'' discussion (\texttt{results/analysis/ensemble\_metrics.csv},
 \texttt{results/analysis/ensemble\_summary.csv}), and a record of the exact
 package versions and git commit used to produce the committed results
-(\texttt{results/analysis/run\_metadata.json}). A dedicated test
-(\texttt{tests/test\_grid\_integrity.py}) checks that committed table for
+(\texttt{results/analysis/run\_metadata.json}). A dedicated test checks the committed table for
 missing, duplicated, or out-of-range cells, and a continuous-integration
 workflow re-runs the fast test suite and the split sanity checks on every
 push.
@@ -749,6 +765,20 @@ Not applicable.
 \section*{Figures}
 
 \begin{figure}[h!]
+\includegraphics[width=\linewidth]{../results/figures/axis_diagram.png}
+\caption{\csentence{How each axis assigns molecules to train, validation, and
+test.} Schematic (synthetic points, not real data). Axis 1 (left): Butina
+clusters or scaffold groups are shuffled and moved whole into train/val/test
+--- no cluster is split. Axes 2--3 (centre, right): the same rank-based
+mechanism, molecules ranked by Euclidean distance from a training-set
+centroid and the outlying tail sampled into test, applied to two different
+feature spaces (physicochemical descriptors vs a PCA embedding of the ECFP4
+fingerprint). Source: \texttt{results/figures/axis\_diagram.png}.}
+\label{fig:axisdiagram}
+\end{figure}
+
+\begin{figure}[h!]
+\includegraphics[width=\linewidth]{../results/figures/degradation.png}
 \caption{\csentence{Performance versus split difficulty (all eight endpoints).}
 Test-set primary metric (ROC-AUC for classification, Spearman $\rho$ for
 regression) against split difficulty ($1-\mathrm{median}$ test-set
@@ -759,6 +789,7 @@ split. Source: \texttt{results/figures/degradation.png}.}
 \end{figure}
 
 \begin{figure}[h!]
+\includegraphics[width=\linewidth]{../results/figures/ranking_stability.png}
 \caption{\csentence{Model rank per split.}
 Rank (1 = best) of each model on each split, with splits ordered by measured
 difficulty (easy $\rightarrow$ hard). Source:
@@ -767,10 +798,11 @@ difficulty (easy $\rightarrow$ hard). Source:
 \end{figure}
 
 \begin{figure}[h!]
+\includegraphics[width=\linewidth]{../results/figures/axis_comparison.png}
 \caption{\csentence{Structural, physicochemical-extrapolation, and
 chemical-space-extrapolation axes, at matched difficulty.}
 Family-mean score at three difficulty rungs matched by construction across the
-three axes (mild/medium/hard), structural-cluster split (solid) vs
+three axes (mild/medium/hard), structural-distance split (solid) vs
 property-extrapolation split (dashed) vs chemical-space-extrapolation split
 (dotted), all eight endpoints. Divergent curves mean the axis changes the
 outcome (a significant mixed-effects interaction for six of eight endpoints,

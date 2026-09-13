@@ -50,8 +50,10 @@ artefact.
 ChemBERTa embeddings) never tops a split, though `tabpfn_chemberta` has the
 flattest `Clearance_Hepatocyte_AZ` degradation slope of any model (−0.20).
 
+![how each axis assigns train/val/test](results/figures/axis_diagram.png)
 ![performance vs split difficulty](results/figures/degradation.png)
 ![model rank per split](results/figures/ranking_stability.png)
+![the three axes at matched difficulty](results/figures/axis_comparison.png)
 
 ## Study design
 
@@ -77,7 +79,7 @@ independent difficulty axes:
 | chemical-space extrapolation (3) | `chemspace_0.6`, `chemspace_0.4`, `chemspace_0.25` | same tail-pool-then-sample mechanism as the property axis, but outlyingness is distance from centroid in a whitened PCA embedding of the ECFP4 fingerprint (≥80% of bit-vector variance retained) instead of the 8 descriptors |
 
 The property and chemical-space axes use a different, rank-based mechanism from
-the structural-cluster axis; the property axis is deliberately **not**
+the structural-distance axis; the property axis is deliberately **not**
 fingerprint-based (so it checks that any ranking instability is not an artefact
 of the Tanimoto metric), while the chemical-space axis *is* fingerprint-based,
 bridging the other two. Difficulty is quantified for every split as
@@ -168,7 +170,8 @@ admet-split-robustness/
     │                      # JSON records with raw predictions are not tracked
     ├── analysis/          # rankings, rank correlation, dominance, robustness
     │                      # slopes, summary.md, run_metadata.json (tracked)
-    └── figures/           # degradation.png, ranking_stability.png
+    └── figures/           # axis_diagram.png/.pdf, degradation.png,
+                           # ranking_stability.png, axis_comparison.png
 ```
 
 ## Reproduce

@@ -18,13 +18,14 @@ per-endpoint ``data/processed/<endpoint>/split_difficulty.csv`` (written by
     figures/degradation.png                score vs split difficulty, one line per model
     figures/ranking_stability.png          model rank vs split (ordered by difficulty)
     figures/axis_comparison.png            the three axes at matched difficulty, per family
+    figures/axis_diagram.png/.pdf          schematic of how each axis assigns train/val/test
 
 Both endpoint metrics are "higher is better" (ROC-AUC, Spearman), so rank 1 = best.
 With only three models the rank-correlation takes coarse values; the pairwise
 dominance table is the finer-grained view.
 
-The split sweep has three axes (structural-cluster, physicochemical-property,
-chemical-space-embedding). ``axis_robustness_slopes`` and
+The split sweep has three axes (structural-distance, physicochemical-extrapolation,
+chemical-space-extrapolation). ``axis_robustness_slopes`` and
 ``axis_matched_comparison`` ask directly whether *which axis* a given
 difficulty is reached along changes the measured accuracy, holding difficulty
 level roughly fixed.
@@ -42,6 +43,20 @@ import pandas as pd
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+
+# The multi-panel figures below are shrunk to the journal's narrow single-column
+# \textwidth (127mm) on the printed page, so default (~10pt) rcParams sizes
+# become illegible. Panels are also capped at 2 per row (see `_panel_grid`) to
+# keep the shrink factor moderate. These sizes are chosen so that, combined
+# with that narrower grid, printed text lands at roughly 7-9pt.
+plt.rcParams.update({
+    "font.size": 13,
+    "axes.titlesize": 15,
+    "axes.labelsize": 13,
+    "xtick.labelsize": 12,
+    "ytick.labelsize": 12,
+    "legend.fontsize": 12,
+})
 
 from src.data_loading import ENDPOINTS
 
@@ -543,7 +558,7 @@ def _family_legend(fig, present: set[str] | None = None):
     handles = [plt.Line2D([], [], color=FAMILY_COLOR[f], lw=2.5, label=f) for f in fams]
     fig.legend(
         handles=handles, loc="lower center", ncol=len(handles),
-        frameon=False, fontsize=9, bbox_to_anchor=(0.5, -0.01),
+        frameon=False, fontsize=13, bbox_to_anchor=(0.5, -0.01),
     )
 
 
@@ -552,7 +567,7 @@ def _difficulty_order(mep: pd.DataFrame) -> list[str]:
     return list(d.index)
 
 
-def _panel_grid(n: int, cell_w: float, cell_h: float, max_cols: int = 4):
+def _panel_grid(n: int, cell_w: float, cell_h: float, max_cols: int = 2):
     """A subplots grid that wraps to multiple rows for many endpoints. Returns
     ``(fig, axes_flat)`` with unused trailing axes already removed."""
     ncols = min(n, max_cols)
@@ -598,17 +613,17 @@ def figure_degradation(m: pd.DataFrame) -> Path:
 
         d_scaf = mep.loc[mep["method"] == REFERENCE, "difficulty"].mean()
         ax.axvline(d_scaf, color="0.5", lw=1, ls="--")
-        ax.text(d_scaf, ax.get_ylim()[1], " scaffold", color="0.4", va="top", fontsize=9)
+        ax.text(d_scaf, ax.get_ylim()[1], " scaffold", color="0.4", va="top", fontsize=12)
 
         _style_axis(ax)
-        ax.set_title(ep, fontsize=11)
+        ax.set_title(ep, fontsize=15)
         ax.set_xlabel("split difficulty  (1 − median nearest-neighbour Tanimoto)")
         ax.set_ylabel(f"test {metric}")
 
     _family_legend(fig, {MODEL_FAMILY.get(mm) for mm in m["model"].unique()})
     fig.suptitle(
         "Performance vs split difficulty  (thick = family mean; thin = individual models)",
-        fontsize=12, y=1.02,
+        fontsize=17, y=1.02,
     )
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     FIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -624,7 +639,7 @@ def figure_ranking_stability(ranks: pd.DataFrame, m: pd.DataFrame) -> Path:
     dark band stays in the same rows from left (easy) to right (hard)."""
     eps = [e for e in ENDPOINTS if e in ranks["endpoint"].unique()]
     n_models = ranks["model"].nunique()
-    fig, axflat = _panel_grid(len(eps), 6.6, 0.5 * n_models + 1.6, max_cols=3)
+    fig, axflat = _panel_grid(len(eps), 6.6, 0.5 * n_models + 1.6)
     model_order = [mm for fam in FAMILY_COLOR for mm in sorted(MODEL_FAMILY) if MODEL_FAMILY[mm] == fam]
 
     for ax, ep in zip(axflat, eps):
@@ -636,20 +651,20 @@ def figure_ranking_stability(ranks: pd.DataFrame, m: pd.DataFrame) -> Path:
         ax.imshow(grid.values, cmap="Blues_r", aspect="auto", vmin=1, vmax=n_models)
         for i in range(grid.shape[0]):
             for j in range(grid.shape[1]):
-                ax.text(j, i, int(grid.values[i, j]), ha="center", va="center", fontsize=8,
+                ax.text(j, i, int(grid.values[i, j]), ha="center", va="center", fontsize=13,
                         color="white" if grid.values[i, j] <= n_models / 2 else "0.2")
         ax.set_xticks(range(len(methods)))
-        ax.set_xticklabels(methods, rotation=35, ha="right", fontsize=8)
+        ax.set_xticklabels(methods, rotation=35, ha="right", fontsize=12)
         ax.set_yticks(range(grid.shape[0]))
         ax.set_yticklabels(
-            [f"{mm}" for mm in grid.index], fontsize=8,
+            [f"{mm}" for mm in grid.index], fontsize=12,
         )
         for tick, mm in zip(ax.get_yticklabels(), grid.index):
             tick.set_color(FAMILY_COLOR.get(MODEL_FAMILY.get(mm), "0.2"))
-        ax.set_title(ep, fontsize=11)
+        ax.set_title(ep, fontsize=15)
         ax.spines[:].set_visible(False)
 
-    fig.suptitle("Model rank per split  (1 = best; columns ordered easy → hard)", fontsize=12, y=1.03)
+    fig.suptitle("Model rank per split  (1 = best; columns ordered easy → hard)", fontsize=17, y=1.03)
     fig.tight_layout()
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     out = FIG_DIR / "ranking_stability.png"
@@ -660,7 +675,7 @@ def figure_ranking_stability(ranks: pd.DataFrame, m: pd.DataFrame) -> Path:
 
 _AXIS_LINE_STYLE = {"structural": "-", "property": "--", "chemspace": ":"}
 _AXIS_LABEL = {
-    "structural": "structural / cluster",
+    "structural": "structural / distance",
     "property": "property / extrapolation",
     "chemspace": "chemspace / PCA-embedding",
 }
@@ -689,7 +704,7 @@ def figure_axis_comparison(axis_cmp: pd.DataFrame) -> Path:
         ax.set_xticks(x)
         ax.set_xticklabels(rungs)
         _style_axis(ax)
-        ax.set_title(ep, fontsize=11)
+        ax.set_title(ep, fontsize=15)
         ax.set_xlabel("matched difficulty rung")
         metric = "roc_auc" if "BBB" in ep else "spearman"
         ax.set_ylabel(f"test {metric} (family mean)")
@@ -702,17 +717,94 @@ def figure_axis_comparison(axis_cmp: pd.DataFrame) -> Path:
         for fam, col in FAMILY_COLOR.items() if fam in present
         for axis, ls in _AXIS_LINE_STYLE.items()
     ]
-    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=8,
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=12,
                bbox_to_anchor=(0.5, -0.16))
     fig.suptitle(
         "Structural / physicochemical-extrapolation / chemical-space-extrapolation "
         "axis, at matched difficulty",
-        fontsize=12, y=1.03,
+        fontsize=17, y=1.03,
     )
     fig.tight_layout(rect=(0, 0.18, 1, 1))
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     out = FIG_DIR / "axis_comparison.png"
     fig.savefig(out, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+_SPLIT_ROLE_COLOR = {"train": "#3d6cb5", "validation": "#9aa0a6", "test": "#c0392b"}
+
+
+def figure_axis_diagram() -> Path:
+    """Schematic (synthetic points, not real data) of how each axis assigns
+    molecules to train/validation/test, for readers who find the mechanism
+    harder to follow in prose than in a picture. Panel 1 is one mechanism
+    (whole clusters move together); panels 2-3 are a second, shared mechanism
+    (rank by distance from a training-set centroid, sample test from the
+    outlying tail) applied to two different feature spaces."""
+    rng = np.random.default_rng(0)
+    fig, axes = plt.subplots(1, 3, figsize=(13.5, 5.2))
+
+    # --- Panel 1: structural-distance axis -- whole clusters move together ---
+    ax = axes[0]
+    blobs = [((0.25, 0.7), "train"), ((0.72, 0.75), "train"),
+             ((0.28, 0.25), "validation"), ((0.75, 0.28), "test")]
+    for (cx, cy), role in blobs:
+        pts = rng.normal((cx, cy), 0.075, size=(11, 2))
+        ax.scatter(*pts.T, s=90, color=_SPLIT_ROLE_COLOR[role],
+                   edgecolor="white", linewidth=0.6, zorder=3)
+        ax.add_patch(plt.Circle((cx, cy), 0.135, fill=False, ls="--", lw=1.4,
+                                 color="0.4", zorder=2))
+    ax.set_title("Axis 1: structural distance", fontsize=17)
+    ax.text(0.5, -0.06,
+            "Butina clusters (or scaffolds), shuffled\nand moved whole into train / val / test",
+            ha="center", va="top", fontsize=14, transform=ax.transAxes)
+
+    # --- Panels 2-3: rank by distance from centroid, tail -> test pool ---
+    panel_spec = [
+        (axes[1], "Axis 2: physicochemical\nextrapolation",
+         "distance = Euclidean,\n8 standardised descriptors", 1),
+        (axes[2], "Axis 3: chemical-space\nextrapolation",
+         "distance = Euclidean,\nwhitened PCA of ECFP4", 2),
+    ]
+    for ax, title, note, seed in panel_spec:
+        pts = np.random.default_rng(seed).normal((0.5, 0.5), 0.19, size=(44, 2))
+        centroid = pts.mean(axis=0)
+        dist = np.linalg.norm(pts - centroid, axis=1)
+        order = np.argsort(dist)
+        role = np.full(len(pts), "train", dtype=object)
+        role[order[-9:]] = "test"           # most-outlying tail -> test candidate pool
+        role[order[-13:-9]] = "validation"
+        ax.scatter(*pts.T, s=55, c=[_SPLIT_ROLE_COLOR[r] for r in role],
+                   edgecolor="white", linewidth=0.5, zorder=3)
+        ax.scatter(*centroid, marker="+", s=240, color="0.2", linewidth=2.4, zorder=4)
+        ax.add_patch(plt.Circle(centroid, np.sort(dist)[-9], fill=False, ls="--",
+                                 lw=1.4, color="0.4", zorder=2))
+        ax.set_title(title, fontsize=17)
+        ax.text(0.5, -0.06, note, ha="center", va="top", fontsize=14,
+                transform=ax.transAxes)
+
+    for ax in axes:
+        ax.set_xlim(-0.05, 1.05)
+        ax.set_ylim(-0.05, 1.05)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        for s in ax.spines.values():
+            s.set_color("0.75")
+
+    handles = [plt.Line2D([], [], marker="o", ls="", ms=11, color=c, mec="white", label=r)
+               for r, c in _SPLIT_ROLE_COLOR.items()]
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False,
+               fontsize=15, bbox_to_anchor=(0.5, -0.03))
+    fig.suptitle(
+        "How each axis assigns molecules to train / validation / test  (schematic, not real data)",
+        fontsize=18, y=1.04,
+    )
+    fig.tight_layout(rect=(0, 0.12, 1, 1))
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    out = FIG_DIR / "axis_diagram.png"
+    fig.savefig(out, dpi=200, bbox_inches="tight")
+    fig.savefig(FIG_DIR / "axis_diagram.pdf", bbox_inches="tight")
     plt.close(fig)
     return out
 
@@ -1104,6 +1196,7 @@ def main() -> None:
     f1 = figure_degradation(m)
     f2 = figure_ranking_stability(ranks, m)
     f3 = figure_axis_comparison(axis_cmp)
+    f4 = figure_axis_diagram()
     summ = _write_summary(
         ranks, rc, slopes, dom, axis_slopes, axis_cmp, interaction, pat, m, m_full
     )
@@ -1118,7 +1211,7 @@ def main() -> None:
         ANALYSIS_DIR / "axis_matched_comparison.csv",
         ANALYSIS_DIR / "axis_interaction_test.csv",
         ANALYSIS_DIR / "endpoint_pattern.csv",
-        summ, f1, f2, f3,
+        summ, f1, f2, f3, f4,
     ):
         try:
             p = p.relative_to(ROOT)

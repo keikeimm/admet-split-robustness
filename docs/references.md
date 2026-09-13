@@ -79,7 +79,7 @@ of 3, 5 seeds and 7-fold CV instead of 1, 8400 models trained in total.)
 - **Novelty boundary.** This is the closest prior work. It compares the scaffold
   split against *one* alternative (UMAP clustering) in a virtual-screening
   setting. This study instead runs a *continuous difficulty sweep* along three
-  independent axes (structural-cluster, physicochemical-extrapolation, and
+  independent axes (structural-distance, physicochemical-extrapolation, and
   chemical-space-extrapolation) and asks specifically how the TDC ADMET
   *leaderboard ranking* moves — including on a regression endpoint.
 

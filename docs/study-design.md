@@ -60,7 +60,11 @@ fitting a slope *within* each axis (`axis_robustness_slopes` in
 | `cluster_0.4` | Butina at Tanimoto 0.4 — coarsest clusters, largest train/test gap |
 
 Lower Tanimoto cutoff → coarser clusters → whole neighbourhoods forced onto one
-side → larger generalisation gap.
+side → larger generalisation gap. The point of keeping whole clusters intact is
+to rule out the scenario a random split allows — a near-identical molecule on
+each side of the boundary — which Wallach & Heifets (2018) show inflates
+ligand-based benchmark scores by rewarding memorisation rather than
+generalisation.
 
 **How a cluster split actually assigns train/valid/test** (`_assign_groups` in
 `src/splits.py`) — this is a common point of confusion, so spelled out
@@ -85,6 +89,10 @@ scaffold groups for Butina clusters.
 | `property_0.6` | test drawn from the most property-outlying 60% of molecules |
 | `property_0.4` | … most outlying 40% |
 | `property_0.25` | … most outlying 25% — test packed into the property extremes |
+
+This axis operationalises the classic QSAR notion of applicability domain
+(distance from the training set in descriptor space) as a continuous sweep,
+rather than a binary in/out-of-domain call.
 
 **This axis works by a different, rank-based mechanism** (`property_split` in
 `src/splits.py`), not by the shuffle-and-pour-clusters logic above: outlyingness
