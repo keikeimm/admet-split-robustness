@@ -98,8 +98,8 @@ eight endpoints.
 | tabular foundation model | TabPFN — `tabpfn` (CPU-trimmed: PCA-100, 1000-row context, 1 estimator) and `tabpfn_chemberta` (ChemBERTa embeddings, no PCA) | anchor endpoints only |
 
 The 9 models run on all 8 endpoints. `catboost_tuned` is the "tuned tree
-baseline" — it defends "trees crash on hard splits" against the objection that
-they weren't tuned. Every other model keeps light fixed hyperparameters (no
+baseline" — it tests whether "trees crash on hard splits" is explained by
+insufficient tuning. Every other model keeps light fixed hyperparameters (no
 per-split tuning), so the sweep measures ranking stability, not tuning effort.
 The two TabPFN variants run separately (`uv sync --extra tabpfn && make tabpfn`)
 on the anchor endpoints only, because one fold is ≈ 136–200 s on the 4-core CPU

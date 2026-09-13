@@ -35,9 +35,9 @@ Random Forest is grouped with these as a fourth tree-ensemble model.
 
 ### Tuned CatBoost baseline (`catboost_tuned`)
 
-The default trees run at fixed light hyperparameters, which invites the
-objection that they degrade fastest on the hard splits only because they were
-not tuned. `catboost_tuned` closes that: a 24-config random search over
+The default trees run at fixed light hyperparameters, which raises the
+possibility that they degrade fastest on the hard splits only because they
+were not tuned. `catboost_tuned` tests that: a 24-config random search over
 CatBoost's depth / learning rate / L2 / bagging parameters, run **once per
 endpoint on the scaffold split** (seed 0, train → valid) and then frozen for the
 entire difficulty sweep — i.e. tuned exactly the way a leaderboard submission is,

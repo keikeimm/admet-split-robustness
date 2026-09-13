@@ -175,8 +175,8 @@ panel.
 
 ## The tuned CatBoost baseline (`catboost_tuned`)
 
-`catboost_tuned` answers the reviewer objection that trees only degrade fastest
-because they were left untuned. It is a 24-config random search over CatBoost's
+`catboost_tuned` tests whether trees only degrade fastest because they were
+left untuned. It is a 24-config random search over CatBoost's
 depth / learning rate / L2 / bagging parameters, run **once per endpoint on the
 scaffold split** (seed 0, train → valid) and then frozen for the whole sweep —
 tuned exactly as a leaderboard submission is, with no access to the harder
@@ -347,8 +347,9 @@ model with the single best scaffold-split score.
   CIs and the mixed-effects models' per-seed variance component are therefore
   built on a coarse resample. More seeds would sharpen the CIs but requires
   re-running the full grid.
-- `catboost_tuned` addresses the untuned-tree objection for CatBoost only; the
-  other trees and the classical baselines keep light fixed hyperparameters. The
+- `catboost_tuned` tests whether insufficient tuning explains the degradation,
+  for CatBoost only; the other trees and the classical baselines keep light
+  fixed hyperparameters. The
   tuning is deliberately scaffold-only (frozen for the sweep), so it does not
   speak to per-split tuning.
 - The two TabPFN variants run on the anchor endpoints only (CPU cost), in a

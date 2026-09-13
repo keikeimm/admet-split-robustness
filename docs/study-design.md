@@ -199,8 +199,8 @@ light fixed hyperparameters (no per-split tuning). See
 | tabular foundation model | `tabpfn` (PCA-100, 1000-row context, 1 estimator) and `tabpfn_chemberta` (ChemBERTa embeddings, no PCA) | run as a separate step on the 2 anchor endpoints only (`uv sync --extra tabpfn`, `make tabpfn`) |
 
 The default grid is the 9 models on all 8 endpoints. `catboost_tuned` is the
-"tuned tree baseline": it answers the objection that trees only degrade fastest
-on hard splits *because* they were left untuned — the tuning is done exactly as a
+"tuned tree baseline": it tests whether trees only degrade fastest on hard
+splits *because* they were left untuned — the tuning is done exactly as a
 leaderboard submission would (once, on the scaffold split, no peeking at the
 harder splits). The two TabPFN variants are an opt-in add-on on the anchor
 endpoints only, kept out of the cross-endpoint tables so those compare one model

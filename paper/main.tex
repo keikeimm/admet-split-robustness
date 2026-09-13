@@ -650,7 +650,9 @@ endpoints alone (see ``Does the split axis itself change the outcome?''
 above), which argues against a simple task-type or metric story. Only 5 seeds per split (TDC's own convention), so the
 seed-bootstrap CIs and the mixed-effects models' per-seed variance component are
 built on a coarse resample; more seeds would sharpen them but requires
-re-running the full grid. \texttt{catboost\_tuned} addresses the untuned-tree objection for CatBoost only,
+re-running the full grid. \texttt{catboost\_tuned} tests, for CatBoost only,
+whether insufficient hyperparameter tuning explains the tree ensembles'
+degradation,
 and its tuning is deliberately scaffold-only (frozen for the sweep), so it does
 not speak to per-split tuning. The two TabPFN variants run on the anchor
 endpoints only, in a trimmed configuration, and --- given TabPFN's per-fold
