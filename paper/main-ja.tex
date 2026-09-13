@@ -158,9 +158,12 @@ Bemis--Murcko スキャフォールド分割\cite{bemis1996molecular}で評価�
 TDC ADMET の8エンドポイントを用いた。\emph{主要}(worked example)2つ:
 \texttt{BBB\_Martins}(血液脳関門透過、分類、ROC-AUC)と
 \texttt{Clearance\_Hepatocyte\_AZ}(肝細胞クリアランス、回帰、Spearman $\rho$)。
-\emph{パネル}6つ:分類が \texttt{HIA\_Hou}・\texttt{Pgp\_Broccatelli}・
-\texttt{hERG}(TDC \texttt{Tox} の n$\approx$650 版)、回帰が
-\texttt{Clearance\_Microsome\_AZ}・\texttt{VDss\_Lombardo}・\texttt{Half\_Life\_Obach}。
+\emph{パネル}6つ:分類が \texttt{HIA\_Hou}(ヒト小腸吸収)・
+\texttt{Pgp\_Broccatelli}(P糖蛋白質阻害)・
+\texttt{hERG}(hERG 心臓イオンチャネル遮断;TDC \texttt{Tox} の n$\approx$650 版)、
+回帰が \texttt{Clearance\_Microsome\_AZ}(ミクロソーム内在性クリアランス)・
+\texttt{VDss\_Lombardo}(定常状態分布容積)・
+\texttt{Half\_Life\_Obach}(終末相半減期)。
 分類4・回帰4。\texttt{VDss\_Lombardo} と \texttt{Half\_Life\_Obach} は4桁以上に
 またがるため $\log_{10}$ 変換した(順位ベースの主指標 Spearman $\rho$ は不変、
 RMSE/MAE は $\log_{10}$ 単位になる)。
@@ -271,6 +274,13 @@ RAM 8\,GB、aarch64 Debian~13、Python~3.11)、GPU なしで実行した。こ�
 \bottomrule
 \end{tabular}
 \end{center}
+
+このうち ChemBERTa のみ、手作りのフィンガープリントや記述子ではなく、
+大規模な無標識化合物コーパスで事前学習した Transformer に生の SMILES 文字列
+そのものを通すことで特徴量を得る。ただしその Transformer は凍結されているため、
+MLP ヘッドに渡るのは結局のところ分子ごとの固定次元数値ベクトルであり、
+特徴量の出どころが違うだけで、9モデル全てが「固定特徴量→分類器」という
+同じ枠組みに収まっている。
 
 木アンサンブルは TDC ADMET で繰り返し検証された首位級モデルである
 \cite{tian2022admetboost,notwell2023fingerprints}。\texttt{catboost\_tuned} は

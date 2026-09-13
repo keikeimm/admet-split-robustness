@@ -218,9 +218,12 @@ We use eight TDC ADMET endpoints. Two \emph{anchors}, used as worked examples:
 \texttt{BBB\_Martins} (blood--brain-barrier penetration, classification, ROC-AUC)
 and \texttt{Clearance\_Hepatocyte\_AZ} (hepatocyte intrinsic clearance,
 regression, Spearman $\rho$). A six-endpoint \emph{panel}: classification ---
-\texttt{HIA\_Hou}, \texttt{Pgp\_Broccatelli}, \texttt{hERG} (the $n\approx650$
-TDC \texttt{Tox} set); regression --- \texttt{Clearance\_Microsome\_AZ},
-\texttt{VDss\_Lombardo}, \texttt{Half\_Life\_Obach}. Four classification, four
+\texttt{HIA\_Hou} (human intestinal absorption), \texttt{Pgp\_Broccatelli}
+(P-glycoprotein inhibition), \texttt{hERG} (hERG cardiac ion-channel
+blockade; the $n\approx650$ TDC \texttt{Tox} set); regression ---
+\texttt{Clearance\_Microsome\_AZ} (microsomal intrinsic clearance),
+\texttt{VDss\_Lombardo} (steady-state volume of distribution),
+\texttt{Half\_Life\_Obach} (terminal half-life). Four classification, four
 regression. \texttt{VDss\_Lombardo} and \texttt{Half\_Life\_Obach} span more than
 four orders of magnitude and are $\log_{10}$-transformed, which leaves the
 rank-based primary metric unchanged and the raw-scale metrics in $\log_{10}$
@@ -322,7 +325,14 @@ valid) and then frozen for the whole sweep; three \emph{kernel/instance/linear}
 baselines (SVM with an RBF kernel, $k$-NN, a linear model) on the
 ECFP4-plus-descriptor matrix (standardised for the latter three); and a
 \emph{chemical language model} (a two-layer MLP on frozen, mean-pooled
-\texttt{DeepChem/ChemBERTa-77M-MLM} embeddings). Every model except
+\texttt{DeepChem/ChemBERTa-77M-MLM} embeddings) --- the only model here whose
+features come from reading the raw SMILES string through a transformer
+pretrained on a large unlabelled compound corpus, rather than from a
+hand-engineered fingerprint or descriptor set; since that transformer is
+frozen, what reaches the MLP head is still a fixed numeric vector per
+molecule, so every model in this comparison remains a
+fixed-features-then-classifier pipeline despite the different feature
+source. Every model except
 \texttt{catboost\_tuned} keeps light fixed hyperparameters, so the sweep measures
 ranking stability, not tuning effort; \texttt{catboost\_tuned} exists to test
 whether the trees only degrade fastest \emph{because} they were untuned, and it
