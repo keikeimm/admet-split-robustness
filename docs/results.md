@@ -366,8 +366,7 @@ model with the single best scaffold-split score.
   Euclidean distance, treating them as equally weighted and orthogonal. They
   are not: 10 of 28 descriptor pairs have `|r| ≥ 0.5` pooled across the 8
   endpoints, and the first two principal components already explain 73.5% of
-  the variance (`experiments/check_property_descriptors.py`; see
-  `study-design.md` for the full breakdown). The combined distance cannot
+  the variance (see `study-design.md` for the full breakdown). The combined distance cannot
   attribute a molecule's outlyingness to a specific property and is not
   equivalent to sweeping each property independently; a single-property sweep
   was not tested. A covariance-aware (whitened-PCA) distance *is* tested, but

@@ -109,7 +109,7 @@ instability is not an artefact of the Tanimoto metric specifically.
 "physicochemical extrapolation"?** Only partially, and this is a real
 limitation, not just a design footnote. Collapsing 8 descriptors into one
 distance treats them as equally weighted and orthogonal; they are not. Pooled
-across all 8 endpoints (`experiments/check_property_descriptors.py`):
+across all 8 endpoints:
 
 - 10 of the 28 descriptor pairs have `|r| ≥ 0.5` (up to `r = 0.88` between TPSA
   and H-bond-acceptor count) — MolWt/TPSA/HBD/HBA/RotB form a correlated
@@ -176,8 +176,7 @@ generally.
 For every split (all three axes) we record the distribution of each test
 molecule's nearest-neighbour Tanimoto similarity to the training set; the
 headline difficulty value is **`1 − median`** of that distribution. Measured
-difficulty increases monotonically along all three sweeps on all endpoints,
-which is checked by `experiments/check_splits.py`.
+difficulty increases monotonically along all three sweeps on all endpoints.
 
 ## Models
 
