@@ -398,8 +398,7 @@ $\rho=-0.11$ より強い(n$=8$、参考値にとどまる)。
 このパネルでは支持されない。以下では主要2エンドポイントを worked example
 として詳述する。
 
-\subsection{主要エンドポイント1:分類(\texttt{BBB\_Martins})}
-
+\paragraph{主要エンドポイント1:分類(\texttt{BBB\_Martins})}\quad
 Random Forest が11分割中10分割で単独最良で、木アンサンブルがほぼ全分割で
 上位を占めた。scaffold 順位に対する各分割の順位相関は、構造軸・chemical
 space 軸・穏やかな物理化学分割では高い($\rho \approx 0.83$--$0.97$)。
@@ -415,8 +414,7 @@ $\rho = 0.28$($95\%\,\mathrm{CI}\ [0.17,\,0.60]$)まで落ち——本研究で�
 chemical space 軸と穏やかな物理化学分割では安定だが、強い物理化学的外挿
 分割はそれを覆すのに十分である。
 
-\subsection{主要エンドポイント2:回帰(\texttt{Clearance\_Hepatocyte\_AZ})}
-
+\paragraph{主要エンドポイント2:回帰(\texttt{Clearance\_Hepatocyte\_AZ})}\quad
 1位のモデルは難易度とともに移り変わり、その様子は軸ごとに異なる。
 \texttt{random} では CatBoost、構造軸・物理化学軸の大半では
 \texttt{catboost\_tuned}、\texttt{cluster\_0.4}/\texttt{property\_0.25}

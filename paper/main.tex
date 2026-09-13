@@ -459,9 +459,10 @@ slope ($\rho = -0.62$) more than difficulty span ($\rho = -0.11$); with $n = 8$
 this is suggestive, not conclusive. The two-endpoint pilot's ``regression is less
 stable'' claim does not survive the wider panel; the universal finding is the
 cleaner one --- the scaffold-split winner is not a safe bet once the boundary
-moves, on any of the three axes tested.
+moves, on any of the three axes tested. The two anchor endpoints are
+detailed below as worked examples.
 
-\subsection*{Anchor endpoint 1: classification (BBB\_Martins)}
+\paragraph{Anchor endpoint 1: classification (BBB\_Martins).}
 Random Forest is the best single model on 10 of 11 splits. Rank correlation
 against the scaffold order stays high ($\rho \approx 0.83$--$0.97$) along the
 structural axis, the chemical-space axis, and the milder property splits, but
@@ -477,7 +478,7 @@ $-0.32$, essentially the same as untuned CatBoost ($-0.29$). The tree-ensemble
 lead is stable along the structural and chemical-space axes and the mild
 property splits but is overturned by a strong property-extrapolation split.
 
-\subsection*{Anchor endpoint 2: regression (Clearance\_Hepatocyte\_AZ)}
+\paragraph{Anchor endpoint 2: regression (Clearance\_Hepatocyte\_AZ).}
 The rank-1 model migrates with difficulty, and does so differently on each axis:
 CatBoost (\texttt{random}) $\to$ \texttt{catboost\_tuned} (most of the
 structural and property sweep) $\to$ ChemBERTa + MLP
