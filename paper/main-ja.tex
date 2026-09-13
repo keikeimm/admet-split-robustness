@@ -132,7 +132,7 @@ Bemis--Murcko スキャフォールド分割\cite{bemis1996molecular}で評価�
 汎化の難しさは「同じスキャフォールドか否か」でしか測られず、訓練・テスト
 間の構造的距離と性能の連続的な関係は評価されない。Guo ら\cite{guo2025umap}
 は、異なるスキャフォールドの分子どうしもしばしば類似しているためスキャフォールド
-分割はバーチャルスクリーニング性能を過大評価すると示し、UMAP に基づく連続的な
+分割はバーチャルスクリーニング性能を過大評価すると示し、UMAP \cite{mcinnes2018umap} に基づく連続的な
 クラスタリング分割を代替案として提案した。このように、未知の化合物に対する
 汎化指標の偏りが、産業導入率の障壁になっている可能性がある
 \cite{benchling2026}。
@@ -266,14 +266,11 @@ $1-\mathrm{median}$ と定義する。8エンドポイントすべてで、3ス�
 \toprule
 ファミリー & モデル & 特徴量 \\
 \midrule
-勾配ブースティング木 & CatBoost \cite{prokhorenkova2018catboost}, XGBoost
-  \cite{chen2016xgboost}, LightGBM \cite{ke2017lightgbm},
-  Random Forest \cite{breiman2001randomforest}
+勾配ブースティング木 & CatBoost, XGBoost, LightGBM, Random Forest
   & ECFP4(1024 bit)+ RDKit 記述子 約210 \\
 チューニング木 & \texttt{catboost\_tuned}(scaffold 分割で一度だけ探索し凍結)
   & 同上 \\
-カーネル/事例/線形 & SVM(RBF)\cite{cortes1995svm}, $k$-NN \cite{cover1967knn},
-  線形(ロジスティック/Ridge)
+カーネル/事例/線形 & SVM(RBF), $k$-NN, 線形(ロジスティック/Ridge)
   & 同上(SVM/$k$-NN/線形は標準化) \\
 化学言語モデル & ChemBERTa \cite{ahmad2022chemberta2} 埋め込み + 2層 MLP
   & 凍結 \texttt{DeepChem/ChemBERTa-77M-MLM} 平均プーリング \\

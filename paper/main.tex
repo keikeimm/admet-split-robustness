@@ -205,7 +205,7 @@ where ``model selection'' means specifically ``which model tops the
 board'' --- is untested. To examine that leaderboard-specific question, this
 study runs, relative to
 \cite{guo2025umap} (which compares the scaffold split against one
-alternative, UMAP clustering, for virtual screening), a continuous difficulty
+alternative, UMAP \cite{mcinnes2018umap} clustering, for virtual screening), a continuous difficulty
 sweep along three independent axes across eight TDC ADMET endpoints (four
 classification, four regression) and asks specifically how the
 \emph{leaderboard ranking} moves, how that depends on which axis the
@@ -328,14 +328,11 @@ Eight of them --- every model below except the chemical language model ---
 share the same input: a 1024-bit ECFP4 fingerprint concatenated with the full
 RDKit descriptor block ($\sim$210 values), standardised for the three models
 that need it. These eight are four
-\emph{tree ensembles} (CatBoost \cite{prokhorenkova2018catboost}, XGBoost
-\cite{chen2016xgboost}, LightGBM \cite{ke2017lightgbm}, Random Forest
-\cite{breiman2001randomforest});
+\emph{tree ensembles} (CatBoost, XGBoost, LightGBM, Random Forest);
 \texttt{catboost\_tuned}, a CatBoost with per-endpoint hyperparameters found by a
 24-config random search \emph{on the scaffold split only} (seed 0, train $\to$
 valid) and then frozen for the whole sweep; and three \emph{kernel/instance/linear}
-baselines (SVM with an RBF kernel \cite{cortes1995svm}, $k$-NN
-\cite{cover1967knn}, a linear model), for which the
+baselines (SVM with an RBF kernel, $k$-NN, a linear model), for which the
 matrix is standardised. The ninth is a
 \emph{chemical language model} (a two-layer MLP on frozen, mean-pooled
 \texttt{DeepChem/ChemBERTa-77M-MLM} \cite{ahmad2022chemberta2} embeddings) --- the only model here whose
