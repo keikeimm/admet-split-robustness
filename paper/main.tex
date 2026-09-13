@@ -234,6 +234,11 @@ median over replicate measurements, classification labels by majority vote
 (tied votes dropped) --- which removes the train/test leakage that random and
 cluster splits would otherwise incur (e.g.\ 2030$\to$1965 molecules for
 \texttt{BBB\_Martins}, 1213$\to$1020 for \texttt{Clearance\_Hepatocyte\_AZ}).
+Each TDC record is, at this point, a canonical SMILES string and a label; every
+downstream model turns that SMILES into one of two representations, a fixed
+1024-bit ECFP4-plus-RDKit-descriptor vector for eight of the nine models or
+the raw SMILES string itself for the ninth (Models, below, gives the full
+breakdown).
 
 \subsection*{Split axes}
 All splits use a 70/10/20 train/valid/test fraction and are generated with five
@@ -317,10 +322,10 @@ All experiments run without a GPU, which sets the per-model compute budget
 referred to below and is why the two heavier candidates (TabPFN, a graph
 neural network) are scoped as described. Nine models with a unified
 interface are run on all eight endpoints.
-Seven of them --- every model below except the chemical language model ---
+Eight of them --- every model below except the chemical language model ---
 share the same input: a 1024-bit ECFP4 fingerprint concatenated with the full
 RDKit descriptor block ($\sim$210 values), standardised for the three models
-that need it. These seven are four
+that need it. These eight are four
 \emph{tree ensembles} (CatBoost, XGBoost, LightGBM, Random Forest);
 \texttt{catboost\_tuned}, a CatBoost with per-endpoint hyperparameters found by a
 24-config random search \emph{on the scaffold split only} (seed 0, train $\to$

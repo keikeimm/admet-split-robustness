@@ -173,6 +173,11 @@ TDC の生データは重複構造を含むため、全 SMILES を RDKit で正�
 ドロップ)。これによりランダム分割・クラスタ分割で生じうる訓練・テストの
 リークを除去した(例:\texttt{BBB\_Martins} は 2030 $\rightarrow$ 1965 行、
 \texttt{Clearance\_Hepatocyte\_AZ} は 1213 $\rightarrow$ 1020 行)。
+この時点で TDC の各レコードは正準化された SMILES 文字列とラベルである。
+以降、各モデルはこの SMILES を2通りの表現のいずれかに変換して用いる:
+9モデル中8モデルは 1024-bit ECFP4 フィンガープリント + RDKit 記述子から
+なる固定ベクトル、残る1モデル(ChemBERTa)は SMILES 文字列そのものである
+(詳細は後述の「モデル」節)。
 
 \subsection{分割軸}
 
