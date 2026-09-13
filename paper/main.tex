@@ -33,6 +33,17 @@
 
 \startlocaldefs
 \newcommand{\repo}{\texttt{github.com/keikeimm/admet-split-robustness}}
+%% Two panels that are really one figure (e.g. a heatmap or line-plot grid
+%% split in half purely for legibility/page-fit) share one figure number and
+%% are labelled (a)/(b), the standard convention for multi-part figures --
+%% rather than getting two consecutive figure numbers as if they were
+%% unrelated. \subfigcaption reuses bmcart's own caption typesetting
+%% (\@makecaption) so the (a)/(b) halves render identically to a normal
+%% \caption, but only the (a) half calls \refstepcounter{figure}, so the
+%% pair consumes exactly one number in the sequence.
+\makeatletter
+\newcommand{\subfigcaption}[2]{\@makecaption{#1}{#2}}
+\makeatother
 \endlocaldefs
 
 \begin{document}
@@ -64,77 +75,50 @@ train/test split?}
 \begin{abstractbox}
 \begin{abstract}
 \parttitle{Background}
-The Therapeutics Data Commons (TDC) benchmark for ADMET (absorption,
-distribution, metabolism, excretion, toxicity) property prediction
-\cite{huang2021tdc} is the standard reference suite: it is the leaderboard
-against which essentially every recent gradient-boosted-tree and
-tabular-foundation-model ADMET method reports results
-\cite{tian2022admetboost,notwell2023fingerprints,pinto2025tabpfn,benhicham2026tabpfn}.
-It ranks models on a single,
-fixed Bemis--Murcko scaffold split. That design measures generalisation only as
-``same scaffold or not'' and draws exactly one train/test boundary, so it is
-unknown how much a reported leaderboard ranking depends on where, and how, that
-boundary is placed.
+The Therapeutics Data Commons (TDC) ADMET (absorption, distribution,
+metabolism, excretion, toxicity) benchmark is the de facto standard, yet it
+ranks models on a single, fixed Bemis--Murcko scaffold split. That design
+measures generalisation only as ``same scaffold or not'' and draws exactly
+one train/test boundary, so it is unknown how much a reported leaderboard
+ranking depends on where, and how, that boundary is placed.
 
 \parttitle{Results}
-We re-evaluate model rankings on eight TDC ADMET endpoints (four classification,
-four regression) under eleven train/test splits: an unbiased random baseline,
-plus three independent difficulty axes --- structural distance (four splits of
-increasing severity: three extended-connectivity-fingerprint (ECFP4)
-Butina-cluster cutoffs and the standard scaffold split), physicochemical
-extrapolation (three splits, with test sets drawn from progressively more
-property-outlying molecules), and chemical-space extrapolation (three splits,
-the same rank-based mechanism applied to a principal-component embedding of
-the ECFP4 fingerprint instead of physicochemical descriptors).
-Nine models --- four boosted-tree ensembles, a CatBoost
-tuned once on the scaffold split, three classical baselines, and a frozen
-chemical-language model with a multilayer-perceptron (MLP) head --- are
-evaluated on all eight endpoints with five
-seeds per split; two TabPFN variants are added on two anchor
-endpoints. \textbf{For all eight endpoints the model that tops the standard
-scaffold split is never the top model across the whole difficulty sweep} --- some
-harder split unseats it every time. For five of the eight the churn stays inside
-the tree-ensemble family; for three (\texttt{BBB\_Martins},
+We re-evaluate rankings for eight TDC ADMET endpoints (four classification,
+four regression) across eleven train/test splits spanning three independent
+difficulty axes --- structural distance, physicochemical extrapolation, and
+chemical-space extrapolation --- plus an unbiased random baseline. Nine
+models, including boosted-tree ensembles, classical baselines, and a frozen
+chemical-language model, are evaluated on all eight endpoints; two TabPFN
+variants are added on two anchor endpoints. \textbf{For every endpoint, the
+model that tops the standard scaffold split is beaten by another model on
+some harder split.} For five endpoints the reshuffling stays inside the
+tree-ensemble family; for three (\texttt{BBB\_Martins},
 \texttt{Clearance\_Hepatocyte\_AZ}, \texttt{Half\_Life\_Obach}) the tree lead
-itself is overturned by ChemBERTa + MLP or a support vector machine (SVM), and
-the full-ranking
-Spearman correlation with the scaffold order drops to $\rho=0.28$--$0.57$; in
-every one of these three cases the overturn happens on the
-physicochemical-extrapolation axis specifically, while the chemical-space axis's
-hardest split never displaces the tree/ensemble lead on any of the eight
-endpoints. Task type does not predict which happens. A mixed-effects test (a joint
-likelihood-ratio test across all three axes) shows the split axis significantly
-changes the score-vs-difficulty slope for six of eight endpoints, but
-\emph{which} axis is hardest varies by endpoint --- among the three
-classification endpoints with a significant effect, each of the three axes is
-hardest exactly once --- so there is no universally harder axis, not even
-within one task type. A CatBoost tuned once on the scaffold split
---- which becomes the single best model on that split for two endpoints ---
-degrades just as steeply as the untuned trees on every endpoint. Neither TabPFN
-variant tops a single split, though the ChemBERTa-embedding variant has the
-flattest regression degradation slope of any model.
+is overturned by ChemBERTa or a support-vector machine, dropping the
+full-ranking Spearman correlation with the scaffold order to
+$\rho=0.28$--$0.57$; every such overturn happens on the
+physicochemical-extrapolation axis, while the chemical-space axis never
+displaces the tree lead. A mixed-effects likelihood-ratio test shows the
+split axis significantly changes the score-difficulty slope for six of eight
+endpoints, but which axis is hardest varies by endpoint, with no universally
+hardest axis. A once-tuned CatBoost degrades as steeply as the untuned
+trees, and neither TabPFN variant tops a single split.
 
 \parttitle{Conclusion}
-For every one of the eight TDC ADMET endpoints tested, the model that tops the
-single scaffold split is beaten by another model on some harder split. Which
-axis produces the difficulty also matters (a significant effect for six of
-eight endpoints), and no axis is consistently the hardest one, even within one
-task type. For TDC-ADMET-style benchmarks, we recommend reporting rankings
-against a sweep of split difficulties along more than one axis where
-practical, and specifying which axis a stated robustness claim was measured
-on.
+Reported ADMET leaderboard rankings are therefore split-dependent, and no
+single alternative axis is uniformly hardest. We recommend that
+TDC-ADMET-style benchmarks report rankings across a sweep of split
+difficulties along more than one axis where practical, and specify which
+axis a stated robustness claim was measured on.
 
 \parttitle{Scientific contribution}
 Prior split-robustness work tests one alternative split against the standard
 one at a time; we instead sweep three independent, continuously graded
 difficulty axes and use a joint mixed-effects likelihood-ratio test to ask,
 per endpoint, whether axis choice itself changes the score-difficulty
-relationship, rather than only whether one alternative split beats another.
-Applied to the TDC ADMET leaderboard, this shows the model ranked first on
-the standard scaffold split is never the overall winner across the sweep and
-that the hardest axis is endpoint-specific, not universal, and we translate
-this into a concrete, no-retraining mitigation (a post-hoc ensemble) that a
-practitioner can apply today.
+relationship. We translate the endpoint-specific hardest axis into a
+concrete, no-retraining mitigation (a post-hoc ensemble) that a practitioner
+can apply today.
 \end{abstract}
 
 \begin{keyword}
@@ -436,7 +420,7 @@ models that hold rank 1 on at least one split ranges from 2 to 5 per endpoint.
 For five of the eight (\texttt{HIA\_Hou}, \texttt{Pgp\_Broccatelli}, \texttt{hERG},
 \texttt{Clearance\_Microsome\_AZ}, \texttt{VDss\_Lombardo}) the churn stays
 \emph{inside} the tree-ensemble family --- the top ranks remain trees
-(Figures~\ref{fig:ranking1}, \ref{fig:ranking2}).
+(Figure~\ref{fig:ranking}a, b).
 For three
 (\texttt{BBB\_Martins}, \texttt{Clearance\_Hepatocyte\_AZ},
 \texttt{Half\_Life\_Obach}) the tree lead itself is overturned by ChemBERTa + MLP
@@ -586,7 +570,7 @@ Endpoint & $\chi^2$ & $p$ & hardest axis \\
 \end{tabular}
 \end{table}
 
-Descriptively (Figures~\ref{fig:axis1}, \ref{fig:axis2}), the three axes' hardest splits do not
+Descriptively (Figure~\ref{fig:axis}a, b), the three axes' hardest splits do not
 always agree on model order, and which axis is the odd one out differs by
 endpoint. On
 \texttt{BBB\_Martins}, the structural and chemical-space hard ends agree
@@ -846,25 +830,25 @@ split. Source: \texttt{results/figures/degradation.png}.}
 
 \begin{figure}[h!]
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.png}
-\caption{\csentence{Model rank per split (endpoints 1--4).}
+\refstepcounter{figure}\label{fig:ranking}
+\subfigcaption{Figure~\ref{fig:ranking}a}{\csentence{Model rank per split (endpoints 1--4).}
 Rank (1 = best) of each model on each split, with splits ordered by measured
 difficulty (easy $\rightarrow$ hard). Source:
 \texttt{results/figures/ranking\_stability\_1.png}.}
-\label{fig:ranking1}
 \end{figure}
 
 \begin{figure}[h!]
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.png}
-\caption{\csentence{Model rank per split (endpoints 5--8).}
+\subfigcaption{Figure~\ref{fig:ranking}b}{\csentence{Model rank per split (endpoints 5--8).}
 Rank (1 = best) of each model on each split, with splits ordered by measured
 difficulty (easy $\rightarrow$ hard). Source:
 \texttt{results/figures/ranking\_stability\_2.png}.}
-\label{fig:ranking2}
 \end{figure}
 
 \begin{figure}[h!]
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_1.png}
-\caption{\csentence{Structural, physicochemical-extrapolation, and
+\refstepcounter{figure}\label{fig:axis}
+\subfigcaption{Figure~\ref{fig:axis}a}{\csentence{Structural, physicochemical-extrapolation, and
 chemical-space-extrapolation axes, at matched difficulty (endpoints 1--4).}
 Family-mean score at three difficulty rungs matched by construction across the
 three axes (mild/medium/hard), structural-distance split (solid) vs
@@ -873,12 +857,11 @@ property-extrapolation split (dashed) vs chemical-space-extrapolation split
 outcome (a significant mixed-effects interaction for six of eight endpoints,
 Table~\ref{tab:interaction}). Source:
 \texttt{results/figures/axis\_comparison\_1.png}.}
-\label{fig:axis1}
 \end{figure}
 
 \begin{figure}[h!]
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_2.png}
-\caption{\csentence{Structural, physicochemical-extrapolation, and
+\subfigcaption{Figure~\ref{fig:axis}b}{\csentence{Structural, physicochemical-extrapolation, and
 chemical-space-extrapolation axes, at matched difficulty (endpoints 5--8).}
 Family-mean score at three difficulty rungs matched by construction across the
 three axes (mild/medium/hard), structural-distance split (solid) vs
@@ -887,7 +870,6 @@ property-extrapolation split (dashed) vs chemical-space-extrapolation split
 outcome (a significant mixed-effects interaction for six of eight endpoints,
 Table~\ref{tab:interaction}). Source:
 \texttt{results/figures/axis\_comparison\_2.png}.}
-\label{fig:axis2}
 \end{figure}
 
 \section*{Additional Files}

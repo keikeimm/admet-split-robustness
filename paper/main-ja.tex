@@ -18,6 +18,17 @@
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
+%% ページ幅の都合で2枚に分けただけの図(同じヒートマップ/折れ線グリッドの
+%% 前半4エンドポイント・後半4エンドポイント)は、無関係な2つの図として
+%% 連番を振らず、1つの図番号を共有して(a)/(b)と呼ぶ、複数パネル図の
+%% 標準的な流儀に合わせる。\subfigcaption は標準の \@makecaption
+%% (\caption の内部実装)をそのまま使うので見た目は通常のキャプションと
+%% 同一になり、(a)側だけが \refstepcounter{figure} するのでペア全体で
+%% 図番号を1つだけ消費する。
+\makeatletter
+\newcommand{\subfigcaption}[2]{\@makecaption{#1}{#2}}
+\makeatother
+
 \title{TDC ADMET リーダーボードのモデル順位は\\訓練・テスト分割の選び方にどれだけ頑健か}
 \author{Keisuke Mizutani\thanks{Independent Researcher, Japan. 単著。ORCID: 0009-0002-9763-5987}}
 \date{ドラフト \today}
@@ -28,65 +39,45 @@
 \begin{abstract}
 \noindent\textbf{背景}\quad
 Therapeutics Data Commons (TDC) の ADMET(吸収・分布・代謝・排泄・毒性)
-ベンチマークは ADMET 物性予測の事実上の標準ベンチマークであり、
-木アンサンブル系・表形式基盤モデル系を
-問わず近年の主要な ADMET 手法のほぼ全てが、このリーダーボードに対して
-結果を報告している。TDC はこのリーダーボードを、単一に固定した
+ベンチマークは事実上の標準でありながら、単一に固定した
 Bemis--Murcko スキャフォールド分割でモデルを順位付けする。この設計は汎化の
 難しさを「同じスキャフォールドか否か」という二値でしか捉えず、訓練・テスト
 境界を1本しか引かない。そのため、報告されるリーダーボード順位が境界の\emph{位置}
 や\emph{引き方}にどれだけ依存するかは分かっていない。
 
 \noindent\textbf{結果}\quad
-TDC ADMET の8エンドポイント(分類4・回帰4)を11種類の分割で再評価した:
-偏りのないランダム分割1つに加え、独立な3つの難易度軸——構造的距離の軸
-(難易度が増す4分割:ECFP4 の Butina クラスタ分割を Tanimoto カットオフ
-3水準、および標準スキャフォールド分割)、物理化学的外挿の軸(3分割:
-標準化した8記述子空間で外れ値ほどテストに寄せる、外挿度3水準)、
-chemical space 外挿の軸(3分割:同じランクベース機構を、物理化学的記述子
-の代わりに ECFP4 フィンガープリントの PCA 埋め込みに適用)——である。
-9モデル(勾配ブースティング木4種、scaffold 分割で一度だけチューニングした
-CatBoost、古典的 QSAR ベースライン3種、凍結化学言語モデル埋め込み + MLP)を
-全8エンドポイントで、各分割5シードで評価した。加えて2つの主要エンドポイントでは
-TabPFN の2変種を評価した。
-\textbf{8エンドポイントすべてで、標準スキャフォールド分割の首位モデルは
-スイープ全体を通じた首位ではなく、必ずどこかの難しい分割で入れ替わった}。
-5エンドポイントでは入れ替わりは木アンサンブル内にとどまったが、3エンドポイント
+TDC ADMET の8エンドポイント(分類4・回帰4)を、独立な3つの難易度軸——
+構造的距離・物理化学的外挿・chemical space 外挿——に加え偏りのない
+ランダム分割を含む11種類の分割で再評価した。勾配ブースティング木・
+古典的ベースライン・凍結化学言語モデルを含む9モデルを全8エンドポイントで
+評価し、2つの主要エンドポイントでは TabPFN の2変種も加えた。
+\textbf{全エンドポイントで、標準スキャフォールド分割の首位モデルは、
+より難しい分割のどこかで別のモデルに敗れた}。5エンドポイントでは
+入れ替わりは木アンサンブル内にとどまったが、3エンドポイント
 (\texttt{BBB\_Martins}、\texttt{Clearance\_Hepatocyte\_AZ}、\texttt{Half\_Life\_Obach})
-では木の優位そのものが ChemBERTa+MLP または SVM に覆され、全順位の scaffold との
-Spearman 順位相関は $\rho=0.28$--$0.57$ まで落ちた。この3例はいずれも物理化学的
-外挿軸で起きており、chemical space 軸の最難点は8エンドポイントのどれでも木・
-アンサンブルの優位を覆さなかった。タスク種別(分類か回帰か)はどちらが起こるかを
-予測しなかった。混合効果モデルによる検定(3軸にまたがる尤度比検定)では、分割の
-\emph{軸}が対難易度の劣化傾きを有意に変えるエンドポイントが8中6あったが、
-\emph{どの軸}が最も難しいかはエンドポイントによって異なり(有意な分類3件では
-構造・物理化学・chemical space の3軸がそれぞれ1回ずつ最も難しくなる)、
-タスク種別を固定しても単一の「難しい軸」は存在しなかった。scaffold 分割で
-一度チューニングした CatBoost は
-(2エンドポイントでその分割の単独最良になったにもかかわらず)全エンドポイントで
-チューニングなしの木と同程度の急さで劣化し、木の脆弱性はチューニングの
-アーティファクトではないことが示された。TabPFN の2変種はどちらも1分割たりとも
-首位にならなかったが、回帰エンドポイントでは ChemBERTa 埋め込み版が全モデル中
-最も緩やかな劣化を示した。
+では木の優位そのものが ChemBERTa または SVM に覆され、scaffold との
+全順位 Spearman 相関は $\rho=0.28$--$0.57$ まで落ちた。この入れ替わりは
+いずれも物理化学的外挿軸で起きており、chemical space 軸が木の優位を
+覆すことはなかった。混合効果モデルによる尤度比検定では、分割の\emph{軸}
+が対難易度の劣化傾きを有意に変えるエンドポイントが8中6あったが、
+\emph{どの軸}が最も難しいかはエンドポイントによって異なり、普遍的に
+難しい軸は存在しなかった。scaffold 分割で一度チューニングした CatBoost は
+チューニングなしの木と同程度の急さで劣化し、TabPFN の2変種はどちらも
+1分割たりとも首位にならなかった。
 
 \noindent\textbf{結論}\quad
-今回試した TDC ADMET の全8エンドポイントで、単一のスキャフォールド分割での
-首位モデルは、より難しい分割では別のモデルに敗れた。分割の\emph{難易度}だけでなく
-\emph{軸}も精度と順位を左右し(8中6で有意)、どの軸が最も難しいかはタスク種別を
-固定しても一貫しない。以上の結果から、TDC ADMET 型のベンチマークでは
-可能な範囲でベンチマーク順位を単一の境界ではなく複数軸の難易度スイープに対して
-報告し、「難しい分割に頑健」という主張はどの軸で測ったかを明記することを
-推奨する。
+以上より、報告される ADMET リーダーボード順位は分割に依存しており、
+普遍的に最も難しい単一の軸は存在しない。TDC ADMET 型のベンチマークでは、
+可能な範囲でベンチマーク順位を複数軸の難易度スイープに対して報告し、
+「難しい分割に頑健」という主張はどの軸で測ったかを明記することを推奨する。
 
 \noindent\textbf{科学的貢献}\quad
 分割頑健性に関する先行研究の多くは、標準分割に対して代替分割を1つずつ
 比較する。本研究はこれに対し、独立な3つの連続的難易度軸を同時にスイープし、
-混合効果モデルによる尤度比検定を用いて、エンドポイントごとに「分割軸そのもの
-が精度対難易度の関係を変えるか」を、単に「ある代替分割が標準分割に勝るか」
-ではなく検定する。この枠組みを TDC ADMET リーダーボードに適用した結果、
-標準スキャフォールド分割の首位モデルはスイープ全体では一度も勝ち残らず、
-最も難しい軸はエンドポイントごとに異なり普遍的でないことを示し、さらに
-再学習なしで適用できる事後アンサンブルという具体的な緩和策へと落とし込んだ。
+混合効果モデルによる尤度比検定を用いて、エンドポイントごとに分割軸そのもの
+が精度対難易度の関係を変えるかを検定する。最も難しい軸がエンドポイントごとに
+異なるという知見を、実務者が今日から適用できる具体的な再学習不要の対策
+(事後アンサンブル)へと落とし込む。
 
 \bigskip
 \noindent\textbf{キーワード:}\quad
@@ -374,7 +365,7 @@ axis}(モデルごとのランダム切片+傾き、シードの分散成分)を
 5エンドポイント(\texttt{HIA\_Hou}・\texttt{Pgp\_Broccatelli}・\texttt{hERG}・
 \texttt{Clearance\_Microsome\_AZ}・\texttt{VDss\_Lombardo})では入れ替わりは
 木アンサンブル\emph{内}にとどまり、上位数モデルは木のままだった
-(図~\ref{fig:ranking1}、\ref{fig:ranking2})。残る3
+(図~\ref{fig:ranking}a、b)。残る3
 エンドポイント(\texttt{BBB\_Martins}・\texttt{Clearance\_Hepatocyte\_AZ}・
 \texttt{Half\_Life\_Obach})では木の優位そのものが ChemBERTa+MLP または SVM に
 覆され、全順位の scaffold との Spearman 順位相関は最難分割で
@@ -520,7 +511,7 @@ chemical space 軸、\texttt{Clearance\_Microsome\_AZ} と \texttt{VDss\_Lombard
 \end{tabular}
 \end{table}
 
-\paragraph{記述的な軸比較(主要2エンドポイント、図~\ref{fig:axis1}、\ref{fig:axis2})。}
+\paragraph{記述的な軸比較(主要2エンドポイント、図~\ref{fig:axis}a、b)。}
 3軸の最難点は必ずしも順位で一致せず、どの軸が「外れ値」になるかはエンドポイント
 によって異なる。\texttt{BBB\_Martins} では、構造軸と chemical space 軸の
 最難点どうしはよく一致する($\rho=0.85$)一方、物理化学軸の最難点はそのどちらとも
@@ -762,45 +753,43 @@ PCA 埋め込み)に適用したもの——訓練集合重心からのユーク
 \begin{figure}[h!]
 \centering
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.png}
-\caption{\textbf{分割ごとのモデル順位(エンドポイント1--4)。}
+\refstepcounter{figure}\label{fig:ranking}
+\subfigcaption{図~\ref{fig:ranking}a}{\textbf{分割ごとのモデル順位(エンドポイント1--4)。}
 各モデルの各分割での順位(1が最良)。列は測定難易度の昇順(易しい$\rightarrow$
 難しい)。}
-\label{fig:ranking1}
 \end{figure}
 
 \begin{figure}[h!]
 \centering
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.png}
-\caption{\textbf{分割ごとのモデル順位(エンドポイント5--8)。}
+\subfigcaption{図~\ref{fig:ranking}b}{\textbf{分割ごとのモデル順位(エンドポイント5--8)。}
 各モデルの各分割での順位(1が最良)。列は測定難易度の昇順(易しい$\rightarrow$
 難しい)。}
-\label{fig:ranking2}
 \end{figure}
 
 \begin{figure}[h!]
 \centering
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_1.png}
-\caption{\textbf{構造軸・物理化学軸・chemical space 軸、難易度を揃えた比較
+\refstepcounter{figure}\label{fig:axis}
+\subfigcaption{図~\ref{fig:axis}a}{\textbf{構造軸・物理化学軸・chemical space 軸、難易度を揃えた比較
 (エンドポイント1--4)。}
 構築上ほぼ対応する3つの難易度水準(mild/medium/hard)で、ファミリー平均
 スコアを構造距離軸(実線)・物理化学的外挿軸(破線)・chemical space
 外挿軸(点線)で並べる。曲線が分かれていれば軸そのものが精度を左右している
 (混合効果検定では8中6エンドポイントで有意、最も難しい軸はエンドポイント
 依存)。}
-\label{fig:axis1}
 \end{figure}
 
 \begin{figure}[h!]
 \centering
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_2.png}
-\caption{\textbf{構造軸・物理化学軸・chemical space 軸、難易度を揃えた比較
+\subfigcaption{図~\ref{fig:axis}b}{\textbf{構造軸・物理化学軸・chemical space 軸、難易度を揃えた比較
 (エンドポイント5--8)。}
 構築上ほぼ対応する3つの難易度水準(mild/medium/hard)で、ファミリー平均
 スコアを構造距離軸(実線)・物理化学的外挿軸(破線)・chemical space
 外挿軸(点線)で並べる。曲線が分かれていれば軸そのものが精度を左右している
 (混合効果検定では8中6エンドポイントで有意、最も難しい軸はエンドポイント
 依存)。}
-\label{fig:axis2}
 \end{figure}
 
 
