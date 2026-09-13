@@ -560,7 +560,7 @@ def _family_legend(fig, present: set[str] | None = None):
     handles = [plt.Line2D([], [], color=FAMILY_COLOR[f], lw=2.5, label=f) for f in fams]
     fig.legend(
         handles=handles, loc="lower center", ncol=len(handles),
-        frameon=False, fontsize=17, bbox_to_anchor=(0.5, -0.01),
+        frameon=False, fontsize=17, bbox_to_anchor=(0.5, 0.01),
     )
 
 
@@ -584,11 +584,19 @@ def _panel_grid(n: int, cell_w: float, cell_h: float, max_cols: int = 2):
 
 
 def figure_degradation(m: pd.DataFrame) -> Path:
+    """Score vs split difficulty, one panel per endpoint. Kept at 2 panels per
+    row (not wider): the journal's single-column \\textwidth is only 127mm, so
+    more columns would shrink each panel (and its text) rather than help. The
+    x-axis label and title wording are identical across all 8 panels, so each
+    is written once (shared bottom label / one legend) instead of 8 times;
+    the y-axis label is shown once per row (endpoints are grouped
+    classification-then-regression, so the metric is constant within a row)."""
     eps = [e for e in ENDPOINTS if e in m["endpoint"].unique()]
-    fig, axflat = _panel_grid(len(eps), 6.4, 4.8)
+    ncols = 2
+    fig, axflat = _panel_grid(len(eps), 6.4, 4.3, max_cols=ncols)
     styles = _member_styles(sorted(m["model"].unique()))
 
-    for ax, ep in zip(axflat, eps):
+    for i, (ax, ep) in enumerate(zip(axflat, eps)):
         mep = m[m["endpoint"] == ep]
         metric = mep["primary_metric"].iloc[0]
 
@@ -619,15 +627,23 @@ def figure_degradation(m: pd.DataFrame) -> Path:
 
         _style_axis(ax)
         ax.set_title(ep, fontsize=20)
-        ax.set_xlabel("split difficulty  (1 − median nearest-neighbour Tanimoto)")
-        ax.set_ylabel(f"test {metric}")
+        if i % ncols == 0:
+            ax.set_ylabel(f"test {metric}")
 
+    # One shared x-axis label instead of the same sentence under all 8 panels.
+    # Placed with an explicit fig.text (not fig.supxlabel, whose automatic
+    # offset can collide with the legend below it) inside a fixed, reserved
+    # bottom band, alongside the legend, both at in-bounds y coordinates so
+    # bbox_inches="tight" does not pad the saved image with extra blank space.
+    fig.text(0.5, 0.075, "split difficulty  (1 − median nearest-neighbour Tanimoto)",
+              ha="center", fontsize=17)
     _family_legend(fig, {MODEL_FAMILY.get(mm) for mm in m["model"].unique()})
     fig.suptitle(
         "Performance vs split difficulty  (thick = family mean; thin = individual models)",
         fontsize=22, y=1.02,
     )
-    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.tight_layout(rect=(0, 0.11, 1, 0.97))
+    fig.subplots_adjust(hspace=0.32, wspace=0.22)
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     out = FIG_DIR / "degradation.png"
     fig.savefig(out, dpi=150, bbox_inches="tight")
@@ -640,30 +656,38 @@ def _ranking_stability_half(ranks: pd.DataFrame, m: pd.DataFrame, eps: list[str]
     """One half (4 endpoints, 2x2) of the rank-stability heatmap. Splitting the
     original 8-panel figure in two keeps each half close to square instead of
     very tall, so it can be scaled to the full page width without also
-    needing a height cap that would shrink the text again."""
+    needing a height cap that would shrink the text again. The 9 model names
+    on the y-axis are the same set, in the same order, in all 4 panels, so
+    they are only spelled out on the left column; the right column keeps the
+    tick marks (so rows still line up) but drops the redundant text. That
+    frees enough width to shrink the whole panel, which increases the
+    effective print size of everything that remains (titles, rank digits,
+    the per-panel split-order tick labels)."""
     n_models = ranks["model"].nunique()
-    fig, axflat = _panel_grid(len(eps), 6.6, 0.5 * n_models + 1.6, max_cols=2)
+    ncols = 2
+    fig, axflat = _panel_grid(len(eps), 5.6, 0.5 * n_models + 1.6, max_cols=ncols)
     model_order = [mm for fam in FAMILY_COLOR for mm in sorted(MODEL_FAMILY) if MODEL_FAMILY[mm] == fam]
 
-    for ax, ep in zip(axflat, eps):
+    for i, (ax, ep) in enumerate(zip(axflat, eps)):
         rep = ranks[ranks["endpoint"] == ep]
         methods = _difficulty_order(m[m["endpoint"] == ep])
         grid = rep.pivot_table("rank", "model", "method", observed=False).reindex(
             index=[mm for mm in model_order if mm in set(rep["model"])], columns=methods
         )
         ax.imshow(grid.values, cmap="Blues_r", aspect="auto", vmin=1, vmax=n_models)
-        for i in range(grid.shape[0]):
-            for j in range(grid.shape[1]):
-                ax.text(j, i, int(grid.values[i, j]), ha="center", va="center", fontsize=20,
-                        color="white" if grid.values[i, j] <= n_models / 2 else "0.2")
+        for r in range(grid.shape[0]):
+            for c in range(grid.shape[1]):
+                ax.text(c, r, int(grid.values[r, c]), ha="center", va="center", fontsize=20,
+                        color="white" if grid.values[r, c] <= n_models / 2 else "0.2")
         ax.set_xticks(range(len(methods)))
         ax.set_xticklabels(methods, rotation=35, ha="right", fontsize=18)
         ax.set_yticks(range(grid.shape[0]))
-        ax.set_yticklabels(
-            [f"{mm}" for mm in grid.index], fontsize=18,
-        )
-        for tick, mm in zip(ax.get_yticklabels(), grid.index):
-            tick.set_color(FAMILY_COLOR.get(MODEL_FAMILY.get(mm), "0.2"))
+        if i % ncols == 0:
+            ax.set_yticklabels([f"{mm}" for mm in grid.index], fontsize=18)
+            for tick, mm in zip(ax.get_yticklabels(), grid.index):
+                tick.set_color(FAMILY_COLOR.get(MODEL_FAMILY.get(mm), "0.2"))
+        else:
+            ax.set_yticklabels([])
         ax.set_title(ep, fontsize=22)
         ax.spines[:].set_visible(False)
 
@@ -672,6 +696,7 @@ def _ranking_stability_half(ranks: pd.DataFrame, m: pd.DataFrame, eps: list[str]
         fontsize=24, y=1.03,
     )
     fig.tight_layout()
+    fig.subplots_adjust(wspace=0.08)
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     out = FIG_DIR / f"ranking_stability_{suffix}.png"
     fig.savefig(out, dpi=150, bbox_inches="tight")
