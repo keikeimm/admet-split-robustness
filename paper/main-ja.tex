@@ -261,7 +261,7 @@ $1-\mathrm{median}$ と定義する。8エンドポイントすべてで、3ス�
 チューニングなし)で、スイープはチューニング労力ではなく順位の安定性を測る。
 
 \begin{center}
-\begin{tabular}{lll}
+\begin{tabular}{@{}p{2.8cm}p{6.2cm}p{5.5cm}@{}}
 \toprule
 ファミリー & モデル & 特徴量 \\
 \midrule
@@ -302,11 +302,41 @@ Ben Hicham ら \cite{benhicham2026tabpfn} の「良い分子表現と組み合�
 
 \subsection{評価と統計解析}
 
-グリッドは 9 モデル $\times$ 11 分割 $\times$ 8 エンドポイント $\times$ 5 シード
-$= 3960$ セル(加えて TabPFN 2種を主要2エンドポイントで、
-$8\times2\times5\times2=160$
-セル;TabPFN は1フォールドあたりのコストが大きいため、chemical space 軸には
-拡張せず元の構造的距離・物理化学的外挿の2軸に限定した)。主指標は分類が
+「モデル・分割・エンドポイント・シード」の組み合わせ1つ1つを、互いに独立に
+学習・評価する。この組み合わせ1つを\emph{セル}、その全体を\emph{グリッド}と
+呼ぶ。表~\ref{tab:grid}に主グリッドの内訳を示す:$9 \times 11 \times 8 \times 5
+= 3960$ セルである。これに加えて TabPFN の2変種が、主要2エンドポイントに限り、
+かつ TabPFN の1フォールドあたりのコストが大きいため chemical space 軸には
+拡張せず構造的距離・物理化学的外挿の2軸に限定して、160セル
+($8\times2\times5\times2$)を追加する。
+
+\begin{table}[h!]
+\centering
+\caption{主評価グリッド:「モデル・分割・エンドポイント・シード」の
+組み合わせ1つ1つが、独立に学習・評価される1セルである。}
+\label{tab:grid}
+\begin{tabular}{@{}lp{10.5cm}@{}}
+\hline
+次元 & 内訳 \\
+\hline
+モデル(9) & 勾配ブースティング木4種(CatBoost, XGBoost, LightGBM,
+Random Forest)、\texttt{catboost\_tuned}、カーネル/事例/線形3種
+(SVM, $k$-NN, 線形)、ChemBERTa + MLP \\
+分割(11) & \texttt{random};構造的距離:\texttt{cluster\_0.8/0.6/0.4}、
+\texttt{scaffold};物理化学的外挿:\texttt{property\_0.6/0.4/0.25};
+chemical space 外挿:\texttt{chemspace\_0.6/0.4/0.25} \\
+エンドポイント(8) & \texttt{BBB\_Martins}、\texttt{Clearance\_Hepatocyte\_AZ}、
+\texttt{HIA\_Hou}、\texttt{Pgp\_Broccatelli}、\texttt{hERG}、
+\texttt{Clearance\_Microsome\_AZ}、\texttt{VDss\_Lombardo}、
+\texttt{Half\_Life\_Obach} \\
+シード(5) & 0--4 \\
+\hline
+合計 & $9 \times 11 \times 8 \times 5 = 3960$ セル \\
+\hline
+\end{tabular}
+\end{table}
+
+主指標は分類が
 ROC-AUC、回帰が Spearman $\rho$。エンドポイント横断の
 表は全8エンドポイントに共通の9モデルで計算し、TabPFN は別扱いとした。各分割での
 モデル順位、scaffold 分割の順位に対する各分割の順位の Spearman 順位相関
@@ -753,7 +783,8 @@ PCA 埋め込み)に適用したもの——訓練集合重心からのユーク
 
 \section*{追加ファイル}
 \subsection*{追加ファイル1 --- 解析結果一式}
-本文中の表は交互作用検定の表(表~\ref{tab:interaction})のみである。
+本文中の表は2つのみで、表~\ref{tab:grid}は評価グリッドの内訳、
+表~\ref{tab:interaction}は交互作用検定の結果である。
 分割ごとの順位・scaffold に対する順位相関・頑健性の傾き・軸別の頑健性の傾き・
 対応水準での軸間比較など、本文で引用した数値の根拠となる表は、いずれも
 8エンドポイント・9モデルを同時に扱うため静的な表としてではなく CSV として

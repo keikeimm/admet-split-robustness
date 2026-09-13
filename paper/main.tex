@@ -359,10 +359,41 @@ takes $\approx 136$--$200$\,s (CPU only), so it is restricted to the anchor
 endpoints.
 
 \subsection*{Evaluation and statistical analysis}
-The grid is 9 models $\times$ 11 splits $\times$ 8 endpoints $\times$ 5 seeds
-$=3960$ cells, plus $8\times2\times5\times2=160$ TabPFN cells on the anchor
-endpoints (given TabPFN's per-fold cost, it remains scoped to the original
-structural and property axes rather than extended to the chemical-space axis). The primary metric is ROC-AUC for classification and Spearman $\rho$
+Every combination of one model, one split, one endpoint, and one seed is
+trained and scored independently; we call each such combination a \emph{cell}
+and the full set of cells the \emph{grid}. Table~\ref{tab:grid} summarises
+the main grid: $9 \times 11 \times 8 \times 5 = 3960$ cells in total. Two
+further TabPFN variants add 160 cells on top of this, restricted to the two
+anchor endpoints and, given TabPFN's per-fold cost, to the structural and
+property axes rather than all three.
+
+\begin{table}[h!]
+\centering
+\caption{The main evaluation grid: every (model, split, endpoint, seed)
+combination is one independently trained-and-scored cell.}
+\label{tab:grid}
+\begin{tabular}{@{}lp{6.5cm}@{}}
+\hline
+Dimension & Values \\
+\hline
+Models (9) & 4 tree ensembles (CatBoost, XGBoost, LightGBM, Random Forest),
+\texttt{catboost\_tuned}, 3 kernel/instance/linear (SVM, $k$-NN, linear),
+ChemBERTa~+~MLP \\
+Splits (11) & \texttt{random}; structural: \texttt{cluster\_0.8/0.6/0.4},
+\texttt{scaffold}; property: \texttt{property\_0.6/0.4/0.25}; chemspace:
+\texttt{chemspace\_0.6/0.4/0.25} \\
+Endpoints (8) & \texttt{BBB\_Martins}, \texttt{Clearance\_Hepatocyte\_AZ},
+\texttt{HIA\_Hou}, \texttt{Pgp\_Broccatelli}, \texttt{hERG},
+\texttt{Clearance\_Microsome\_AZ}, \texttt{VDss\_Lombardo},
+\texttt{Half\_Life\_Obach} \\
+Seeds (5) & 0--4 \\
+\hline
+Total & $9 \times 11 \times 8 \times 5 = 3960$ cells \\
+\hline
+\end{tabular}
+\end{table}
+
+The primary metric is ROC-AUC for classification and Spearman $\rho$
 for regression; the cross-endpoint tables use the nine-model grid common to all
 endpoints, with TabPFN reported separately. For each split we compute the model
 ranking, the Spearman rank correlation of that ranking against the scaffold-split
@@ -831,7 +862,8 @@ Table~\ref{tab:interaction}). Source:
 
 \section*{Additional Files}
 \subsection*{Additional file 1 --- Full analysis tables}
-The single in-text table (Table~\ref{tab:interaction}) reports only the
+Of the two in-text tables, Table~\ref{tab:grid} only summarises the
+evaluation grid and Table~\ref{tab:interaction} reports only the
 axis-interaction test; the per-split rankings, rank correlations,
 robustness slopes, axis-specific slopes, and matched-rung axis comparisons
 that support the numbers quoted throughout Results and discussion are
