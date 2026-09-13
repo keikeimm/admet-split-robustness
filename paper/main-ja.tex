@@ -107,7 +107,8 @@ ADMET 特性(吸収・分布・代謝・排泄・毒性)の早期予測は、dru
 モデルによる ADMET 予測が期待されている。ADMET 物性予測のベンチマークは
 複数存在するが、Therapeutics Data Commons (TDC) \cite{huang2021tdc} が
 その事実上の標準である:その ADMET グループは吸収・分布・代謝・排泄・毒性にまたがる
-22 の精選されたエンドポイントを単一の API の背後にまとめており、木アンサンブル系・
+22 の精選されたエンドポイントを単一の共通インターフェース(Python パッケージ
+\texttt{PyTDC})の背後にまとめており、木アンサンブル系・
 表形式基盤モデル系を問わず近年の主要な ADMET 手法のほぼ全てが、この
 リーダーボードに対して結果を報告している
 \cite{tian2022admetboost,notwell2023fingerprints,pinto2025tabpfn,benhicham2026tabpfn}。
