@@ -92,7 +92,13 @@ scaffold groups for Butina clusters.
 
 This axis operationalises the classic QSAR notion of applicability domain
 (distance from the training set in descriptor space) as a continuous sweep,
-rather than a binary in/out-of-domain call.
+rather than a binary in/out-of-domain call. The concept rests on two
+foundational results predating TDC by well over a decade: similarity to the
+training set predicts a model's accuracy on a query molecule (Sheridan,
+Feuston, Maiorov & Kearsley, 2004, *J. Chem. Inf. Comput. Sci.* 44(6),
+1912–1928, DOI 10.1021/ci049782w), formalised as "applicability domain" by an
+ECVAM expert workshop (Netzeva et al., 2005, *ATLA* 33(2), 155–173, DOI
+10.1177/026119290503300209).
 
 **This axis works by a different, rank-based mechanism** (`property_split` in
 `src/splits.py`), not by the shuffle-and-pour-clusters logic above: outlyingness

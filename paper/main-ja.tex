@@ -202,8 +202,11 @@ TDC 実装の Bemis--Murcko スキャフォールド分割(リーダーボード
 
 \paragraph{軸2:物理化学的外挿(3分割:\texttt{property\_0.6/0.4/0.25})}\quad
 この軸は、QSAR における適用範囲(applicability domain)という古典的な概念
-\cite{sahigara2012applicability}を、連続的な\emph{順位に基づく}手続きとして
-具体化したものである:各分子の「外れ度」を、標準化した8記述子空間(分子量、
+——訓練集合への類似度がモデルの予測精度を左右するという知見
+\cite{sheridan2004similarity}、および ECVAM 専門家会合による定式化
+\cite{netzeva2005applicability}——を、連続的な\emph{順位に基づく}手続き
+\cite{sahigara2012applicability}として具体化したものである:各分子の
+「外れ度」を、標準化した8記述子空間(分子量、
 cLogP、TPSA、水素結合供与体数・受容体数、回転可能結合数、FractionCSP3、
 芳香環数)における訓練集合重心からのユークリッド距離として定義する。分子を外れ度で
 順位付けし、最も外れた \texttt{tail} 割合を候補プールとして、そこからテストを

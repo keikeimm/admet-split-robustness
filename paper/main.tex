@@ -258,9 +258,11 @@ similar compounds are more likely to move to one side together.
 same way with scaffold groups in place of clusters.
 
 \paragraph{Physicochemical-extrapolation axis (\texttt{property\_0.6/0.4/0.25}).}
-This axis operationalises
-the classic QSAR notion of applicability domain \cite{sahigara2012applicability}
-as a continuous, \emph{rank-based} mechanism: every molecule's outlyingness is
+This axis operationalises the classic QSAR notion of applicability domain ---
+that a query molecule's similarity to the training set predicts a model's
+accuracy on it \cite{sheridan2004similarity}, formalised by an ECVAM expert
+consensus \cite{netzeva2005applicability} --- as a continuous, \emph{rank-based}
+mechanism \cite{sahigara2012applicability}: every molecule's outlyingness is
 its Euclidean distance from the training-set centroid in a standardised
 eight-descriptor space (molecular weight, cLogP, TPSA, H-bond donors and
 acceptors, rotatable bonds, FractionCSP3, aromatic rings); molecules are
