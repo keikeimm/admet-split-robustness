@@ -316,14 +316,17 @@ All experiments run on a single machine (Raspberry Pi 5: 4-core Arm
 Cortex-A76 @ 2.4\,GHz, 8\,GB RAM, aarch64 Debian~13, Python~3.11), with no
 GPU; this sets the per-model compute budget referred to below and is why the
 two heavier candidates (TabPFN, a graph neural network) are scoped as
-described. Nine models with a unified interface are run on all eight
-endpoints: four
+described. Nine models with a unified interface are run on all eight endpoints.
+Seven of them --- every model below except the chemical language model ---
+share the same input: a 1024-bit ECFP4 fingerprint concatenated with the full
+RDKit descriptor block ($\sim$210 values), standardised for the three models
+that need it. These seven are four
 \emph{tree ensembles} (CatBoost, XGBoost, LightGBM, Random Forest);
 \texttt{catboost\_tuned}, a CatBoost with per-endpoint hyperparameters found by a
 24-config random search \emph{on the scaffold split only} (seed 0, train $\to$
-valid) and then frozen for the whole sweep; three \emph{kernel/instance/linear}
-baselines (SVM with an RBF kernel, $k$-NN, a linear model) on the
-ECFP4-plus-descriptor matrix (standardised for the latter three); and a
+valid) and then frozen for the whole sweep; and three \emph{kernel/instance/linear}
+baselines (SVM with an RBF kernel, $k$-NN, a linear model), for which the
+matrix is standardised. The ninth is a
 \emph{chemical language model} (a two-layer MLP on frozen, mean-pooled
 \texttt{DeepChem/ChemBERTa-77M-MLM} embeddings) --- the only model here whose
 features come from reading the raw SMILES string through a transformer
