@@ -159,7 +159,7 @@ reaches late-stage development, avoids the far larger budget cost of the
 same failure surfacing late \cite{kola2004attrition}.
 
 To address this, machine-learning-based ADMET prediction is expected to help
-early in drug discovery. Multiple benchmarks exist for ADMET property
+early in drug discovery \cite{fan2025admetreview}. Multiple benchmarks exist for ADMET property
 prediction, but the Therapeutics Data Commons (TDC) \cite{huang2021tdc} has
 become the de facto standard: its ADMET group packages 22
 curated absorption/distribution/metabolism/excretion/toxicity endpoints behind
@@ -230,7 +230,7 @@ regression. \texttt{VDss\_Lombardo} and \texttt{Half\_Life\_Obach} span more tha
 four orders of magnitude and are $\log_{10}$-transformed, which leaves the
 rank-based primary metric unchanged and the raw-scale metrics in $\log_{10}$
 units. TDC ships duplicate structures, so every SMILES is canonicalised with
-RDKit and exact structural duplicates are collapsed --- regression labels by the
+RDKit \cite{landrum2024rdkit} and exact structural duplicates are collapsed --- regression labels by the
 median over replicate measurements, classification labels by majority vote
 (tied votes dropped) --- which removes the train/test leakage that random and
 cluster splits would otherwise incur (e.g.\ 2030$\to$1965 molecules for
@@ -328,14 +328,17 @@ Eight of them --- every model below except the chemical language model ---
 share the same input: a 1024-bit ECFP4 fingerprint concatenated with the full
 RDKit descriptor block ($\sim$210 values), standardised for the three models
 that need it. These eight are four
-\emph{tree ensembles} (CatBoost, XGBoost, LightGBM, Random Forest);
+\emph{tree ensembles} (CatBoost \cite{prokhorenkova2018catboost}, XGBoost
+\cite{chen2016xgboost}, LightGBM \cite{ke2017lightgbm}, Random Forest
+\cite{breiman2001randomforest});
 \texttt{catboost\_tuned}, a CatBoost with per-endpoint hyperparameters found by a
 24-config random search \emph{on the scaffold split only} (seed 0, train $\to$
 valid) and then frozen for the whole sweep; and three \emph{kernel/instance/linear}
-baselines (SVM with an RBF kernel, $k$-NN, a linear model), for which the
+baselines (SVM with an RBF kernel \cite{cortes1995svm}, $k$-NN
+\cite{cover1967knn}, a linear model), for which the
 matrix is standardised. The ninth is a
 \emph{chemical language model} (a two-layer MLP on frozen, mean-pooled
-\texttt{DeepChem/ChemBERTa-77M-MLM} embeddings) --- the only model here whose
+\texttt{DeepChem/ChemBERTa-77M-MLM} \cite{ahmad2022chemberta2} embeddings) --- the only model here whose
 features come from reading the raw SMILES string through a transformer
 pretrained on a large unlabelled compound corpus, rather than from a
 hand-engineered fingerprint or descriptor set; since that transformer is
@@ -537,7 +540,7 @@ per-seed variance component) tests, via a joint likelihood-ratio test
 all, jointly across both axis contrasts), whether which axis a split's
 difficulty comes from changes the outcome. It is significant for six of
 the eight endpoints (Table~\ref{tab:interaction}), and six of eight
-survive a Benjamini--Hochberg FDR correction across the 8 tests (the six
+survive a Benjamini--Hochberg FDR correction \cite{benjamini1995fdr} across the 8 tests (the six
 significant $p$-values are all $\le 6\times10^{-8}$, well separated from the two
 null endpoints at $p = 0.45$ and $p = 0.86$) --- axis identity is a real,
 measurable effect, not a nuisance.
@@ -789,13 +792,15 @@ push.
 The authors declare that they have no competing interests.
 
 \subsection*{Funding}
-Not applicable (unfunded independent research).
+The author declares that no funding was received for the research,
+authorship, or publication of this article.
 
 \subsection*{Authors' contributions}
 K.M.: Conceptualization, Methodology, Software, Formal analysis,
 Investigation, Writing~--~original draft, Writing~--~review \& editing.
 
-\subsection*{Declaration of generative AI and AI-assisted technologies}
+\subsection*{Declaration of Generative AI and AI-assisted technologies in
+the writing process}
 During the preparation of this work, the author used Claude Code (Claude
 Sonnet~5 and predecessor Claude models; Anthropic) to assist with writing the
 data pipeline, model wrappers, statistical analysis code, and the pytest

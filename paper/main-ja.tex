@@ -104,7 +104,7 @@ ADMET 特性(吸収・分布・代謝・排泄・毒性)の早期予測は、dru
 予算浪費を抑えられる\cite{kola2004attrition}。
 
 こうした課題にアプローチするため、drug discovery の早期段階で機械学習
-モデルによる ADMET 予測が期待されている。ADMET 物性予測のベンチマークは
+モデルによる ADMET 予測が期待されている\cite{fan2025admetreview}。ADMET 物性予測のベンチマークは
 複数存在するが、Therapeutics Data Commons (TDC) \cite{huang2021tdc} が
 その事実上の標準である:その ADMET グループは吸収・分布・代謝・排泄・毒性にまたがる
 22 の精選されたエンドポイントを単一の共通インターフェース(Python パッケージ
@@ -168,7 +168,7 @@ TDC ADMET の8エンドポイントを用いた。\emph{主要}(worked example)2
 分類4・回帰4。\texttt{VDss\_Lombardo} と \texttt{Half\_Life\_Obach} は4桁以上に
 またがるため $\log_{10}$ 変換した(順位ベースの主指標 Spearman $\rho$ は不変、
 RMSE/MAE は $\log_{10}$ 単位になる)。
-TDC の生データは重複構造を含むため、全 SMILES を RDKit で正準化し、完全一致の
+TDC の生データは重複構造を含むため、全 SMILES を RDKit \cite{landrum2024rdkit} で正準化し、完全一致の
 構造重複を統合した(回帰はレプリケート測定値の中央値、分類は多数決・同数は
 ドロップ)。これによりランダム分割・クラスタ分割で生じうる訓練・テストの
 リークを除去した(例:\texttt{BBB\_Martins} は 2030 $\rightarrow$ 1965 行、
@@ -266,13 +266,16 @@ $1-\mathrm{median}$ と定義する。8エンドポイントすべてで、3ス�
 \toprule
 ファミリー & モデル & 特徴量 \\
 \midrule
-勾配ブースティング木 & CatBoost, XGBoost, LightGBM, Random Forest
+勾配ブースティング木 & CatBoost \cite{prokhorenkova2018catboost}, XGBoost
+  \cite{chen2016xgboost}, LightGBM \cite{ke2017lightgbm},
+  Random Forest \cite{breiman2001randomforest}
   & ECFP4(1024 bit)+ RDKit 記述子 約210 \\
 チューニング木 & \texttt{catboost\_tuned}(scaffold 分割で一度だけ探索し凍結)
   & 同上 \\
-カーネル/事例/線形 & SVM(RBF), $k$-NN, 線形(ロジスティック/Ridge)
+カーネル/事例/線形 & SVM(RBF)\cite{cortes1995svm}, $k$-NN \cite{cover1967knn},
+  線形(ロジスティック/Ridge)
   & 同上(SVM/$k$-NN/線形は標準化) \\
-化学言語モデル & ChemBERTa 埋め込み + 2層 MLP
+化学言語モデル & ChemBERTa \cite{ahmad2022chemberta2} 埋め込み + 2層 MLP
   & 凍結 \texttt{DeepChem/ChemBERTa-77M-MLM} 平均プーリング \\
 表形式基盤モデル(主要2EP のみ) & TabPFN --- \texttt{tabpfn}(PCA 100 次元・
   学習コンテキスト 1000 件上限・\texttt{n\_estimators}$=1$)と \texttt{tabpfn\_chemberta}
@@ -480,7 +483,7 @@ ChemBERTa+MLP が $P=1.00$ で勝つ)。
 (最尤推定、完全モデル対交互作用項を除いたモデル、自由度2)により、
 軸の違いがスイープの傾きに\emph{そもそも}効くかを検定した。
 8中6エンドポイントで有意(表~\ref{tab:interaction})で、
-8検定に対する Benjamini--Hochberg FDR 補正後も8中6が有意なままである
+8検定に対する Benjamini--Hochberg FDR 補正\cite{benjamini1995fdr}後も8中6が有意なままである
 (有意な6つの $p$ 値はいずれも $6\times10^{-8}$ 以下で、非有意な2つ
 ($p=0.45$・$0.86$)と明確に分離している)——軸の違いは無視できない実効果である。
 
@@ -709,13 +712,15 @@ scaffold で一度チューニングした CatBoost は(2エンドポイント�
 
 \paragraph{Competing interests}\quad The authors declare that they have no competing interests.
 
-\paragraph{Funding}\quad Not applicable(無資金・個人研究)。
+\paragraph{Funding}\quad 著者は本論文の研究・執筆・出版にあたり、いかなる
+資金提供も受けていないことを申告する。
 
 \paragraph{Authors' contributions}\quad K.M.: Conceptualization, Methodology,
 Software, Formal analysis, Investigation, Writing~--~original draft,
 Writing~--~review \& editing.
 
-\paragraph{Declaration of generative AI and AI-assisted technologies}\quad
+\paragraph{Declaration of Generative AI and AI-assisted technologies in the
+writing process}\quad
 本研究の遂行にあたり、著者は Claude Code(Claude Sonnet 5 および先行の
 Claude モデル、Anthropic 社)を用いて、データパイプライン・モデル実装・
 統計解析コード・pytest 正当性テストの作成、および本原稿の一部の草稿執筆を
