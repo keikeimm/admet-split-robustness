@@ -313,11 +313,10 @@ distribution, which increases monotonically along all three sweeps on all
 eight endpoints.
 
 \subsection*{Models}
-All experiments run on a single machine (Raspberry Pi 5: 4-core Arm
-Cortex-A76 @ 2.4\,GHz, 8\,GB RAM, aarch64 Debian~13, Python~3.11), with no
-GPU; this sets the per-model compute budget referred to below and is why the
-two heavier candidates (TabPFN, a graph neural network) are scoped as
-described. Nine models with a unified interface are run on all eight endpoints.
+All experiments run without a GPU, which sets the per-model compute budget
+referred to below and is why the two heavier candidates (TabPFN, a graph
+neural network) are scoped as described. Nine models with a unified
+interface are run on all eight endpoints.
 Seven of them --- every model below except the chemical language model ---
 share the same input: a 1024-bit ECFP4 fingerprint concatenated with the full
 RDKit descriptor block ($\sim$210 values), standardised for the three models
@@ -351,9 +350,8 @@ two variants --- \texttt{tabpfn} on the fingerprint matrix (PCA to 100 features,
 embeddings (no PCA), the latter a direct test of the Ben Hicham et al.\
 \cite{benhicham2026tabpfn} ``TabPFN with a good molecular representation''
 condition. TabPFN is reported to beat boosted trees on tabular data; one fold
-takes $\approx 136$--$200$\,s on this machine, so it is restricted to the
-anchor endpoints. A graph neural network is left for a follow-up on the same
-compute-budget grounds.
+takes $\approx 136$--$200$\,s (CPU only), so it is restricted to the anchor
+endpoints.
 
 \subsection*{Evaluation and statistical analysis}
 The grid is 9 models $\times$ 11 splits $\times$ 8 endpoints $\times$ 5 seeds
@@ -658,8 +656,7 @@ not speak to per-split tuning. The two TabPFN variants run on the anchor
 endpoints only, in a trimmed configuration, and --- given TabPFN's per-fold
 cost --- only on the original structural and property axes, not the
 chemical-space axis; a GPU / full-context TabPFN might do better. No graph
-neural network is included (compute-budget limited on this hardware); $k$-NN and the linear model are
-range anchors. The difficulty metric remains a nearest-neighbour-Tanimoto
+neural network is included. $k$-NN and the linear model are range anchors. The difficulty metric remains a nearest-neighbour-Tanimoto
 statistic even for the property and chemical-space splits; the three
 ``matched'' rungs are matched by construction, not by an exact
 difficulty-equalisation procedure (residual mismatch a few hundredths of the
@@ -730,10 +727,8 @@ and will be archived at Zenodo on acceptance
 (DOI:~[TODO], release tag~\texttt{v[TODO]}). All datasets are from the
 Therapeutics Data Commons ADMET benchmark and are downloaded automatically by
 the pipeline through \texttt{PyTDC}. The software environment (Python~3.11
-and pinned dependency versions) is fixed in \texttt{pyproject.toml} and
-\texttt{uv.lock}; all experiments ran on a single Raspberry Pi~5 (4-core Arm
-Cortex-A76 @ 2.4\,GHz, 8\,GB RAM, aarch64 Debian~13), no GPU. \texttt{make
-reproduce} regenerates every table and figure
+and pinned dependency versions, no GPU) is fixed in \texttt{pyproject.toml}
+and \texttt{uv.lock}. \texttt{make reproduce} regenerates every table and figure
 from the raw data. Beyond the code, the repository version-controls the
 intermediate artefacts needed to audit the results without re-running any
 model: the exact train/valid/test indices and nearest-neighbour-similarity
