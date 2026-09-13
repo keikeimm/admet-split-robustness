@@ -59,6 +59,7 @@ train/test split?}
 }
 
 \end{fmbox}
+\clearpage
 
 \begin{abstractbox}
 \begin{abstract}
@@ -814,7 +815,7 @@ Not applicable.
 \section*{Figures}
 
 \begin{figure}[h!]
-\includegraphics[width=\linewidth]{../results/figures/axis_diagram.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_diagram.png}
 \caption{\csentence{How each axis assigns molecules to train, validation, and
 test.} Schematic (synthetic points, not real data). Axis 1 (left): Butina
 clusters or scaffold groups are shuffled and moved whole into train/val/test
@@ -827,7 +828,7 @@ fingerprint). Source: \texttt{results/figures/axis\_diagram.png}.}
 \end{figure}
 
 \begin{figure}[h!]
-\includegraphics[width=\linewidth]{../results/figures/degradation.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/degradation.png}
 \caption{\csentence{Performance versus split difficulty (all eight endpoints).}
 Test-set primary metric (ROC-AUC for classification, Spearman $\rho$ for
 regression) against split difficulty ($1-\mathrm{median}$ test-set
@@ -838,7 +839,7 @@ split. Source: \texttt{results/figures/degradation.png}.}
 \end{figure}
 
 \begin{figure}[h!]
-\includegraphics[width=\linewidth]{../results/figures/ranking_stability.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability.png}
 \caption{\csentence{Model rank per split.}
 Rank (1 = best) of each model on each split, with splits ordered by measured
 difficulty (easy $\rightarrow$ hard). Source:
@@ -847,7 +848,7 @@ difficulty (easy $\rightarrow$ hard). Source:
 \end{figure}
 
 \begin{figure}[h!]
-\includegraphics[width=\linewidth]{../results/figures/axis_comparison.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison.png}
 \caption{\csentence{Structural, physicochemical-extrapolation, and
 chemical-space-extrapolation axes, at matched difficulty.}
 Family-mean score at three difficulty rungs matched by construction across the
