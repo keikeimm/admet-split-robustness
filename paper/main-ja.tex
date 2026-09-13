@@ -196,12 +196,13 @@ TDC の生データは重複構造を含むため、全 SMILES を RDKit で正�
 共通アンカーとして用いる(下記参照)が、いずれの軸の1段でもない。
 
 \paragraph{軸1:構造的距離(4分割:\texttt{cluster\_0.8/0.6/0.4}、\texttt{scaffold})}\quad
-ECFP4 上の Butina クラスタリング(距離カットオフ $1-t$)\cite{butina1999clustering}
+ECFP4 \cite{rogers2010ecfp} 上の Butina クラスタリング\cite{butina1999clustering}
+(Tanimoto \cite{bajusz2015tanimoto} 距離カットオフ $1-t$)
 で分子を多数のクラスタに分け、テスト分子が訓練分子とほぼ同一になることを
 防ぐ——これはランダム分割がもたらす状況であり、記憶(memorization)を
 真の汎化であるかのように過大評価させることが知られている
 \cite{wallach2018memorization}。分割を作る際は、クラスタを分割のシード値で
-シャッフルし、その順に\textbf{クラスタ丸ごと}、テストが20\%・バリデーションが
+シャッフルし、その順にクラスタ丸ごと、テストが20\%・バリデーションが
 10\%を超えない範囲で詰めていき、残りを訓練とする(クラスタが境界をまたぐ
 ことはない)。難易度は\emph{付随的に}生じる:$t$ が小さいほど少数の大きな
 クラスタへ統合され、類似分子の近傍がまとまって片側に寄りやすくなる。
@@ -367,8 +368,8 @@ axis}(モデルごとのランダム切片+傾き、シードの分散成分)を
 \subsection{8エンドポイント横断のパターン}
 \label{sec:pattern}
 
-\textbf{8エンドポイントすべてで、標準スキャフォールド分割の首位モデルは、
-より難しいどこかの分割で必ず別のモデルに敗れた}(3軸のうち少なくとも1つで)。
+8エンドポイントすべてで、標準スキャフォールド分割の首位モデルは、
+より難しいどこかの分割で必ず別のモデルに敗れた(3軸のうち少なくとも1つで)。
 スイープを通じて1位を取るモデルの種類数はエンドポイントごとに2--5であった。
 5エンドポイント(\texttt{HIA\_Hou}・\texttt{Pgp\_Broccatelli}・\texttt{hERG}・
 \texttt{Clearance\_Microsome\_AZ}・\texttt{VDss\_Lombardo})では入れ替わりは
@@ -377,8 +378,8 @@ axis}(モデルごとのランダム切片+傾き、シードの分散成分)を
 エンドポイント(\texttt{BBB\_Martins}・\texttt{Clearance\_Hepatocyte\_AZ}・
 \texttt{Half\_Life\_Obach})では木の優位そのものが ChemBERTa+MLP または SVM に
 覆され、全順位の scaffold との Spearman 順位相関は最難分割で
-$\rho = 0.28$--$0.57$ まで落ちた(図~\ref{fig:degradation})。\textbf{この3例はいずれも、物理化学的外挿軸
-(\texttt{property\_0.25})で起きている}:8エンドポイントすべてを通じて、
+$\rho = 0.28$--$0.57$ まで落ちた(図~\ref{fig:degradation})。この3例はいずれも、物理化学的外挿軸
+(\texttt{property\_0.25})で起きている:8エンドポイントすべてを通じて、
 \texttt{chemspace\_0.25}(chemical space 外挿軸の最難点)が木・アンサンブルの
 優位を覆すことは一度もなかった——\texttt{Clearance\_Hepatocyte\_AZ} では、
 より緩い \texttt{cluster\_0.4}/\texttt{property\_0.25} で ChemBERTa+MLP が
@@ -418,10 +419,10 @@ chemical space 軸と穏やかな物理化学分割では安定だが、強い�
 
 1位のモデルは難易度とともに移り変わり、その様子は軸ごとに異なる。
 \texttt{random} では CatBoost、構造軸・物理化学軸の大半では
-\textbf{\texttt{catboost\_tuned}}、\texttt{cluster\_0.4}/\texttt{property\_0.25}
+\texttt{catboost\_tuned}、\texttt{cluster\_0.4}/\texttt{property\_0.25}
 では ChemBERTa+MLP が1位になる——しかし本研究で最も難しい分割
 \texttt{chemspace\_0.25} では、ChemBERTa+MLP 自身が崩れ(ファミリー平均
-$0.356\to0.239$)、\textbf{Random Forest} が1位に立つ。ファミリー平均は、
+$0.356\to0.239$)、Random Forest が1位に立つ。ファミリー平均は、
 木アンサンブルが $\rho \approx 0.50$(\texttt{random})から $\rho \approx 0.27$
 (\texttt{chemspace\_0.25})へ下がる一方、ChemBERTa+MLP は $0.46$ から $0.24$
 へ——木よりも\emph{急に}——下がる。これは構造軸・物理化学軸だけを見て
@@ -458,8 +459,8 @@ PCA 圧縮フィンガープリントでの頑健性は木的で、当エンド�
 
 \textbf{チューニングは水準を上げるが頑健性は上げない}。探索が良い構成を
 見つけた場合、絶対スコアは大きく改善し——\texttt{Clearance\_Hepatocyte\_AZ}
-では \texttt{catboost\_tuned} が \texttt{scaffold} を含む\textbf{11分割中6分割で
-単独最良}、\texttt{HIA\_Hou} では \texttt{scaffold} で(同率)最良——になった。
+では \texttt{catboost\_tuned} が \texttt{scaffold} を含む11分割中6分割で
+単独最良、\texttt{HIA\_Hou} では \texttt{scaffold} で(同率)最良——になった。
 しかし対難易度の劣化傾きは全エンドポイントでチューニングなしの CatBoost と
 ほぼ同じ(\texttt{BBB\_Martins} $-0.32$ 対 $-0.29$;
 \texttt{Clearance\_Hepatocyte\_AZ} $-1.00$ 対 $-1.05$;
@@ -480,14 +481,14 @@ ChemBERTa+MLP が $P=1.00$ で勝つ)。
 シードの分散成分)を当てはめ、交互作用ブロック全体に対する尤度比検定
 (最尤推定、完全モデル対交互作用項を除いたモデル、自由度2)により、
 軸の違いがスイープの傾きに\emph{そもそも}効くかを検定した。
-\textbf{8中6エンドポイントで有意}(表~\ref{tab:interaction})で、
-8検定に対する Benjamini--Hochberg FDR 補正後も\textbf{8中6が有意なまま}である
+8中6エンドポイントで有意(表~\ref{tab:interaction})で、
+8検定に対する Benjamini--Hochberg FDR 補正後も8中6が有意なままである
 (有意な6つの $p$ 値はいずれも $6\times10^{-8}$ 以下で、非有意な2つ
 ($p=0.45$・$0.86$)と明確に分離している)——軸の違いは無視できない実効果である。
 
-\textbf{ただし、軸が2つだけだった以前の解析では「分類は構造軸が急、回帰は
+ただし、軸が2つだけだった以前の解析では「分類は構造軸が急、回帰は
 物理化学軸が急」という綺麗な切り分けが見えていたが、この対応関係は第3軸を
-加えると崩れる。} 有意な分類3件では、最も急な軸(\texttt{property} を基準と
+加えると崩れる。有意な分類3件では、最も急な軸(\texttt{property} を基準と
 した係数で判定)がすべて異なる:\texttt{BBB\_Martins} は構造軸、
 \texttt{HIA\_Hou} は物理化学軸、\texttt{Pgp\_Broccatelli} は chemical space
 軸である。有意な回帰3件では、\texttt{Clearance\_Hepatocyte\_AZ} が
@@ -650,7 +651,7 @@ chemical space 分割についても最近傍 Tanimoto 統計量のままであ�
 
 \section{結論}
 
-今回試した TDC ADMET の\textbf{全8エンドポイント}で、単一のスキャフォールド
+今回試した TDC ADMET の全8エンドポイントで、単一のスキャフォールド
 分割での首位モデルは、より難しいどこかの分割で別のモデルに敗れた。5
 エンドポイントでは入れ替わりは木アンサンブル内にとどまるが、3エンドポイント
 では木の優位そのものが覆され、全順位の scaffold との相関は $\rho=0.28$--$0.57$ まで

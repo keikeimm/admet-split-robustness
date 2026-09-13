@@ -254,8 +254,9 @@ common numeric scale; cross-axis difficulty is instead equated separately via
 the matched rungs described below.
 
 \paragraph{Structural-distance axis (\texttt{cluster\_0.8/0.6/0.4},
-\texttt{scaffold}).} Butina clustering of ECFP4 at
-distance cutoff $1-t$ \cite{butina1999clustering} partitions the molecules into
+\texttt{scaffold}).} Butina clustering \cite{butina1999clustering} of the
+ECFP4 fingerprint \cite{rogers2010ecfp} at Tanimoto \cite{bajusz2015tanimoto}
+distance cutoff $1-t$ partitions the molecules into
 clusters, so that no held-out molecule can be near-identical to a training one
 --- the random-split scenario shown to reward memorisation over genuine
 generalisation \cite{wallach2018memorization}. To build a split, the clusters
@@ -426,8 +427,8 @@ pooled).
 % see ../docs/results.md and ../results/analysis/summary.md
 
 \subsection*{The pattern across eight endpoints}
-\textbf{For all eight endpoints, the model that tops the standard scaffold split
-is never the top model across the whole difficulty sweep} --- some harder split
+For all eight endpoints, the model that tops the standard scaffold split
+is never the top model across the whole difficulty sweep --- some harder split
 unseats it every time, on at least one of the three axes. The number of distinct
 models that hold rank 1 on at least one split ranges from 2 to 5 per endpoint.
 For five of the eight (\texttt{HIA\_Hou}, \texttt{Pgp\_Broccatelli}, \texttt{hERG},
@@ -437,8 +438,8 @@ For three
 (\texttt{BBB\_Martins}, \texttt{Clearance\_Hepatocyte\_AZ},
 \texttt{Half\_Life\_Obach}) the tree lead itself is overturned by ChemBERTa + MLP
 or SVM, and the full-ranking Spearman correlation with the scaffold order drops
-to $\rho = 0.28$--$0.57$ (Figure~\ref{fig:degradation}). \textbf{In every one of these three cases the overturn
-happens on the physicochemical-extrapolation axis specifically}
+to $\rho = 0.28$--$0.57$ (Figure~\ref{fig:degradation}). In every one of these three cases the overturn
+happens on the physicochemical-extrapolation axis specifically
 (\texttt{property\_0.25}): across all eight endpoints, \texttt{chemspace\_0.25}
 (the chemical-space-extrapolation axis's hardest rung) never displaces the
 tree/ensemble lead --- on \texttt{Clearance\_Hepatocyte\_AZ} it even reverts to a
@@ -478,11 +479,11 @@ property splits but is overturned by a strong property-extrapolation split.
 
 \subsection*{Anchor endpoint 2: regression (Clearance\_Hepatocyte\_AZ)}
 The rank-1 model migrates with difficulty, and does so differently on each axis:
-CatBoost (\texttt{random}) $\to$ \textbf{\texttt{catboost\_tuned}} (most of the
-structural and property sweep) $\to$ \textbf{ChemBERTa + MLP}
+CatBoost (\texttt{random}) $\to$ \texttt{catboost\_tuned} (most of the
+structural and property sweep) $\to$ ChemBERTa + MLP
 (\texttt{cluster\_0.4}, \texttt{property\_0.25}) --- but at
 \texttt{chemspace\_0.25}, the single hardest split in the study, ChemBERTa + MLP
-itself collapses (family-mean score $0.356 \to 0.239$) and \textbf{Random Forest}
+itself collapses (family-mean score $0.356 \to 0.239$) and Random Forest
 takes over. Family-mean $\rho$ for the tree ensembles falls from $\approx 0.50$
 (\texttt{random}) to $\approx 0.27$ (\texttt{chemspace\_0.25}), while
 ChemBERTa + MLP falls from $0.46$ to $0.24$ --- \emph{more} steeply than the
@@ -532,18 +533,18 @@ A mixed-effects model \texttt{score}~$\sim$~\texttt{difficulty}~$\times$~\texttt
 (axis: structural / property / chemspace; random per-model intercept and slope,
 per-seed variance component) tests, via a joint likelihood-ratio test
 ($\mathrm{df}=2$: does the score-vs-difficulty slope depend on axis identity at
-all, jointly across both axis contrasts), whether \textbf{which axis} a split's
-difficulty comes from changes the outcome. It is \textbf{significant for six of
-the eight endpoints} (Table~\ref{tab:interaction}), and \textbf{six of eight
-survive a Benjamini--Hochberg FDR correction} across the 8 tests (the six
+all, jointly across both axis contrasts), whether which axis a split's
+difficulty comes from changes the outcome. It is significant for six of
+the eight endpoints (Table~\ref{tab:interaction}), and six of eight
+survive a Benjamini--Hochberg FDR correction across the 8 tests (the six
 significant $p$-values are all $\le 6\times10^{-8}$, well separated from the two
 null endpoints at $p = 0.45$ and $p = 0.86$) --- axis identity is a real,
 measurable effect, not a nuisance.
 
-\textbf{With only two axes, an earlier pass at this analysis found a clean
+With only two axes, an earlier pass at this analysis found a clean
 split by task type: structural harder for classification, physicochemical
 extrapolation harder for regression. That pattern does not survive adding a
-third axis.} Among the three classification endpoints with a significant
+third axis. Among the three classification endpoints with a significant
 effect, the hardest axis (steepest slope, relative to the \texttt{property}
 reference) is different in every single case: structural for
 \texttt{BBB\_Martins}, physicochemical-extrapolation for \texttt{HIA\_Hou},
