@@ -137,7 +137,7 @@ Bemis--Murcko スキャフォールド分割\cite{bemis1996molecular}で評価�
 汎化指標の偏りが、産業導入率の障壁になっている可能性がある
 \cite{benchling2026}。
 
-この問いに最も近い先行研究として、15種類の一般的な QSAR データセットに
+この問いに最も近い先行研究として、15種類の一般的な定量的構造活性相関(QSAR)データセットに
 またがる同時期の研究は、分割手法の選択が性能の\emph{実測値}よりも、その
 推定値の\emph{信頼性}を大きく動かす一方、どのモデルクラスが選ばれるかへの
 影響は比較的小さいと報告している\cite{crucitti2026traintest}。この後者の
@@ -237,7 +237,7 @@ cLogP、TPSA、水素結合供与体数・受容体数、回転可能結合数�
 \paragraph{軸3:chemical space 外挿(3分割:\texttt{chemspace\_0.6/0.4/0.25})}\quad
 軸2の構造版にあたる:同じ「候補プールからテストをサンプリングする」手続きを
 使うが、外れ度は8個の物理化学的記述子ではなく、ECFP4 フィンガープリントの
-白色化 PCA 埋め込み(ビットベクトルの分散の80\%以上を説明する成分を保持)に
+白色化した主成分分析(PCA)埋め込み(ビットベクトルの分散の80\%以上を説明する成分を保持)に
 おける重心からのユークリッド距離とする。白色化(各主成分をその標準偏差で
 割ること)により、PCA がすでに直交化した各方向を均等に重み付けできる ---
 これは軸2で指摘した「共分散を考慮していない」という限界への対応でもある。
@@ -374,7 +374,7 @@ axis}(モデルごとのランダム切片+傾き、シードの分散成分)を
 5エンドポイント(\texttt{HIA\_Hou}・\texttt{Pgp\_Broccatelli}・\texttt{hERG}・
 \texttt{Clearance\_Microsome\_AZ}・\texttt{VDss\_Lombardo})では入れ替わりは
 木アンサンブル\emph{内}にとどまり、上位数モデルは木のままだった
-(図~\ref{fig:ranking})。残る3
+(図~\ref{fig:ranking1}、\ref{fig:ranking2})。残る3
 エンドポイント(\texttt{BBB\_Martins}・\texttt{Clearance\_Hepatocyte\_AZ}・
 \texttt{Half\_Life\_Obach})では木の優位そのものが ChemBERTa+MLP または SVM に
 覆され、全順位の scaffold との Spearman 順位相関は最難分割で
@@ -520,7 +520,7 @@ chemical space 軸、\texttt{Clearance\_Microsome\_AZ} と \texttt{VDss\_Lombard
 \end{tabular}
 \end{table}
 
-\paragraph{記述的な軸比較(主要2エンドポイント、図~\ref{fig:axis})。}
+\paragraph{記述的な軸比較(主要2エンドポイント、図~\ref{fig:axis1}、\ref{fig:axis2})。}
 3軸の最難点は必ずしも順位で一致せず、どの軸が「外れ値」になるかはエンドポイント
 によって異なる。\texttt{BBB\_Martins} では、構造軸と chemical space 軸の
 最難点どうしはよく一致する($\rho=0.85$)一方、物理化学軸の最難点はそのどちらとも
@@ -582,7 +582,7 @@ Spearman $\rho$ はこれを示さない。順位指標と生スケール指標�
 
 \textbf{難易度軸自体を、ベンチマーク構築だけでなく、実運用時の適用範囲
 (applicability domain)診断として再利用する。} 各軸は、構成上、訓練集合
-からの距離である(構造については最近傍 Tanimoto、物理化学的外れ度については
+からの距離である(構造については最近傍 Tanimoto 距離、物理化学的外れ度については
 ユークリッド距離、chemical space については白色化 PCA 距離)。問い合わせ
 化合物についてこの3つを計算し、いずれかで外挿側のテールに入る予測に
 フラグを立てることは、全ての予測を同じ暗黙の確信度で報告する代わりに、
@@ -633,7 +633,7 @@ CatBoost に限りチューニング不足の可能性を検証するための�
 元の構造的距離・物理化学的外挿の2軸に限定した;GPU・フルコンテキストで
 全3軸ならより良い可能性がある。グラフニューラルネットワークは含めていない。
 $k$-NN と線形はレンジのアンカーである。難易度指標は物理化学・
-chemical space 分割についても最近傍 Tanimoto 統計量のままであり、完全に
+chemical space 分割についても最近傍 Tanimoto 類似度のままであり、完全に
 軸非依存な指標(例:訓練対テストのドメイン識別器 AUC)は今後の課題。対応する
 3水準は構築上ほぼ同水準になるよう選んだだけで、実測難易度には数パーセント
 ポイントの残差がある(\texttt{axis\_matched\_comparison.csv})。物理化学的
@@ -761,24 +761,46 @@ PCA 埋め込み)に適用したもの——訓練集合重心からのユーク
 
 \begin{figure}[h!]
 \centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability.png}
-\caption{\textbf{分割ごとのモデル順位。}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.png}
+\caption{\textbf{分割ごとのモデル順位(エンドポイント1--4)。}
 各モデルの各分割での順位(1が最良)。列は測定難易度の昇順(易しい$\rightarrow$
 難しい)。}
-\label{fig:ranking}
+\label{fig:ranking1}
 \end{figure}
 
 \begin{figure}[h!]
 \centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.png}
+\caption{\textbf{分割ごとのモデル順位(エンドポイント5--8)。}
+各モデルの各分割での順位(1が最良)。列は測定難易度の昇順(易しい$\rightarrow$
+難しい)。}
+\label{fig:ranking2}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_1.png}
 \caption{\textbf{構造軸・物理化学軸・chemical space 軸、難易度を揃えた比較
-(全8エンドポイント)。}
+(エンドポイント1--4)。}
 構築上ほぼ対応する3つの難易度水準(mild/medium/hard)で、ファミリー平均
 スコアを構造距離軸(実線)・物理化学的外挿軸(破線)・chemical space
 外挿軸(点線)で並べる。曲線が分かれていれば軸そのものが精度を左右している
 (混合効果検定では8中6エンドポイントで有意、最も難しい軸はエンドポイント
 依存)。}
-\label{fig:axis}
+\label{fig:axis1}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_2.png}
+\caption{\textbf{構造軸・物理化学軸・chemical space 軸、難易度を揃えた比較
+(エンドポイント5--8)。}
+構築上ほぼ対応する3つの難易度水準(mild/medium/hard)で、ファミリー平均
+スコアを構造距離軸(実線)・物理化学的外挿軸(破線)・chemical space
+外挿軸(点線)で並べる。曲線が分かれていれば軸そのものが精度を左右している
+(混合効果検定では8中6エンドポイントで有意、最も難しい軸はエンドポイント
+依存)。}
+\label{fig:axis2}
 \end{figure}
 
 

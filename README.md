@@ -52,8 +52,10 @@ flattest `Clearance_Hepatocyte_AZ` degradation slope of any model (−0.20).
 
 ![how each axis assigns train/val/test](results/figures/axis_diagram.png)
 ![performance vs split difficulty](results/figures/degradation.png)
-![model rank per split](results/figures/ranking_stability.png)
-![the three axes at matched difficulty](results/figures/axis_comparison.png)
+![model rank per split, endpoints 1-4](results/figures/ranking_stability_1.png)
+![model rank per split, endpoints 5-8](results/figures/ranking_stability_2.png)
+![the three axes at matched difficulty, endpoints 1-4](results/figures/axis_comparison_1.png)
+![the three axes at matched difficulty, endpoints 5-8](results/figures/axis_comparison_2.png)
 
 ## Study design
 
@@ -171,7 +173,7 @@ admet-split-robustness/
     ├── analysis/          # rankings, rank correlation, dominance, robustness
     │                      # slopes, summary.md, run_metadata.json (tracked)
     └── figures/           # axis_diagram.png/.pdf, degradation.png,
-                           # ranking_stability.png, axis_comparison.png
+                           # ranking_stability_1/2.png, axis_comparison_1/2.png
 ```
 
 ## Reproduce

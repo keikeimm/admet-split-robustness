@@ -195,7 +195,8 @@ overestimate virtual-screening performance and propose a continuous
 clustering alternative. A generalisation metric this narrow may itself be
 part of why industrial adoption remains limited \cite{benchling2026}.
 
-Closest to this question, a concurrent study across fifteen generic QSAR
+Closest to this question, a concurrent study across fifteen generic
+quantitative structure--activity relationship (QSAR)
 datasets reports that splitting-strategy choice moves the reliability of a
 model's performance \emph{estimate} far more than it moves the model's
 realised performance, with comparatively little effect on which model class
@@ -298,7 +299,8 @@ fingerprint itself, which the third axis below does directly.
 \paragraph{Chemical-space-extrapolation axis (\texttt{chemspace\_0.6/0.4/0.25}).}
 The structural analogue of
 the property axis: the same tail-pool-then-sample mechanism, but outlyingness
-is Euclidean distance from the centroid of a whitened PCA embedding of the
+is Euclidean distance from the centroid of a whitened principal component
+analysis (PCA) embedding of the
 ECFP4 fingerprint (components retaining $\geq 80\%$ of the bit-vector
 variance), rather than of the eight physicochemical descriptors. Whitening (each
 retained component divided by its own standard deviation) gives every
@@ -433,7 +435,8 @@ unseats it every time, on at least one of the three axes. The number of distinct
 models that hold rank 1 on at least one split ranges from 2 to 5 per endpoint.
 For five of the eight (\texttt{HIA\_Hou}, \texttt{Pgp\_Broccatelli}, \texttt{hERG},
 \texttt{Clearance\_Microsome\_AZ}, \texttt{VDss\_Lombardo}) the churn stays
-\emph{inside} the tree-ensemble family --- the top ranks remain trees (Figure~\ref{fig:ranking}).
+\emph{inside} the tree-ensemble family --- the top ranks remain trees
+(Figures~\ref{fig:ranking1}, \ref{fig:ranking2}).
 For three
 (\texttt{BBB\_Martins}, \texttt{Clearance\_Hepatocyte\_AZ},
 \texttt{Half\_Life\_Obach}) the tree lead itself is overturned by ChemBERTa + MLP
@@ -583,7 +586,7 @@ Endpoint & $\chi^2$ & $p$ & hardest axis \\
 \end{tabular}
 \end{table}
 
-Descriptively (Figure~\ref{fig:axis}), the three axes' hardest splits do not
+Descriptively (Figures~\ref{fig:axis1}, \ref{fig:axis2}), the three axes' hardest splits do not
 always agree on model order, and which axis is the odd one out differs by
 endpoint. On
 \texttt{BBB\_Martins}, the structural and chemical-space hard ends agree
@@ -642,14 +645,13 @@ extra evaluations and directly addresses the reshuffling documented above.
 \textbf{Reuse the difficulty axes as applicability-domain diagnostics at
 deployment time, not only to build the benchmark.} Each axis is, by
 construction, a distance from the training set (nearest-neighbour Tanimoto
-for structure, Euclidean distance for physicochemical outlyingness,
+distance for structure, Euclidean distance for physicochemical outlyingness,
 whitened-PCA distance for chemical space). Computing all three for a query
 compound and flagging predictions that fall in the extrapolating tail of any
 of them is a direct, low-cost way to know when a prediction should be
 trusted less, rather than reporting every prediction with the same implicit
-confidence --- exactly the applicability-domain question quantitative
-structure--activity relationship (QSAR) modelling has asked of individual
-descriptor spaces for decades, applied here across three complementary
+confidence --- exactly the applicability-domain question QSAR modelling has
+asked of individual descriptor spaces for decades, applied here across three complementary
 notions of ``distance from what the model has seen.''
 
 \textbf{A simple, unweighted ensemble across model families is a cheap
@@ -697,8 +699,8 @@ not speak to per-split tuning. The two TabPFN variants run on the anchor
 endpoints only, in a trimmed configuration, and --- given TabPFN's per-fold
 cost --- only on the original structural and property axes, not the
 chemical-space axis; a GPU / full-context TabPFN might do better. No graph
-neural network is included. $k$-NN and the linear model are range anchors. The difficulty metric remains a nearest-neighbour-Tanimoto
-statistic even for the property and chemical-space splits; the three
+neural network is included. $k$-NN and the linear model are range anchors. The difficulty metric remains a nearest-neighbour Tanimoto
+similarity even for the property and chemical-space splits; the three
 ``matched'' rungs are matched by construction, not by an exact
 difficulty-equalisation procedure (residual mismatch a few hundredths of the
 difficulty scale). The physicochemical-extrapolation axis collapses eight
@@ -843,26 +845,49 @@ split. Source: \texttt{results/figures/degradation.png}.}
 \end{figure}
 
 \begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability.png}
-\caption{\csentence{Model rank per split.}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.png}
+\caption{\csentence{Model rank per split (endpoints 1--4).}
 Rank (1 = best) of each model on each split, with splits ordered by measured
 difficulty (easy $\rightarrow$ hard). Source:
-\texttt{results/figures/ranking\_stability.png}.}
-\label{fig:ranking}
+\texttt{results/figures/ranking\_stability\_1.png}.}
+\label{fig:ranking1}
 \end{figure}
 
 \begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.png}
+\caption{\csentence{Model rank per split (endpoints 5--8).}
+Rank (1 = best) of each model on each split, with splits ordered by measured
+difficulty (easy $\rightarrow$ hard). Source:
+\texttt{results/figures/ranking\_stability\_2.png}.}
+\label{fig:ranking2}
+\end{figure}
+
+\begin{figure}[h!]
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_1.png}
 \caption{\csentence{Structural, physicochemical-extrapolation, and
-chemical-space-extrapolation axes, at matched difficulty.}
+chemical-space-extrapolation axes, at matched difficulty (endpoints 1--4).}
 Family-mean score at three difficulty rungs matched by construction across the
 three axes (mild/medium/hard), structural-distance split (solid) vs
 property-extrapolation split (dashed) vs chemical-space-extrapolation split
-(dotted), all eight endpoints. Divergent curves mean the axis changes the
+(dotted). Divergent curves mean the axis changes the
 outcome (a significant mixed-effects interaction for six of eight endpoints,
 Table~\ref{tab:interaction}). Source:
-\texttt{results/figures/axis\_comparison.png}.}
-\label{fig:axis}
+\texttt{results/figures/axis\_comparison\_1.png}.}
+\label{fig:axis1}
+\end{figure}
+
+\begin{figure}[h!]
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_2.png}
+\caption{\csentence{Structural, physicochemical-extrapolation, and
+chemical-space-extrapolation axes, at matched difficulty (endpoints 5--8).}
+Family-mean score at three difficulty rungs matched by construction across the
+three axes (mild/medium/hard), structural-distance split (solid) vs
+property-extrapolation split (dashed) vs chemical-space-extrapolation split
+(dotted). Divergent curves mean the axis changes the
+outcome (a significant mixed-effects interaction for six of eight endpoints,
+Table~\ref{tab:interaction}). Source:
+\texttt{results/figures/axis\_comparison\_2.png}.}
+\label{fig:axis2}
 \end{figure}
 
 \section*{Additional Files}

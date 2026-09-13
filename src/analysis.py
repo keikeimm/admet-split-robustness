@@ -16,8 +16,10 @@ per-endpoint ``data/processed/<endpoint>/split_difficulty.csv`` (written by
     analysis/endpoint_pattern.csv          one row per endpoint: instability metrics vs endpoint descriptors
     analysis/summary.md                    headline numbers
     figures/degradation.png                score vs split difficulty, one line per model
-    figures/ranking_stability.png          model rank vs split (ordered by difficulty)
-    figures/axis_comparison.png            the three axes at matched difficulty, per family
+    figures/ranking_stability_1/2.png      model rank vs split (ordered by difficulty),
+                                            split into two 4-endpoint halves for legibility
+    figures/axis_comparison_1/2.png        the three axes at matched difficulty, per family,
+                                            split into two 4-endpoint halves for legibility
     figures/axis_diagram.png/.pdf          schematic of how each axis assigns train/val/test
 
 Both endpoint metrics are "higher is better" (ROC-AUC, Spearman), so rank 1 = best.
@@ -50,12 +52,12 @@ import matplotlib.pyplot as plt
 # keep the shrink factor moderate. These sizes are chosen so that, combined
 # with that narrower grid, printed text lands at roughly 7-9pt.
 plt.rcParams.update({
-    "font.size": 13,
-    "axes.titlesize": 15,
-    "axes.labelsize": 13,
-    "xtick.labelsize": 12,
-    "ytick.labelsize": 12,
-    "legend.fontsize": 12,
+    "font.size": 17,
+    "axes.titlesize": 20,
+    "axes.labelsize": 17,
+    "xtick.labelsize": 16,
+    "ytick.labelsize": 16,
+    "legend.fontsize": 16,
 })
 
 from src.data_loading import ENDPOINTS
@@ -558,7 +560,7 @@ def _family_legend(fig, present: set[str] | None = None):
     handles = [plt.Line2D([], [], color=FAMILY_COLOR[f], lw=2.5, label=f) for f in fams]
     fig.legend(
         handles=handles, loc="lower center", ncol=len(handles),
-        frameon=False, fontsize=13, bbox_to_anchor=(0.5, -0.01),
+        frameon=False, fontsize=17, bbox_to_anchor=(0.5, -0.01),
     )
 
 
@@ -613,17 +615,17 @@ def figure_degradation(m: pd.DataFrame) -> Path:
 
         d_scaf = mep.loc[mep["method"] == REFERENCE, "difficulty"].mean()
         ax.axvline(d_scaf, color="0.5", lw=1, ls="--")
-        ax.text(d_scaf, ax.get_ylim()[1], " scaffold", color="0.4", va="top", fontsize=12)
+        ax.text(d_scaf, ax.get_ylim()[1], " scaffold", color="0.4", va="top", fontsize=16)
 
         _style_axis(ax)
-        ax.set_title(ep, fontsize=15)
+        ax.set_title(ep, fontsize=20)
         ax.set_xlabel("split difficulty  (1 − median nearest-neighbour Tanimoto)")
         ax.set_ylabel(f"test {metric}")
 
     _family_legend(fig, {MODEL_FAMILY.get(mm) for mm in m["model"].unique()})
     fig.suptitle(
         "Performance vs split difficulty  (thick = family mean; thin = individual models)",
-        fontsize=17, y=1.02,
+        fontsize=22, y=1.02,
     )
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     FIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -633,13 +635,14 @@ def figure_degradation(m: pd.DataFrame) -> Path:
     return out
 
 
-def figure_ranking_stability(ranks: pd.DataFrame, m: pd.DataFrame) -> Path:
-    """Rank heatmap: models (rows, grouped by family) x splits (columns, ordered
-    by measured difficulty). Darker = better rank; the eye checks whether the
-    dark band stays in the same rows from left (easy) to right (hard)."""
-    eps = [e for e in ENDPOINTS if e in ranks["endpoint"].unique()]
+def _ranking_stability_half(ranks: pd.DataFrame, m: pd.DataFrame, eps: list[str],
+                              suffix: str, title_suffix: str) -> Path:
+    """One half (4 endpoints, 2x2) of the rank-stability heatmap. Splitting the
+    original 8-panel figure in two keeps each half close to square instead of
+    very tall, so it can be scaled to the full page width without also
+    needing a height cap that would shrink the text again."""
     n_models = ranks["model"].nunique()
-    fig, axflat = _panel_grid(len(eps), 6.6, 0.5 * n_models + 1.6)
+    fig, axflat = _panel_grid(len(eps), 6.6, 0.5 * n_models + 1.6, max_cols=2)
     model_order = [mm for fam in FAMILY_COLOR for mm in sorted(MODEL_FAMILY) if MODEL_FAMILY[mm] == fam]
 
     for ax, ep in zip(axflat, eps):
@@ -651,26 +654,43 @@ def figure_ranking_stability(ranks: pd.DataFrame, m: pd.DataFrame) -> Path:
         ax.imshow(grid.values, cmap="Blues_r", aspect="auto", vmin=1, vmax=n_models)
         for i in range(grid.shape[0]):
             for j in range(grid.shape[1]):
-                ax.text(j, i, int(grid.values[i, j]), ha="center", va="center", fontsize=13,
+                ax.text(j, i, int(grid.values[i, j]), ha="center", va="center", fontsize=20,
                         color="white" if grid.values[i, j] <= n_models / 2 else "0.2")
         ax.set_xticks(range(len(methods)))
-        ax.set_xticklabels(methods, rotation=35, ha="right", fontsize=12)
+        ax.set_xticklabels(methods, rotation=35, ha="right", fontsize=18)
         ax.set_yticks(range(grid.shape[0]))
         ax.set_yticklabels(
-            [f"{mm}" for mm in grid.index], fontsize=12,
+            [f"{mm}" for mm in grid.index], fontsize=18,
         )
         for tick, mm in zip(ax.get_yticklabels(), grid.index):
             tick.set_color(FAMILY_COLOR.get(MODEL_FAMILY.get(mm), "0.2"))
-        ax.set_title(ep, fontsize=15)
+        ax.set_title(ep, fontsize=22)
         ax.spines[:].set_visible(False)
 
-    fig.suptitle("Model rank per split  (1 = best; columns ordered easy → hard)", fontsize=17, y=1.03)
+    fig.suptitle(
+        f"Model rank per split{title_suffix}  (1 = best; columns ordered easy → hard)",
+        fontsize=24, y=1.03,
+    )
     fig.tight_layout()
     FIG_DIR.mkdir(parents=True, exist_ok=True)
-    out = FIG_DIR / "ranking_stability.png"
+    out = FIG_DIR / f"ranking_stability_{suffix}.png"
     fig.savefig(out, dpi=150, bbox_inches="tight")
     plt.close(fig)
     return out
+
+
+def figure_ranking_stability(ranks: pd.DataFrame, m: pd.DataFrame) -> tuple[Path, Path]:
+    """Rank heatmap: models (rows, grouped by family) x splits (columns, ordered
+    by measured difficulty). Darker = better rank; the eye checks whether the
+    dark band stays in the same rows from left (easy) to right (hard). Split
+    into two 4-endpoint figures (see ``_ranking_stability_half``) rather than
+    one 8-panel figure, so each stays close to square and legible at full
+    page width instead of needing to be shrunk further to fit page height."""
+    eps = [e for e in ENDPOINTS if e in ranks["endpoint"].unique()]
+    half = len(eps) // 2
+    p1 = _ranking_stability_half(ranks, m, eps[:half], "1", " (endpoints 1-4)")
+    p2 = _ranking_stability_half(ranks, m, eps[half:], "2", " (endpoints 5-8)")
+    return p1, p2
 
 
 _AXIS_LINE_STYLE = {"structural": "-", "property": "--", "chemspace": ":"}
@@ -681,12 +701,13 @@ _AXIS_LABEL = {
 }
 
 
-def figure_axis_comparison(axis_cmp: pd.DataFrame) -> Path:
-    """Family-mean score at each matched-difficulty rung, one line per axis
-    (solid = structural, dashed = property, dotted = chemspace), so the eye
-    can compare the three curves directly instead of reading the diff table."""
-    eps = [e for e in ENDPOINTS if e in axis_cmp["endpoint"].unique()]
-    fig, axflat = _panel_grid(len(eps), 6.2, 4.4)
+def _axis_comparison_half(axis_cmp: pd.DataFrame, eps: list[str], suffix: str,
+                            title_suffix: str) -> Path:
+    """One half (4 endpoints, 2x2) of the axis-comparison figure. As with
+    ``_ranking_stability_half``, splitting the original 8-panel figure in two
+    keeps the per-panel scale (and hence text size) larger once shrunk to the
+    page width, instead of needing a height cap that would shrink it again."""
+    fig, axflat = _panel_grid(len(eps), 6.5, 4.6, max_cols=2)
     rungs = ["mild", "medium", "hard"]
     x = np.arange(len(rungs))
     score_cols = [f"score_{a}" for a in _AXIS_LINE_STYLE]
@@ -699,37 +720,63 @@ def figure_axis_comparison(axis_cmp: pd.DataFrame) -> Path:
                 continue
             g = fsub.groupby("rung", observed=True)[score_cols].mean().reindex(rungs)
             for axis, ls in _AXIS_LINE_STYLE.items():
-                ax.plot(x, g[f"score_{axis}"], ls + "o", color=col, lw=2.5, ms=6,
+                ax.plot(x, g[f"score_{axis}"], ls + "o", color=col, lw=2.5, ms=7,
                          mfc=("white" if ls != "-" else col), label=f"{fam} ({axis})")
         ax.set_xticks(x)
-        ax.set_xticklabels(rungs)
+        ax.set_xticklabels(rungs, fontsize=18)
+        ax.tick_params(axis="y", labelsize=18)
         _style_axis(ax)
-        ax.set_title(ep, fontsize=15)
-        ax.set_xlabel("matched difficulty rung")
+        ax.set_title(ep, fontsize=24)
+        ax.set_xlabel("matched difficulty rung", fontsize=20)
         metric = "roc_auc" if "BBB" in ep else "spearman"
-        ax.set_ylabel(f"test {metric} (family mean)")
+        ax.set_ylabel(f"test {metric}", fontsize=20)
 
+    # Two small orthogonal legends (colour = family, linestyle = axis) instead
+    # of one 9-entry combined legend: color x linestyle is a grid, so showing
+    # each dimension once is both more compact and easier to read than
+    # spelling out all nine combinations. Drawn *inside* two of the data
+    # panels (a standard, self-clipping ax.legend call) rather than as a
+    # figure-level legend, which -- via bbox_to_anchor -- silently inflated
+    # the saved (bbox_inches="tight") canvas far beyond the plotted panels.
     present = set(axis_cmp["family"].unique())
-    handles = [
-        plt.Line2D([], [], color=col, lw=2.5, ls=ls, marker="o",
-                    mfc=("white" if ls != "-" else col),
-                    label=f"{fam} — {_AXIS_LABEL[axis]}")
+    family_handles = [
+        plt.Line2D([], [], color=col, lw=3, label=fam)
         for fam, col in FAMILY_COLOR.items() if fam in present
+    ]
+    axis_handles = [
+        plt.Line2D([], [], color="0.25", lw=2.5, ls=ls, marker="o", ms=7,
+                    mfc=("white" if ls != "-" else "0.25"), label=_AXIS_LABEL[axis])
         for axis, ls in _AXIS_LINE_STYLE.items()
     ]
-    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=12,
-               bbox_to_anchor=(0.5, -0.16))
+    axflat[0].legend(handles=family_handles, loc="best", frameon=True,
+                      framealpha=0.9, fontsize=14, title="colour = family",
+                      title_fontsize=14)
+    axflat[1].legend(handles=axis_handles, loc="best", frameon=True,
+                      framealpha=0.9, fontsize=14, title="line style = axis",
+                      title_fontsize=14)
     fig.suptitle(
-        "Structural / physicochemical-extrapolation / chemical-space-extrapolation "
-        "axis, at matched difficulty",
-        fontsize=17, y=1.03,
+        f"Score by matched difficulty rung, per axis{title_suffix}",
+        fontsize=22, y=1.03,
     )
-    fig.tight_layout(rect=(0, 0.18, 1, 1))
+    fig.tight_layout()
     FIG_DIR.mkdir(parents=True, exist_ok=True)
-    out = FIG_DIR / "axis_comparison.png"
+    out = FIG_DIR / f"axis_comparison_{suffix}.png"
     fig.savefig(out, dpi=150, bbox_inches="tight")
     plt.close(fig)
     return out
+
+
+def figure_axis_comparison(axis_cmp: pd.DataFrame) -> tuple[Path, Path]:
+    """Family-mean score at each matched-difficulty rung, one line per axis
+    (solid = structural, dashed = property, dotted = chemspace), so the eye
+    can compare the three curves directly instead of reading the diff table.
+    Split into two 4-endpoint figures (see ``_axis_comparison_half``) for the
+    same page-width-legibility reason as ``figure_ranking_stability``."""
+    eps = [e for e in ENDPOINTS if e in axis_cmp["endpoint"].unique()]
+    half = len(eps) // 2
+    p1 = _axis_comparison_half(axis_cmp, eps[:half], "1", " (endpoints 1-4)")
+    p2 = _axis_comparison_half(axis_cmp, eps[half:], "2", " (endpoints 5-8)")
+    return p1, p2
 
 
 _SPLIT_ROLE_COLOR = {"train": "#3d6cb5", "validation": "#9aa0a6", "test": "#c0392b"}
@@ -1194,8 +1241,8 @@ def main() -> None:
     pat.to_csv(ANALYSIS_DIR / "endpoint_pattern.csv", index=False)
 
     f1 = figure_degradation(m)
-    f2 = figure_ranking_stability(ranks, m)
-    f3 = figure_axis_comparison(axis_cmp)
+    f2a, f2b = figure_ranking_stability(ranks, m)
+    f3a, f3b = figure_axis_comparison(axis_cmp)
     f4 = figure_axis_diagram()
     summ = _write_summary(
         ranks, rc, slopes, dom, axis_slopes, axis_cmp, interaction, pat, m, m_full
@@ -1211,7 +1258,7 @@ def main() -> None:
         ANALYSIS_DIR / "axis_matched_comparison.csv",
         ANALYSIS_DIR / "axis_interaction_test.csv",
         ANALYSIS_DIR / "endpoint_pattern.csv",
-        summ, f1, f2, f3, f4,
+        summ, f1, f2a, f2b, f3a, f3b, f4,
     ):
         try:
             p = p.relative_to(ROOT)
