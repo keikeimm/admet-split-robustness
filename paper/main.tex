@@ -624,17 +624,21 @@ candidate models, and preferring the one that is not the worst on any axis
 over the one that is best on the scaffold split alone, costs a handful of
 extra evaluations and directly addresses the reshuffling documented above.
 
-\textbf{Reuse the difficulty axes as applicability-domain diagnostics at
-deployment time, not only to build the benchmark.} Each axis is, by
-construction, a distance from the training set (nearest-neighbour Tanimoto
-distance for structure, Euclidean distance for physicochemical outlyingness,
-whitened-PCA distance for chemical space). Computing all three for a query
-compound and flagging predictions that fall in the extrapolating tail of any
-of them is a direct, low-cost way to know when a prediction should be
-trusted less, rather than reporting every prediction with the same implicit
-confidence --- exactly the applicability-domain question QSAR modelling has
-asked of individual descriptor spaces for decades, applied here across three complementary
-notions of ``distance from what the model has seen.''
+\textbf{Reuse the distances behind the three difficulty axes as
+applicability-domain diagnostics at deployment time.} For a query compound,
+compute the same three distances the axes were built from: nearest-neighbour
+Tanimoto distance to the training set (the structural-distance axis),
+Euclidean distance in the standardised eight-descriptor space (the
+physicochemical-extrapolation axis), and Euclidean distance in the
+whitened-PCA fingerprint space (the chemical-space-extrapolation axis). A
+prediction that falls in the extrapolating tail on any of the three should be
+reported with lower confidence than the rest, rather than every prediction
+being reported with the same implicit confidence --- a direct, low-cost way
+to know when a prediction should be trusted less. This is exactly the
+applicability-domain question --- the region within which a model's
+training data lets it predict reliably --- that QSAR modelling has asked of
+a single descriptor space for decades, applied here across three
+complementary notions of ``distance from what the model has seen.''
 
 \textbf{Use a simple, unweighted ensemble across model families as a cheap
 hedge, though not a cure.} We built a post-hoc mean-prediction ensemble
