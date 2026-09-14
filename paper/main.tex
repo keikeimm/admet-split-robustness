@@ -610,21 +610,14 @@ average-performance or model-class-level comparison is, so both can hold at
 once --- split choice may leave typical performance mostly unchanged while
 still flipping who wins.
 
-\subsection*{Practical implications: screening novel compounds appropriately}
+\subsection*{Practical implications: improving generalisation to novel compounds}
 The results above converge on a single, actionable problem: neither ``which
 axis is hardest'' nor ``which model is most robust on it'' can be read off a
-scaffold-split leaderboard, and both vary by endpoint. This is not only an
-abstract generalisation question: exactly this axis- and model-dependent
-uncertainty is what a project faces when lead optimisation moves into a new
-scaffold series, or when a virtual-screening campaign scores an external
-library that differs structurally or physicochemically from the training
-data --- deciding which predictions to trust with a limited synthesis and
-assay budget. Three responses follow directly from this study's own
-methodology.
+scaffold-split leaderboard, and both vary by endpoint. Three responses follow
+directly from this study's own methodology.
 
 \textbf{Profile candidate models along more than one axis before choosing
-one} (e.g.\ before committing to a new chemical series or scaffold). The
-recurring failure mode here is not that some models are
+one.} The recurring failure mode here is not that some models are
 inaccurate --- it is that a model's rank on the standard scaffold split does
 not predict its rank once the axis or the difficulty level changes. Running
 the same lightweight structural-, physicochemical-, and
@@ -643,10 +636,7 @@ of them is a direct, low-cost way to know when a prediction should be
 trusted less, rather than reporting every prediction with the same implicit
 confidence --- exactly the applicability-domain question QSAR modelling has
 asked of individual descriptor spaces for decades, applied here across three complementary
-notions of ``distance from what the model has seen.'' In practice, these
-three flags can serve as a pre-synthesis triage criterion, prioritising
-independent validation or additional assays for predictions judged
-extrapolative before committing wet-lab resources to them.
+notions of ``distance from what the model has seen.''
 
 \textbf{A simple, unweighted ensemble across model families is a cheap
 hedge, though not a cure.} We built a post-hoc mean-prediction ensemble
