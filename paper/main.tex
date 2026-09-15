@@ -248,12 +248,12 @@ structural or physicochemical bias in either direction), plus three
 independent difficulty axes, each built by a different mechanism
 (Figure~\ref{fig:axisdiagram} illustrates the two mechanisms schematically).
 The trailing number means something different per axis --- a Tanimoto
-similarity cutoff for \texttt{cluster\_t}, an outlier-tail fraction for
+similarity cutoff for \texttt{structure\_t}, an outlier-tail fraction for
 \texttt{property\_tail}/\texttt{chemspace\_tail} --- so the two are not on a
 common numeric scale; cross-axis difficulty is instead equated separately via
 the matched rungs described below.
 
-\paragraph{Structural-distance axis (\texttt{cluster\_0.8/0.6/0.4},
+\paragraph{Structural-distance axis (\texttt{structure\_0.8/0.6/0.4},
 \texttt{scaffold}).} Butina clustering \cite{butina1999clustering} of the
 ECFP4 fingerprint \cite{rogers2010ecfp} at Tanimoto \cite{bajusz2015tanimoto}
 distance cutoff $1-t$ partitions the molecules into
@@ -382,7 +382,7 @@ Dimension & Values \\
 Models (9) & 4 tree ensembles (CatBoost, XGBoost, LightGBM, Random Forest),
 \texttt{catboost\_tuned}, 3 kernel/instance/linear (SVM, $k$-NN, linear),
 ChemBERTa~+~MLP \\
-Splits (11) & \texttt{random}; structural: \texttt{cluster\_0.8/0.6/0.4},
+Splits (11) & \texttt{random}; structural: \texttt{structure\_0.8/0.6/0.4},
 \texttt{scaffold}; property: \texttt{property\_0.6/0.4/0.25}; chemspace:
 \texttt{chemspace\_0.6/0.4/0.25} \\
 Endpoints (8) & \texttt{BBB\_Martins}, \texttt{Clearance\_Hepatocyte\_AZ},
@@ -409,10 +409,10 @@ robustness coefficient). To test whether the split \emph{axis} itself matters,
 independent of difficulty level, we additionally (i) recompute the robustness
 slope separately within each axis, (ii) compare scores directly at three
 difficulty rungs matched by construction across all three axes
-(\texttt{cluster\_0.8}$\leftrightarrow$\texttt{property\_0.6}$\leftrightarrow$
-\texttt{chemspace\_0.6}, \texttt{cluster\_0.6}$\leftrightarrow$
+(\texttt{structure\_0.8}$\leftrightarrow$\texttt{property\_0.6}$\leftrightarrow$
+\texttt{chemspace\_0.6}, \texttt{structure\_0.6}$\leftrightarrow$
 \texttt{property\_0.4}$\leftrightarrow$\texttt{chemspace\_0.4},
-\texttt{cluster\_0.4}$\leftrightarrow$\texttt{property\_0.25}$\leftrightarrow$
+\texttt{structure\_0.4}$\leftrightarrow$\texttt{property\_0.25}$\leftrightarrow$
 \texttt{chemspace\_0.25}) with a seed-bootstrap 95\% CI on every pairwise
 difference, and (iii) fit a mixed-effects model
 \texttt{score}~$\sim$~\texttt{difficulty}~$\times$~\texttt{axis} on the nine
@@ -449,7 +449,7 @@ happens on the physicochemical-extrapolation axis specifically
 (the chemical-space-extrapolation axis's hardest rung) never displaces the
 tree/ensemble lead --- on \texttt{Clearance\_Hepatocyte\_AZ} it even reverts to a
 tree (Random Forest) at \texttt{chemspace\_0.25} after ChemBERTa + MLP had led at
-the less extreme \texttt{cluster\_0.4}/\texttt{property\_0.25}. Extrapolating in
+the less extreme \texttt{structure\_0.4}/\texttt{property\_0.25}. Extrapolating in
 fingerprint-PCA space appears to be roughly as hard for every model family, rather
 than differentially punishing trees the way physicochemical extrapolation does.
 \textbf{Task type does not predict which happens}: the mean hardest-split
@@ -487,7 +487,7 @@ property splits but is overturned by a strong property-extrapolation split.
 The rank-1 model migrates with difficulty, and does so differently on each axis:
 CatBoost (\texttt{random}) $\to$ \texttt{catboost\_tuned} (most of the
 structural and property sweep) $\to$ ChemBERTa + MLP
-(\texttt{cluster\_0.4}, \texttt{property\_0.25}) --- but at
+(\texttt{structure\_0.4}, \texttt{property\_0.25}) --- but at
 \texttt{chemspace\_0.25}, the single hardest split in the study, ChemBERTa + MLP
 itself collapses (family-mean score $0.356 \to 0.239$) and Random Forest
 takes over. Family-mean $\rho$ for the tree ensembles falls from $\approx 0.50$
@@ -496,7 +496,7 @@ ChemBERTa + MLP falls from $0.46$ to $0.24$ --- \emph{more} steeply than the
 trees over the full sweep, reversing the impression from the structural and
 property axes alone that it is the most robust model here. Rank correlation
 against scaffold drops to $\rho = 0.58$ / $0.57$ (CI lower bound near 0) at
-\texttt{cluster\_0.4} / \texttt{property\_0.25}, but stays comparatively high,
+\texttt{structure\_0.4} / \texttt{property\_0.25}, but stays comparatively high,
 $\rho = 0.87$, at \texttt{chemspace\_0.25}: the identity of the best model
 changes there, but the rest of the ranking does not reshuffle as much.
 Robustness slopes (pooled across all three axes) are flattest for the linear
@@ -864,16 +864,18 @@ split. Source: \texttt{results/figures/degradation.png}.}
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.png}
 \refstepcounter{figure}\label{fig:ranking}
 \subfigcaption{Figure~\ref{fig:ranking}a}{\csentence{Model rank per split (endpoints 1--4).}
-Rank (1 = best) of each model on each split, with splits ordered by measured
-difficulty (easy $\rightarrow$ hard). Source:
+Rank (1 = best) of each model on each split. Columns are \texttt{random},
+then each of the three axes' splits grouped together (mild $\rightarrow$
+hard), in the order Methods introduces them. Source:
 \texttt{results/figures/ranking\_stability\_1.png}.}
 \end{figure}
 
 \begin{figure}[h!]
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.png}
 \subfigcaption{Figure~\ref{fig:ranking}b}{\csentence{Model rank per split (endpoints 5--8).}
-Rank (1 = best) of each model on each split, with splits ordered by measured
-difficulty (easy $\rightarrow$ hard). Source:
+Rank (1 = best) of each model on each split. Columns are \texttt{random},
+then each of the three axes' splits grouped together (mild $\rightarrow$
+hard), in the order Methods introduces them. Source:
 \texttt{results/figures/ranking\_stability\_2.png}.}
 \end{figure}
 

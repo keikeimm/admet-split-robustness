@@ -190,7 +190,7 @@ TDC の生データは重複構造を含むため、全 SMILES を RDKit \cite{l
 すべてに適用した。内訳は、偏りのない \texttt{random} 分割1つに加え、独立な
 3つの難易度軸である。3スイープとも8エンドポイントで難易度は単調に増加する。
 2つのメカニズムを図~\ref{fig:axisdiagram}に模式的に示す。末尾の数値が意味する
-ものは軸ごとに異なる点に注意されたい:\texttt{cluster\_t} では Tanimoto
+ものは軸ごとに異なる点に注意されたい:\texttt{structure\_t} では Tanimoto
 類似度カットオフそのものだが、\texttt{property\_tail}/\texttt{chemspace\_tail}
 では外れ値テールの割合であり、両者は共通の数値尺度ではない——軸をまたぐ難易度
 の対応づけは、後述する「対応水準(matched rungs)」で別途行う。
@@ -200,7 +200,7 @@ TDC の生データは重複構造を含むため、全 SMILES を RDKit \cite{l
 そのため難易度ゼロの自然な基準点であり、各軸内で頑健性の傾きを推定する際の
 共通アンカーとして用いる(下記参照)が、いずれの軸の1段でもない。
 
-\paragraph{軸1:構造的距離(4分割:\texttt{cluster\_0.8/0.6/0.4}、\texttt{scaffold})}\quad
+\paragraph{軸1:構造的距離(4分割:\texttt{structure\_0.8/0.6/0.4}、\texttt{scaffold})}\quad
 ECFP4 \cite{rogers2010ecfp} 上の Butina クラスタリング\cite{butina1999clustering}
 (Tanimoto \cite{bajusz2015tanimoto} 距離カットオフ $1-t$)
 で分子を多数のクラスタに分け、テスト分子が訓練分子とほぼ同一になることを
@@ -328,7 +328,7 @@ Ben Hicham ら \cite{benhicham2026tabpfn} の「良い分子表現と組み合�
 モデル(9) & 勾配ブースティング木4種(CatBoost, XGBoost, LightGBM,
 Random Forest)、\texttt{catboost\_tuned}、カーネル/事例/線形3種
 (SVM, $k$-NN, 線形)、ChemBERTa + MLP \\
-分割(11) & \texttt{random};構造的距離:\texttt{cluster\_0.8/0.6/0.4}、
+分割(11) & \texttt{random};構造的距離:\texttt{structure\_0.8/0.6/0.4}、
 \texttt{scaffold};物理化学的外挿:\texttt{property\_0.6/0.4/0.25};
 chemical space 外挿:\texttt{chemspace\_0.6/0.4/0.25} \\
 エンドポイント(8) & \texttt{BBB\_Martins}、\texttt{Clearance\_Hepatocyte\_AZ}、
@@ -354,11 +354,11 @@ scaffold に対する逆転検出、難易度に対する性能の OLS 傾き(�
 つき、頑健性の指標)を算出した。加えて、分割の\emph{軸}自体が精度に効くかを
 直接検証するため、(i) 各軸(\texttt{random} + その軸固有の3水準)に限定して
 同じ OLS 傾きを軸ごとに再計算し、(ii) 構築上ほぼ同水準の難易度になるよう
-選んだ3つの対応点(\texttt{cluster\_0.8}$\leftrightarrow$\texttt{property\_0.6}
+選んだ3つの対応点(\texttt{structure\_0.8}$\leftrightarrow$\texttt{property\_0.6}
 $\leftrightarrow$\texttt{chemspace\_0.6}、
-\texttt{cluster\_0.6}$\leftrightarrow$\texttt{property\_0.4}
+\texttt{structure\_0.6}$\leftrightarrow$\texttt{property\_0.4}
 $\leftrightarrow$\texttt{chemspace\_0.4}、
-\texttt{cluster\_0.4}$\leftrightarrow$\texttt{property\_0.25}
+\texttt{structure\_0.4}$\leftrightarrow$\texttt{property\_0.25}
 $\leftrightarrow$\texttt{chemspace\_0.25})で性能を直接比較し、
 すべてのペア差にシードのブートストラップ95\% CI を付け、(iii) 9つの
 パラメータ化分割上で混合効果モデル \texttt{score $\sim$ difficulty $\times$
@@ -390,7 +390,7 @@ $\rho = 0.28$--$0.57$ まで落ちた(図~\ref{fig:degradation})。この3例は
 (\texttt{property\_0.25})で起きている:8エンドポイントすべてを通じて、
 \texttt{chemspace\_0.25}(chemical space 外挿軸の最難点)が木・アンサンブルの
 優位を覆すことは一度もなかった——\texttt{Clearance\_Hepatocyte\_AZ} では、
-より緩い \texttt{cluster\_0.4}/\texttt{property\_0.25} で ChemBERTa+MLP が
+より緩い \texttt{structure\_0.4}/\texttt{property\_0.25} で ChemBERTa+MLP が
 1位に立った後、\texttt{chemspace\_0.25} では木(Random Forest)に戻っている。
 フィンガープリント PCA 空間での外挿は、物理化学的外挿のように木を選択的に
 苦しめるのではなく、どのモデルファミリーにもほぼ同程度に難しいようである。
@@ -425,7 +425,7 @@ chemical space 軸と穏やかな物理化学分割では安定だが、強い�
 \paragraph{主要エンドポイント2:回帰(\texttt{Clearance\_Hepatocyte\_AZ})}\quad
 1位のモデルは難易度とともに移り変わり、その様子は軸ごとに異なる。
 \texttt{random} では CatBoost、構造軸・物理化学軸の大半では
-\texttt{catboost\_tuned}、\texttt{cluster\_0.4}/\texttt{property\_0.25}
+\texttt{catboost\_tuned}、\texttt{structure\_0.4}/\texttt{property\_0.25}
 では ChemBERTa+MLP が1位になる——しかし本研究で最も難しい分割
 \texttt{chemspace\_0.25} では、ChemBERTa+MLP 自身が崩れ(ファミリー平均
 $0.356\to0.239$)、Random Forest が1位に立つ。ファミリー平均は、
@@ -433,7 +433,7 @@ $0.356\to0.239$)、Random Forest が1位に立つ。ファミリー平均は、
 (\texttt{chemspace\_0.25})へ下がる一方、ChemBERTa+MLP は $0.46$ から $0.24$
 へ——木よりも\emph{急に}——下がる。これは構造軸・物理化学軸だけを見て
 「ChemBERTa+MLP が最も頑健」と印象づけられた見方を覆す。scaffold 順位との
-相関は \texttt{cluster\_0.4}/\texttt{property\_0.25} で $\rho = 0.58$/$0.57$
+相関は \texttt{structure\_0.4}/\texttt{property\_0.25} で $\rho = 0.58$/$0.57$
 (信頼区間の下限は $0$ 付近)まで落ちるが、\texttt{chemspace\_0.25} では
 $\rho = 0.87$ と相対的に高く保たれる:最良モデルの\emph{顔ぶれ}は変わるが、
 順位全体はそこまで大きく組み替わらない。頑健性の傾き(3軸プール)は線形
@@ -473,7 +473,7 @@ PCA 圧縮フィンガープリントでの頑健性は木的で、当エンド�
 \texttt{Clearance\_Microsome\_AZ} $-0.58$ 対 $-0.57$;\texttt{VDss\_Lombardo}
 $-1.00$ 対 $-0.99$;残り3つは探索がほぼデフォルト構成を返した;いずれも
 3軸プールの値)。そして最難分割では依然として首位を失う
-(\texttt{Clearance\_Hepatocyte\_AZ} で \texttt{cluster\_0.4} にて
+(\texttt{Clearance\_Hepatocyte\_AZ} で \texttt{structure\_0.4} にて
 ChemBERTa+MLP が $P=1.00$ で勝つ)。
 木アンサンブルの分布シフト下での脆弱性は、ここでは(軽量固定の)
 ハイパーパラメータではなくモデルクラスの性質である。
@@ -781,16 +781,18 @@ PCA 埋め込み)に適用したもの——訓練集合重心からのユーク
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.png}
 \refstepcounter{figure}\label{fig:ranking}
 \subfigcaption{図~\ref{fig:ranking}a}{\textbf{分割ごとのモデル順位(エンドポイント1--4)。}
-各モデルの各分割での順位(1が最良)。列は測定難易度の昇順(易しい$\rightarrow$
-難しい)。}
+各モデルの各分割での順位(1が最良)。列は\texttt{random}に続けて、
+3つの軸それぞれの分割をMethodsで導入した順にまとめ、各軸内は易しい
+$\rightarrow$難しい の順に並べている。}
 \end{figure}
 
 \begin{figure}[h!]
 \centering
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.png}
 \subfigcaption{図~\ref{fig:ranking}b}{\textbf{分割ごとのモデル順位(エンドポイント5--8)。}
-各モデルの各分割での順位(1が最良)。列は測定難易度の昇順(易しい$\rightarrow$
-難しい)。}
+各モデルの各分割での順位(1が最良)。列は\texttt{random}に続けて、
+3つの軸それぞれの分割をMethodsで導入した順にまとめ、各軸内は易しい
+$\rightarrow$難しい の順に並べている。}
 \end{figure}
 
 \begin{figure}[h!]

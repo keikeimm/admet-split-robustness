@@ -16,7 +16,7 @@ per-endpoint ``data/processed/<endpoint>/split_difficulty.csv`` (written by
     analysis/endpoint_pattern.csv          one row per endpoint: instability metrics vs endpoint descriptors
     analysis/summary.md                    headline numbers
     figures/degradation.png                score vs split difficulty, one line per model
-    figures/ranking_stability_1/2.png      model rank vs split (ordered by difficulty),
+    figures/ranking_stability_1/2.png      model rank vs split (random, then grouped by axis),
                                             split into two 4-endpoint halves for legibility
     figures/axis_comparison_1/2.png        the three axes at matched difficulty, per family,
                                             split into two 4-endpoint halves for legibility
@@ -74,6 +74,30 @@ METHOD_ORDER = [
     "cluster_0.6", "property_0.4", "chemspace_0.4",
     "cluster_0.4", "property_0.25", "chemspace_0.25",
 ]
+# A second, axis-grouped ordering used only for the rank-stability figure:
+# random, then each axis's splits together in the order Methods introduces
+# them (structural-distance incl.\ scaffold, then physicochemical, then
+# chemical-space), rather than METHOD_ORDER's per-rung interleaving or a
+# per-endpoint measured-difficulty sort. A fixed, shared column order (same
+# splits in the same place in every panel) plus grouping by axis is the point
+# of that figure -- a per-panel difficulty sort put "random" in a different
+# column on every panel and made the three axes unreadable as three axes.
+_FIGURE_METHOD_ORDER = [
+    "random",
+    "cluster_0.8", "cluster_0.6", "cluster_0.4", "scaffold",
+    "property_0.6", "property_0.4", "property_0.25",
+    "chemspace_0.6", "chemspace_0.4", "chemspace_0.25",
+]
+# (group label, column count) for the vertical dividers/labels in that figure,
+# consumed in _FIGURE_METHOD_ORDER order after "random".
+_FIGURE_METHOD_GROUPS = [("structure", 4), ("property", 3), ("chemspace", 3)]
+# Cosmetic relabelling only: the structural-distance axis's splits are named
+# "cluster_*" internally after the Butina clustering mechanism that builds
+# them (unchanged in the data/code, to avoid touching already-computed
+# results), but the paper calls this the "structural-distance axis"
+# throughout, so displayed labels use "structure_*" instead.
+_METHOD_DISPLAY = {"cluster_0.8": "structure_0.8", "cluster_0.6": "structure_0.6",
+                    "cluster_0.4": "structure_0.4"}
 # Bootstrap resamples for the CIs. The underlying precision is set by the 5
 # seeds, not by the resample count, so 2000 is plenty and keeps `make reproduce`
 # to well under a minute for this step.
@@ -564,11 +588,6 @@ def _family_legend(fig, present: set[str] | None = None):
     )
 
 
-def _difficulty_order(mep: pd.DataFrame) -> list[str]:
-    d = mep.groupby("method")["difficulty"].mean().sort_values()
-    return list(d.index)
-
-
 def _panel_grid(n: int, cell_w: float, cell_h: float, max_cols: int = 2):
     """A subplots grid that wraps to multiple rows for many endpoints. Returns
     ``(fig, axes_flat)`` with unused trailing axes already removed."""
@@ -651,7 +670,7 @@ def figure_degradation(m: pd.DataFrame) -> Path:
     return out
 
 
-def _ranking_stability_half(ranks: pd.DataFrame, m: pd.DataFrame, eps: list[str],
+def _ranking_stability_half(ranks: pd.DataFrame, eps: list[str],
                               suffix: str, title_suffix: str) -> Path:
     """One half (4 endpoints, 2x2) of the rank-stability heatmap. Splitting the
     original 8-panel figure in two keeps each half close to square instead of
@@ -670,17 +689,19 @@ def _ranking_stability_half(ranks: pd.DataFrame, m: pd.DataFrame, eps: list[str]
 
     for i, (ax, ep) in enumerate(zip(axflat, eps)):
         rep = ranks[ranks["endpoint"] == ep]
-        methods = _difficulty_order(m[m["endpoint"] == ep])
+        methods = [x for x in _FIGURE_METHOD_ORDER if x in set(rep["method"])]
         grid = rep.pivot_table("rank", "model", "method", observed=False).reindex(
             index=[mm for mm in model_order if mm in set(rep["model"])], columns=methods
         )
+        n_rows = grid.shape[0]
         ax.imshow(grid.values, cmap="Blues_r", aspect="auto", vmin=1, vmax=n_models)
         for r in range(grid.shape[0]):
             for c in range(grid.shape[1]):
                 ax.text(c, r, int(grid.values[r, c]), ha="center", va="center", fontsize=20,
                         color="white" if grid.values[r, c] <= n_models / 2 else "0.2")
         ax.set_xticks(range(len(methods)))
-        ax.set_xticklabels(methods, rotation=35, ha="right", fontsize=18)
+        ax.set_xticklabels([_METHOD_DISPLAY.get(x, x) for x in methods],
+                             rotation=35, ha="right", fontsize=18)
         ax.set_yticks(range(grid.shape[0]))
         if i % ncols == 0:
             ax.set_yticklabels([f"{mm}" for mm in grid.index], fontsize=18)
@@ -688,11 +709,26 @@ def _ranking_stability_half(ranks: pd.DataFrame, m: pd.DataFrame, eps: list[str]
                 tick.set_color(FAMILY_COLOR.get(MODEL_FAMILY.get(mm), "0.2"))
         else:
             ax.set_yticklabels([])
-        ax.set_title(ep, fontsize=22)
+        ax.set_title(ep, fontsize=22, y=1.13)
         ax.spines[:].set_visible(False)
 
+        # Visually group the fixed columns into random + the three axes
+        # (rather than 1+4+3+3 = 11 columns that otherwise read as
+        # independent splits): a vertical divider at each group boundary,
+        # and a short label centred over each axis's block. The title is
+        # pushed up (axes-fraction y, above) so it doesn't collide with this
+        # label row, which sits just above the heatmap in data coordinates.
+        boundary = 0
+        for label, count in _FIGURE_METHOD_GROUPS:
+            ax.plot([boundary + 0.5, boundary + 0.5], [-0.5, n_rows - 0.5],
+                     color="0.3", lw=1.5, clip_on=False)
+            ax.text(boundary + (count + 1) / 2, -0.7, label, ha="center",
+                     va="bottom", fontsize=11, fontweight="bold", color="0.3")
+            boundary += count
+
     fig.suptitle(
-        f"Model rank per split{title_suffix}  (1 = best; columns ordered easy → hard)",
+        f"Model rank per split{title_suffix}  (1 = best; columns: random, then each axis, mild " \
+        "→ hard)",
         fontsize=24, y=1.03,
     )
     fig.tight_layout()
@@ -704,17 +740,18 @@ def _ranking_stability_half(ranks: pd.DataFrame, m: pd.DataFrame, eps: list[str]
     return out
 
 
-def figure_ranking_stability(ranks: pd.DataFrame, m: pd.DataFrame) -> tuple[Path, Path]:
-    """Rank heatmap: models (rows, grouped by family) x splits (columns, ordered
-    by measured difficulty). Darker = better rank; the eye checks whether the
-    dark band stays in the same rows from left (easy) to right (hard). Split
-    into two 4-endpoint figures (see ``_ranking_stability_half``) rather than
-    one 8-panel figure, so each stays close to square and legible at full
+def figure_ranking_stability(ranks: pd.DataFrame) -> tuple[Path, Path]:
+    """Rank heatmap: models (rows, grouped by family) x splits (columns, fixed
+    order: random, then each axis's splits grouped together, mild to hard, in
+    the order Methods introduces the three axes). Darker = better rank; the
+    eye checks whether the dark band stays in the same rows within a group.
+    Split into two 4-endpoint figures (see ``_ranking_stability_half``) rather
+    than one 8-panel figure, so each stays close to square and legible at full
     page width instead of needing to be shrunk further to fit page height."""
     eps = [e for e in ENDPOINTS if e in ranks["endpoint"].unique()]
     half = len(eps) // 2
-    p1 = _ranking_stability_half(ranks, m, eps[:half], "1", " (endpoints 1-4)")
-    p2 = _ranking_stability_half(ranks, m, eps[half:], "2", " (endpoints 5-8)")
+    p1 = _ranking_stability_half(ranks, eps[:half], "1", " (endpoints 1-4)")
+    p2 = _ranking_stability_half(ranks, eps[half:], "2", " (endpoints 5-8)")
     return p1, p2
 
 
@@ -1266,7 +1303,7 @@ def main() -> None:
     pat.to_csv(ANALYSIS_DIR / "endpoint_pattern.csv", index=False)
 
     f1 = figure_degradation(m)
-    f2a, f2b = figure_ranking_stability(ranks, m)
+    f2a, f2b = figure_ranking_stability(ranks)
     f3a, f3b = figure_axis_comparison(axis_cmp)
     f4 = figure_axis_diagram()
     summ = _write_summary(
