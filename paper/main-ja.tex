@@ -376,7 +376,9 @@ axis}(モデルごとのランダム切片+傾き、シードの分散成分)を
 \subsection{8エンドポイント横断のパターン}
 \label{sec:pattern}
 
-8エンドポイントすべてで、標準スキャフォールド分割の首位モデルは、
+図~\ref{fig:ranking}a、bは、各エンドポイント・各分割についてどのモデルが
+何位かを示し、図~\ref{fig:degradation}は同じ実行結果を分割難易度に対する
+テストスコアとして示す。8エンドポイントすべてで、標準スキャフォールド分割の首位モデルは、
 より難しいどこかの分割で必ず別のモデルに敗れた(3軸のうち少なくとも1つで)。
 スイープを通じて1位を取るモデルの種類数はエンドポイントごとに2--5であった。
 5エンドポイント(\texttt{HIA\_Hou}・\texttt{Pgp\_Broccatelli}・\texttt{hERG}・
@@ -768,16 +770,6 @@ PCA 埋め込み)に適用したもの——訓練集合重心からのユーク
 
 \begin{figure}[h!]
 \centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/degradation.png}
-\caption{\textbf{分割難易度に対する性能(全8エンドポイント)。}
-テストの主指標(分類は ROC-AUC、回帰は Spearman $\rho$)を、分割難易度
-($1-{}$テスト最近傍 Tanimoto 類似度の中央値)に対して示す。太線はモデル
-ファミリー平均、細線は個々のモデル、破線は標準スキャフォールド分割。}
-\label{fig:degradation}
-\end{figure}
-
-\begin{figure}[h!]
-\centering
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.png}
 \refstepcounter{figure}\label{fig:ranking}
 \subfigcaption{図~\ref{fig:ranking}a}{\textbf{分割ごとのモデル順位(エンドポイント1--4)。}
@@ -793,6 +785,16 @@ $\rightarrow$難しい の順に並べている。}
 各モデルの各分割での順位(1が最良)。列は\texttt{random}に続けて、
 3つの軸それぞれの分割をMethodsで導入した順にまとめ、各軸内は易しい
 $\rightarrow$難しい の順に並べている。}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/degradation.png}
+\caption{\textbf{分割難易度に対する性能(全8エンドポイント)。}
+テストの主指標(分類は ROC-AUC、回帰は Spearman $\rho$)を、分割難易度
+($1-{}$テスト最近傍 Tanimoto 類似度の中央値)に対して示す。太線はモデル
+ファミリー平均、細線は個々のモデル、破線は標準スキャフォールド分割。}
+\label{fig:degradation}
 \end{figure}
 
 \begin{figure}[h!]

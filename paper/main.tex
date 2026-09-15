@@ -431,7 +431,9 @@ pooled).
 % see ../docs/results.md and ../results/analysis/summary.md
 
 \subsection*{The pattern across eight endpoints}
-For all eight endpoints, the model that tops the standard scaffold split
+Figure~\ref{fig:ranking}a,b shows, for every endpoint and split, which model
+holds each rank; Figure~\ref{fig:degradation} shows the same runs as test-set
+score against split difficulty. For all eight endpoints, the model that tops the standard scaffold split
 is never the top model across the whole difficulty sweep --- some harder split
 unseats it every time, on at least one of the three axes. The number of distinct
 models that hold rank 1 on at least one split ranges from 2 to 5 per endpoint.
@@ -850,17 +852,6 @@ fingerprint). Source: \texttt{results/figures/axis\_diagram.png}.}
 \end{figure}
 
 \begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/degradation.png}
-\caption{\csentence{Performance versus split difficulty (all eight endpoints).}
-Test-set primary metric (ROC-AUC for classification, Spearman $\rho$ for
-regression) against split difficulty ($1-\mathrm{median}$ test-set
-nearest-neighbour Tanimoto similarity to train). Thick lines: model-family
-means; thin lines: individual models; dashed vertical: the standard scaffold
-split. Source: \texttt{results/figures/degradation.png}.}
-\label{fig:degradation}
-\end{figure}
-
-\begin{figure}[h!]
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.png}
 \refstepcounter{figure}\label{fig:ranking}
 \subfigcaption{Figure~\ref{fig:ranking}a}{\csentence{Model rank per split (endpoints 1--4).}
@@ -877,6 +868,17 @@ Rank (1 = best) of each model on each split. Columns are \texttt{random},
 then each of the three axes' splits grouped together (mild $\rightarrow$
 hard), in the order Methods introduces them. Source:
 \texttt{results/figures/ranking\_stability\_2.png}.}
+\end{figure}
+
+\begin{figure}[h!]
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/degradation.png}
+\caption{\csentence{Performance versus split difficulty (all eight endpoints).}
+Test-set primary metric (ROC-AUC for classification, Spearman $\rho$ for
+regression) against split difficulty ($1-\mathrm{median}$ test-set
+nearest-neighbour Tanimoto similarity to train). Thick lines: model-family
+means; thin lines: individual models; dashed vertical: the standard scaffold
+split. Source: \texttt{results/figures/degradation.png}.}
+\label{fig:degradation}
 \end{figure}
 
 \begin{figure}[h!]
