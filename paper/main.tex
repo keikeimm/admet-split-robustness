@@ -397,7 +397,10 @@ Total & $9 \times 11 \times 8 \times 5 = 3960$ cells \\
 \end{table}
 
 The primary metric is ROC-AUC for classification and Spearman $\rho$
-for regression; the cross-endpoint tables use the nine-model grid common to all
+for regression, matching TDC's own official per-task metric for each of these
+eight endpoints (TDC's full 22-task suite also uses AUPRC and MAE for other,
+more imbalanced or heavy-tailed endpoints not studied here); the
+cross-endpoint tables use the nine-model grid common to all
 endpoints, with TabPFN reported separately. For each split we compute the model
 ranking, the Spearman rank correlation of that ranking against the scaffold-split
 ranking (seed-bootstrap 95\% confidence interval, CI), pairwise model dominance with flip detection,
@@ -689,7 +692,13 @@ regression always Spearman $\rho$), so a metric-driven explanation for any one
 endpoint's axis direction cannot be ruled out; but no such explanation could
 produce three different ``hardest axes'' among the three classification
 endpoints alone (see ``Does the split axis itself change the outcome?''
-above), which argues against a simple task-type or metric story. Only 5 seeds per split (TDC's own convention), so the
+above), which argues against a simple task-type or metric story. This study
+interrogates the split choice but not the metric choice: ROC-AUC and
+Spearman $\rho$ are inherited as-is from TDC's own per-task convention rather
+than scrutinised the same way, so whether the ranking instability documented
+here is itself sensitive to metric choice (e.g.\ PR-AUC or Matthews
+correlation for the more imbalanced classification endpoints, $R^2$ or MAE
+for regression) is left to future work. Only 5 seeds per split (TDC's own convention), so the
 seed-bootstrap CIs and the mixed-effects models' per-seed variance component are
 built on a coarse resample; more seeds would sharpen them but requires
 re-running the full grid. \texttt{catboost\_tuned} tests, for CatBoost only,
@@ -711,6 +720,12 @@ not equivalent to sweeping each property independently; a single-property
 sweep was not tested here, and while a covariance-aware (whitened-PCA) distance
 is tested on the fingerprint via the chemical-space axis, the analogous
 treatment of the eight physicochemical descriptors themselves was not.
+A time-based split --- training on compounds registered or assayed before a
+cutoff date and testing on later ones, arguably the closest proxy to
+prospective use --- was not attempted: TDC's public ADMET datasets do not
+carry reliable, consistent per-compound assay or registration dates, so a
+fourth, temporal axis could not be constructed to the same standard as the
+other three.
 \texttt{hERG} is the small ($n \approx 650$) TDC \texttt{Tox}
 set; \texttt{VDss\_Lombardo} and \texttt{Half\_Life\_Obach} are
 $\log_{10}$-transformed.
