@@ -156,17 +156,17 @@ A recent systematic comparison of eleven molecular representations across TDC,
 NIH, and industry ADMET datasets underscores how sensitive reported ADMET
 benchmarking conclusions can be to such evaluation choices, using repeated
 cross-validation with non-parametric hypothesis testing to separate real
-effects from noise \cite{kamuntavicius2025admet}. A separate end-to-end audit
-of the TDC ADMET leaderboard's own top-ranked submissions finds that most
-fail basic reproducibility or data-leakage checks, and that deliberate
-test-set tuning alone can substantially inflate leaderboard rank
-\cite{koleiev2026audit}.
+effects from noise \cite{kamuntavicius2025admet}.
 TDC's ADMET leaderboard evaluates every submission under a single, fixed
 Bemis--Murcko scaffold split \cite{bemis1996molecular}, on the rationale that
 medicinal-chemistry
 programmes move continually into new chemical territory, so a model must
 generalise from a known compound set to structurally distant, previously
-unseen compounds \cite{huang2021tdc}.
+unseen compounds \cite{huang2021tdc}. A separate end-to-end audit
+of the TDC ADMET leaderboard's own top-ranked submissions finds that most
+fail basic reproducibility or data-leakage checks, and that deliberate
+test-set tuning alone can substantially inflate leaderboard rank
+\cite{koleiev2026audit}.
 
 This standard split has two under-examined limitations. First, it is
 confined to a \emph{single axis}, scaffold identity: how much a leaderboard
