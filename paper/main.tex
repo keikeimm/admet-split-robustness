@@ -152,21 +152,12 @@ leaderboard against which essentially every recent
 gradient-boosted-tree and tabular-foundation-model ADMET method reports
 results
 \cite{tian2022admetboost,notwell2023fingerprints,pinto2025tabpfn,benhicham2026tabpfn}.
-A recent systematic comparison of eleven molecular representations across TDC,
-NIH, and industry ADMET datasets underscores how sensitive reported ADMET
-benchmarking conclusions can be to such evaluation choices, using repeated
-cross-validation with non-parametric hypothesis testing to separate real
-effects from noise \cite{kamuntavicius2025admet}.
 TDC's ADMET leaderboard evaluates every submission under a single, fixed
 Bemis--Murcko scaffold split \cite{bemis1996molecular}, on the rationale that
 medicinal-chemistry
 programmes move continually into new chemical territory, so a model must
 generalise from a known compound set to structurally distant, previously
-unseen compounds \cite{huang2021tdc}. A separate end-to-end audit
-of the TDC ADMET leaderboard's own top-ranked submissions finds that most
-fail basic reproducibility or data-leakage checks, and that deliberate
-test-set tuning alone can substantially inflate leaderboard rank
-\cite{koleiev2026audit}.
+unseen compounds \cite{huang2021tdc}.
 
 This standard split has two under-examined limitations. First, it is
 confined to a \emph{single axis}, scaffold identity: how much a leaderboard
@@ -182,25 +173,36 @@ point made by Guo et al.\ \cite{guo2025umap}, who show scaffold splits
 overestimate virtual-screening performance and propose a continuous
 clustering alternative. A generalisation metric this narrow may itself be
 part of why industrial adoption remains limited \cite{benchling2026}.
-Commercially deployed ADMET software such as ADMET Predictor (Simulations
-Plus), independently validated against external discovery-project data
-\cite{sohleniussternbeck2022admetpredictor}, shows this split-choice question
-extends beyond academic leaderboards into industrial practice.
 
-Closest to this question, a concurrent study across fifteen generic
-quantitative structure--activity relationship (QSAR)
-datasets reports that splitting-strategy choice moves the reliability of a
-model's performance \emph{estimate} far more than it moves the model's
-realised performance, with comparatively little effect on which model class
-is selected \cite{crucitti2026traintest}; whether that last conclusion also
+Several independent lines of work speak to this same concern from different
+angles. A systematic comparison of eleven molecular representations across
+TDC, NIH, and industry ADMET datasets shows how sensitive reported ADMET
+benchmarking conclusions can be to such evaluation choices, using repeated
+cross-validation with non-parametric hypothesis testing to separate real
+effects from noise \cite{kamuntavicius2025admet}, and a separate end-to-end
+audit of the TDC ADMET leaderboard's own top-ranked submissions finds that
+most fail basic reproducibility or data-leakage checks, with deliberate
+test-set tuning alone able to substantially inflate leaderboard rank
+\cite{koleiev2026audit}. The same split-choice question extends into
+industrial practice: commercially deployed ADMET software such as ADMET
+Predictor (Simulations Plus) is, by the same logic, independently validated
+against external discovery-project data rather than assumed accurate
+\cite{sohleniussternbeck2022admetpredictor}. Closest to the
+leaderboard-ranking question specifically, a concurrent study across fifteen
+generic quantitative structure--activity relationship (QSAR) datasets reports
+that splitting-strategy choice moves the reliability of a model's
+performance \emph{estimate} far more than it moves the model's realised
+performance, with comparatively little effect on which model class is
+selected \cite{crucitti2026traintest}; whether that last conclusion also
 holds for a single, widely used leaderboard restricted to ADMET endpoints ---
 where ``model selection'' means specifically ``which model tops the
 board'' --- is untested. Concurrently, a structural-frontier split that
 isolates the sparsest, most physicochemically remote scaffolds reports a
 related pattern by a different route: across six ADMET tasks it inflates
 prediction error more than existing splitters on average, but no single
-split is uniformly hardest \cite{zheng2026frontier}. To examine that
-leaderboard-specific question, this
+split is uniformly hardest \cite{zheng2026frontier}.
+
+To examine that leaderboard-specific question directly, this
 study runs, relative to
 \cite{guo2025umap} (which compares the scaffold split against one
 alternative, UMAP \cite{mcinnes2018umap} clustering, for virtual screening), a continuous difficulty
