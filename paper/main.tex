@@ -478,10 +478,12 @@ reshuffle in the study --- at \texttt{property\_0.25}, where ChemBERTa + MLP
 takes rank 1. Notably, \texttt{chemspace\_0.25} does \emph{not} reproduce this
 instability ($\rho = 0.93$): the reshuffle is specific to the
 physicochemical-extrapolation axis, not a generic property of ``the hardest
-split of any kind.'' Robustness (OLS slope of ROC-AUC vs difficulty, pooled
-across all three axes) is flattest for Random Forest ($-0.27$) and steepest for
-$k$-NN ($-0.57$); ChemBERTa + MLP is $-0.32$ and \texttt{catboost\_tuned}
-$-0.32$, essentially the same as untuned CatBoost ($-0.29$). The tree-ensemble
+split of any kind.'' Pooling across all three axes, the OLS slope of ROC-AUC
+against difficulty --- a robustness measure, flatter is less affected by
+difficulty --- is flattest for Random Forest (slope $-0.27$) and steepest for
+$k$-NN (slope $-0.57$); ChemBERTa + MLP (slope $-0.32$) and
+\texttt{catboost\_tuned} (slope $-0.32$) are essentially the same as untuned
+CatBoost (slope $-0.29$). The tree-ensemble
 lead is stable along the structural and chemical-space axes and the mild
 property splits but is overturned by a strong property-extrapolation split.
 
@@ -501,10 +503,11 @@ against scaffold drops to $\rho = 0.58$ / $0.57$ (CI lower bound near 0) at
 \texttt{structure\_0.4} / \texttt{property\_0.25}, but stays comparatively high,
 $\rho = 0.87$, at \texttt{chemspace\_0.25}: the identity of the best model
 changes there, but the rest of the ranking does not reshuffle as much.
-Robustness slopes (pooled across all three axes) are flattest for the linear
-model ($-0.62$) and ChemBERTa + MLP ($-0.63$), and steepest for the tree
-ensembles (\texttt{catboost\_tuned} $-1.00$, CatBoost $-1.05$, LightGBM $-1.13$,
-XGBoost $-1.18$); Random Forest sits in between ($-0.78$). Adding the
+Pooling across all three axes, the OLS slope of Spearman $\rho$ against
+difficulty is flattest for the linear
+model (slope $-0.62$) and ChemBERTa + MLP (slope $-0.63$), and steepest for the tree
+ensembles (\texttt{catboost\_tuned} slope $-1.00$, CatBoost $-1.05$, LightGBM $-1.13$,
+XGBoost $-1.18$); Random Forest sits in between (slope $-0.78$). Adding the
 chemical-space axis does not overturn the headline result that the tree
 ensembles degrade fastest overall, but it complicates the earlier picture of
 ChemBERTa + MLP as the uniformly most robust alternative: it is flattest on the
