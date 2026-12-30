@@ -9,6 +9,9 @@ title: >-
 authors:
   - family-names: Mizutani
     given-names: Keisuke
+    orcid: "https://orcid.org/0009-0002-9763-5987"
+version: 1.0.0
+doi: 10.5281/zenodo.25785783
 repository-code: "https://github.com/keikeimm/admet-split-robustness"
 license: MIT
 keywords:

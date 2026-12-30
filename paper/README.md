@@ -6,7 +6,7 @@ Manuscript workspace for the *Journal of Cheminformatics* submission.
 | --- | --- |
 | [`journal-of-cheminformatics-guide.md`](journal-of-cheminformatics-guide.md) | condensed submission regulations (structure, data/code availability, figures, references, no page limit) |
 | `main-ja.tex` | **Japanese counterpart of `main.tex`.** Full text with the actual numbers from `../results/analysis/`. Compile with LuaLaTeX (`bxjsarticle` + luatexja). For review / iteration; not submitted. |
-| `main.tex` | **submission manuscript, English.** BMC `bmcart` class, full text from Abstract to Declarations. The only `[TODO]`s left are the Zenodo DOI and release tag in "Availability of data and materials". This is the file that goes to the journal. |
+| `main.tex` | **submission manuscript, English.** BMC `bmcart` class, full text from Abstract to Declarations. The Zenodo DOI in "Availability of data and materials" is reserved and resolves once the record is published. This is the file that goes to the journal. |
 | `references.bib` | bibliography; entries mirror [`../docs/references.md`](../docs/references.md) (all verified against the cited sources) |
 | `bmcart.cls`, `bmc-mathphys.bst` | BMC's official LaTeX class + BibTeX style (LPPL), so `main.tex` compiles as-is |
 | `template/` | the **pristine** BMC template bundle — untouched reference |
