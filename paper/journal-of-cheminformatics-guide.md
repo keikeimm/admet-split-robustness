@@ -83,7 +83,7 @@ Draft statement for this study:
 
 > The source code, configuration, and analysis scripts are available at
 > `https://github.com/keikeimm/admet-split-robustness` under the MIT licence, and
-> archived at Zenodo (`DOI: [TODO — mint on acceptance]`, tag `v[TODO]`). All
+> archived at Zenodo (`DOI: 10.5281/zenodo.25785783`, tag `v1.0.0`). All
 > datasets are from the Therapeutics Data Commons ADMET benchmark and are
 > downloaded automatically by the pipeline via `PyTDC`. The environment
 > (Python 3.11, CPU-only) is pinned in `pyproject.toml` / `uv.lock`; `make
