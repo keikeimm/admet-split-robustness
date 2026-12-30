@@ -79,17 +79,17 @@ The Therapeutics Data Commons (TDC) ADMET (absorption, distribution,
 metabolism, excretion, toxicity) benchmark is the de facto standard, yet it
 ranks models on a single, fixed Bemis--Murcko scaffold split. That design
 measures generalisation only as ``same scaffold or not'' and draws one
-train/test boundary, so it is unknown how much a reported ranking depends on
-where, and how, that boundary is placed.
+boundary, so how much a reported ranking depends on where that boundary falls
+is unknown.
 
 \parttitle{Results}
 We re-evaluate rankings for eight TDC ADMET endpoints (four classification,
 four regression) across eleven train/test splits spanning three independent
 difficulty axes --- structural distance, physicochemical extrapolation, and
-chemical-space extrapolation --- plus an unbiased random baseline. Nine
-models, including boosted-tree ensembles, classical baselines, and a frozen
-chemical-language model, are evaluated on all eight endpoints; two TabPFN
-variants are added on two anchor endpoints. \textbf{For every endpoint, the
+chemical-space extrapolation --- plus an unbiased random baseline. Nine models
+(boosted-tree ensembles, classical baselines, a frozen chemical-language
+model) are evaluated on all eight endpoints, plus two TabPFN variants on two
+anchor endpoints. \textbf{For every endpoint, the
 model that tops the standard scaffold split is beaten on some harder split.}
 For five endpoints the reshuffling stays inside the tree-ensemble family; for
 three (\texttt{BBB\_Martins},
@@ -100,8 +100,10 @@ such overturn happens on the physicochemical-extrapolation axis; the
 chemical-space axis never displaces the tree lead. A mixed-effects
 likelihood-ratio test shows the split axis significantly changes the
 score-difficulty slope for six of eight endpoints, but the hardest axis varies
-by endpoint. A once-tuned CatBoost degrades as steeply as the untuned trees,
-and neither TabPFN variant tops a single split.
+by endpoint. Against a seed-noise floor measured from disjoint seed subsets
+of the scaffold split, only the physicochemical axis reorders a ranking
+(mean $\Delta\rho = +0.11$). A once-tuned CatBoost degrades as steeply as the untuned trees, and
+neither TabPFN variant tops a single split.
 
 \parttitle{Conclusion}
 Reported ADMET leaderboard rankings are split-dependent, and no single axis is
@@ -111,11 +113,11 @@ practical, and specify which axis a robustness claim was measured on.
 
 \parttitle{Scientific contribution}
 Prior split-robustness work tests one alternative split at a time against the
-standard; we instead sweep three independent, continuously graded difficulty
-axes and use a joint mixed-effects likelihood-ratio test to ask, per endpoint,
-whether axis choice changes the score-difficulty relationship. We translate
-the endpoint-specific hardest axis into a no-retraining mitigation (a post-hoc
-ensemble) that practitioners can apply today.
+standard; we sweep three independent, continuously graded difficulty axes and
+use a joint mixed-effects likelihood-ratio test to ask, per endpoint, whether
+axis choice changes the score-difficulty relationship. We turn the
+endpoint-specific hardest axis into a no-retraining mitigation, a post-hoc
+ensemble practitioners can apply today.
 \end{abstract}
 
 \begin{keyword}
@@ -143,9 +145,10 @@ To address this, machine-learning-based ADMET prediction is expected to help
 early in drug discovery \cite{fan2025admetreview}. Multiple benchmarks exist for ADMET property
 prediction, but the Therapeutics Data Commons (TDC) \cite{huang2021tdc} has
 become the de facto standard: its ADMET group packages 22
-curated absorption/distribution/metabolism/excretion/toxicity endpoints behind
+curated absorption\slash\allowbreak distribution\slash\allowbreak metabolism\slash\allowbreak
+excretion\slash\allowbreak toxicity endpoints behind
 one common interface (its Python package, \texttt{PyTDC}), and it is the
-leaderboard against which essentially every recent
+leaderboard against which nearly every recent
 gradient-boosted-tree and tabular-foundation-model ADMET method reports
 results
 \cite{tian2022admetboost,notwell2023fingerprints,pinto2025tabpfn,benhicham2026tabpfn}.
@@ -160,12 +163,12 @@ This standard split has two under-examined limitations. First, it is
 confined to a \emph{single axis}, scaffold identity: how much a leaderboard
 would reshuffle under a different, equally defensible split is unquantified.
 Moreover, scaffold difference alone is not necessarily the generalisation
-axis that matters most in drug discovery \cite{sahigara2012applicability} ---
+axis that matters most in drug discovery \cite{sahigara2012applicability}:
 physicochemical distance and position in
 chemical space, for example, can equally determine what a model actually has
 to generalise to. Second, it is \emph{binary}: generalisation difficulty is
 captured only as ``same scaffold or not'', and the continuous relationship
-between train/test structural distance and performance is not measured --- a
+between train/test structural distance and performance is not measured, a
 point made by Guo et al.\ \cite{guo2025umap}, who show scaffold splits
 overestimate virtual-screening performance and propose a continuous
 clustering alternative. A generalisation metric this narrow may itself be
@@ -198,6 +201,27 @@ isolates the sparsest, most physicochemically remote scaffolds reports a
 related pattern by a different route: across six ADMET tasks it inflates
 prediction error more than existing splitters on average, but no single
 split is uniformly hardest \cite{zheng2026frontier}.
+
+The split itself has also been attacked directly, by building better
+splitters. Lo-Hi separates a benchmark into an explicit hit-identification
+task and a lead-optimisation task so that the train/test boundary matches the
+decision a project is actually making \cite{steshin2023lohi}, and DataSAIL
+casts splitting as a combinatorial optimisation that minimises information
+leakage across whatever similarity the user supplies \cite{joeres2025datasail};
+an earlier dissection of molecular property prediction likewise finds that
+the split, rather than the architecture, accounts for much of the spread in
+reported performance \cite{deng2023keyelements}. The closest of these to the
+present study is a systematic out-of-distribution evaluation of fourteen
+models over eight TDC classification endpoints and eleven splitting
+strategies, which likewise finds tree-based models degrading most
+\cite{fooladi2025ood}. That study and ours overlap in panel and in the
+conclusion that scaffold splitting is not a worst case, and they differ in
+what is measured: it compares model performance across discrete splitting
+strategies on classification endpoints, whereas we sweep each axis
+continuously, include regression endpoints, and take the leaderboard
+\emph{ranking} itself as the response, with a test of whether axis identity
+changes the score-difficulty relationship. None of this work asks how far a
+published TDC ADMET ranking would move were the boundary drawn elsewhere.
 
 To examine that leaderboard-specific question directly, this
 study runs, relative to
@@ -333,7 +357,7 @@ valid) and then frozen for the whole sweep; and three \emph{kernel/instance/line
 baselines (SVM with an RBF kernel, $k$-NN, a linear model), for which the
 matrix is standardised. The ninth is a
 \emph{chemical language model} (a two-layer MLP on frozen, mean-pooled
-\texttt{DeepChem/ChemBERTa-77M-MLM} \cite{ahmad2022chemberta2} embeddings) --- the only model here whose
+\texttt{DeepChem/ChemBERTa-77M-MLM} \cite{ahmad2022chemberta2} embeddings), the only model here whose
 features come from reading the raw SMILES string through a transformer
 pretrained on a large unlabelled compound corpus, rather than from a
 hand-engineered fingerprint or descriptor set; since that transformer is
@@ -424,6 +448,34 @@ relative to the \texttt{property} reference level) are reported alongside as
 descriptive detail on which axis differs and in which direction (per endpoint and
 pooled).
 
+Because five seeds reshuffle a ranking on their own, two further tests ask
+whether the ranking changes reported below exceed that noise. The first takes,
+per endpoint, the model that tops the scaffold split together with the model
+that takes rank 1 on the split where it leads that model by the widest margin.
+Both are trained and scored on the same partition at every seed, so their
+per-seed score difference is paired; resampling the five seeds gives a 95\% CI
+on the mean difference and the fraction of resamples in which the lead change
+survives. The split here is chosen on the observed margin, so we read this
+first test as descriptive. The second test is pre-specified. At each axis's
+hardest rung (\texttt{structure\_0.4}, \texttt{property\_0.25},
+\texttt{chemspace\_0.25}) it compares the split-to-split rank correlation
+against the scaffold split's correlation with \emph{itself}, both estimated
+the same way: the five seeds are divided into a two-seed and a three-seed
+subset (all ten partitions), each subset yields its own ranking, and
+$\rho_{\mathrm{within}}$ is the mean correlation between the two
+scaffold-split rankings while $\rho_{\mathrm{cross}}$ is the mean correlation
+between the scaffold ranking from one subset and the hard split's ranking from
+the other. Their difference $\Delta\rho$ is the reshuffle in excess of seed
+noise. Each (split, seed) score vector is first centred and scaled to unit
+standard deviation across models, so that the score drop and the wider spread
+of a hard split, neither of which changes a ranking, do not enter the
+comparison. Under the null that the split leaves the model ordering unchanged
+the two splits' scaled vectors are exchangeable within a seed, so swapping
+them for a subset of seeds gives the reference distribution of $\Delta\rho$.
+Five seeds admit only $2^5 = 32$ such assignments, so all of them are
+enumerated and the resulting $p$-value is exact, with a floor of
+$1/32 = 0.031$.
+
 \section*{Results and discussion}
 % see ../docs/results.md and ../results/analysis/summary.md
 
@@ -431,12 +483,17 @@ pooled).
 Figure~\ref{fig:ranking}a,b shows, for every endpoint and split, which model
 holds each rank; Figure~\ref{fig:degradation} shows the same runs as test-set
 score against split difficulty. For all eight endpoints, the model that tops the standard scaffold split
-is never the top model across the whole difficulty sweep --- some harder split
+is never the top model across the whole difficulty sweep: some harder split
 unseats it every time, on at least one of the three axes. The number of distinct
 models that hold rank 1 on at least one split ranges from 2 to 5 per endpoint.
+These are seed-averaged point estimates. How far each displacement stands above
+the seed noise behind it is taken up below (``Is the reshuffling larger than
+seed noise?''): the direction holds on every endpoint, the margin is decisive on
+two, and the full-ranking reshuffle clears the noise floor on the
+physicochemical axis.
 For five of the eight (\texttt{HIA\_Hou}, \texttt{Pgp\_Broccatelli}, \texttt{hERG},
 \texttt{Clearance\_Microsome\_AZ}, \texttt{VDss\_Lombardo}) the churn stays
-\emph{inside} the tree-ensemble family --- the top ranks remain trees
+\emph{inside} the tree-ensemble family: the top ranks remain trees
 (Figure~\ref{fig:ranking}a, b).
 For three
 (\texttt{BBB\_Martins}, \texttt{Clearance\_Hepatocyte\_AZ},
@@ -446,7 +503,7 @@ to $\rho = 0.28$--$0.57$ (Figure~\ref{fig:degradation}). In every one of these t
 happens on the physicochemical-extrapolation axis specifically
 (\texttt{property\_0.25}): across all eight endpoints, \texttt{chemspace\_0.25}
 (the chemical-space-extrapolation axis's hardest rung) never displaces the
-tree/ensemble lead --- on \texttt{Clearance\_Hepatocyte\_AZ} it even reverts to a
+tree/ensemble lead; on \texttt{Clearance\_Hepatocyte\_AZ} it even reverts to a
 tree (Random Forest) at \texttt{chemspace\_0.25} after ChemBERTa + MLP had led at
 the less extreme \texttt{structure\_0.4}/\texttt{property\_0.25}. Extrapolating in
 fingerprint-PCA space appears to be roughly as hard for every model family, rather
@@ -455,14 +512,14 @@ than differentially punishing trees the way physicochemical extrapolation does.
 rank-correlation is $+0.70$ for the four classification endpoints and $+0.67$ for
 the four regression endpoints, and the most unstable endpoint
 (\texttt{BBB\_Martins}, $\rho = 0.28$) as well as two of the three most stable
-(\texttt{HIA\_Hou}, \texttt{hERG}) are \emph{all} classification tasks --- task
+(\texttt{HIA\_Hou}, \texttt{hERG}) are \emph{all} classification tasks. Task
 type spans both extremes, so it does not separate stable from unstable
 endpoints in either direction. Indicative ($n = 8$) correlations show instability
 tracking dataset size ($\rho = +0.57$) and the steepest per-model robustness
 slope ($\rho = -0.62$) more than difficulty span ($\rho = -0.11$); with $n = 8$
 this is suggestive, not conclusive. The two-endpoint pilot's ``regression is less
 stable'' claim does not survive the wider panel; the universal finding is the
-cleaner one --- the scaffold-split winner is not a safe bet once the boundary
+cleaner one: the scaffold-split winner is not a safe bet once the boundary
 moves, on any of the three axes tested. The two anchor endpoints are
 detailed below as worked examples.
 
@@ -479,7 +536,7 @@ split of any kind.'' Pooling across all three axes, the OLS slope of ROC-AUC
 against difficulty --- a robustness measure, flatter is less affected by
 difficulty --- is flattest for Random Forest (slope $-0.27$) and steepest for
 $k$-NN (slope $-0.57$); ChemBERTa + MLP (slope $-0.32$) and
-\texttt{catboost\_tuned} (slope $-0.32$) are essentially the same as untuned
+\texttt{catboost\_tuned} (slope $-0.32$) sit within $0.03$ of untuned
 CatBoost (slope $-0.29$). The tree-ensemble
 lead is stable along the structural and chemical-space axes and the mild
 property splits but is overturned by a strong property-extrapolation split.
@@ -488,12 +545,12 @@ property splits but is overturned by a strong property-extrapolation split.
 The rank-1 model migrates with difficulty, and does so differently on each axis:
 CatBoost (\texttt{random}) $\to$ \texttt{catboost\_tuned} (most of the
 structural and property sweep) $\to$ ChemBERTa + MLP
-(\texttt{structure\_0.4}, \texttt{property\_0.25}) --- but at
+(\texttt{structure\_0.4}, \texttt{property\_0.25}), but at
 \texttt{chemspace\_0.25}, the single hardest split in the study, ChemBERTa + MLP
 itself collapses (family-mean score $0.356 \to 0.239$) and Random Forest
 takes over. Family-mean $\rho$ for the tree ensembles falls from $\approx 0.50$
 (\texttt{random}) to $\approx 0.27$ (\texttt{chemspace\_0.25}), while
-ChemBERTa + MLP falls from $0.46$ to $0.24$ --- \emph{more} steeply than the
+ChemBERTa + MLP falls from $0.46$ to $0.24$, \emph{more} steeply than the
 trees over the full sweep, reversing the impression from the structural and
 property axes alone that it is the most robust model here. Rank correlation
 against scaffold drops to $\rho = 0.58$ / $0.57$ (CI lower bound near 0) at
@@ -512,7 +569,7 @@ structural and property axes specifically, but degrades sharply on the
 chemical-space axis.
 
 \paragraph{TabPFN (anchor endpoints only).} \texttt{tabpfn} matches CatBoost on
-\texttt{scaffold} (0.913 vs 0.921; 0.433 vs 0.460 --- both within one seed SD),
+\texttt{scaffold} (0.913 vs 0.921; 0.433 vs 0.460, both within one seed SD),
 reproducing \cite{pinto2025tabpfn}, but with PCA-compressed fingerprints its
 robustness is tree-like: on \texttt{Clearance\_Hepatocyte\_AZ} it collapses on
 the two hardest splits ($\rho$ 0.293 / 0.264; ChemBERTa + MLP beats it $P = 1$).
@@ -521,6 +578,109 @@ condition) flattens \texttt{tabpfn\_chemberta}'s slope to $-0.20$ --- the
 flattest of any model --- and lifts its hardest-split scores to within one seed
 SD of ChemBERTa + MLP; on \texttt{BBB\_Martins} it does not help ($-0.39$).
 Neither variant tops a single split.
+
+\subsection*{Is the reshuffling larger than seed noise?}
+Five seeds reshuffle a ranking on their own, so neither a lead change nor a
+rank correlation below 1 is by itself evidence that the split changed
+anything. Table~\ref{tab:leadchange} takes the widest lead change on each
+endpoint and resamples the five seeds behind it. The challenger stays ahead of
+the scaffold-split winner in 87--100\% of resamples on all eight endpoints, yet
+the paired 95\% CI on the margin excludes zero for only two of them
+(\texttt{Clearance\_Hepatocyte\_AZ}, $+0.054$ $[+0.023, +0.090]$;
+\texttt{VDss\_Lombardo}, $+0.035$ $[+0.013, +0.056]$). On the endpoints whose
+churn stays inside the tree family the margin is a few thousandths of a point
+and the interval straddles zero. Taken one endpoint at a time, then, most
+individual lead changes sit at the edge of seed noise even though their
+direction is the same in all eight.
+
+The full ranking answers more sharply, because its reshuffle can be read
+against its own noise floor. Table~\ref{tab:reliability} does this at a rung
+fixed in advance on each axis. Two disjoint seed subsets of the \emph{same}
+scaffold split already disagree at $\rho_{\mathrm{within}} = 0.62$--$0.91$
+(mean $0.77$), and that is the agreement a split-to-split correlation has to
+fall below before the split can be said to have reordered anything. The
+physicochemical axis falls below it on six of the eight endpoints and reaches
+the test's resolution limit on two: \texttt{BBB\_Martins}
+($\Delta\rho = +0.56$, $p = 0.031$) and \texttt{VDss\_Lombardo}
+($\Delta\rho = +0.11$, $p = 0.031$), with \texttt{Pgp\_Broccatelli}
+($p = 0.062$) just behind. On the structural axis only
+\texttt{Clearance\_Hepatocyte\_AZ} approaches significance ($\Delta\rho =
++0.34$, $p = 0.062$). The chemical-space axis clears the floor on three
+endpoints and falls below it on five, and no endpoint comes close to
+significance.
+
+Averaged over the eight endpoints, $\Delta\rho$ is $+0.11$ at
+\texttt{property\_0.25}, $+0.04$ at \texttt{structure\_0.4}, and $-0.03$ at
+\texttt{chemspace\_0.25}. The ranking instability that survives a noise
+calibration is therefore the physicochemical one. The chemical-space axis
+lowers every model's score (Figure~\ref{fig:degradation}) without reordering
+the models, which is the same asymmetry the rank-1 trajectories show and which
+the rank correlations alone could not separate from seed noise.
+
+Two cautions attach to this. The exchangeability null has only $2^5 = 32$
+assignments, so $p = 0.031$ is the smallest value the test can return; two
+endpoints reach it, the test cannot resolve further, and a multiplicity
+correction over all 24 endpoint $\times$ rung cells would leave none
+significant. More seeds, not a different test, are what would sharpen this.
+The claim the data support is accordingly an ordered one rather than a uniform
+one: a reshuffle beyond seed noise is demonstrated on the
+physicochemical-extrapolation axis, suggestive on the structural axis, and
+absent on the chemical-space axis. The axis-level finding is the robust part,
+and it is also the part that matters for a leaderboard, since it says which
+second axis is worth scoring a candidate model on.
+
+\begin{table}[t]
+\centering
+\caption{The widest rank-1 lead change per endpoint, with a paired seed
+bootstrap. ``Margin'' is the challenger's mean score minus the scaffold
+winner's on that split; $P$(lead) is the fraction of seed resamples in which
+the challenger stays ahead. Selected on the observed margin, so descriptive.}
+\label{tab:leadchange}
+\begin{tabular}{@{}llrl r@{}}
+\hline
+Endpoint & Split & Margin & 95\% CI & $P$(lead) \\
+\hline
+\texttt{Clearance\_Hepatocyte\_AZ} & \texttt{chemspace\_0.25} & $+0.054$ & $[+0.023, +0.090]$ & $1.00$ \\
+\texttt{VDss\_Lombardo}            & \texttt{chemspace\_0.25} & $+0.035$ & $[+0.013, +0.056]$ & $1.00$ \\
+\texttt{Clearance\_Microsome\_AZ}  & \texttt{chemspace\_0.6}  & $+0.031$ & $[-0.001, +0.063]$ & $0.97$ \\
+\texttt{Half\_Life\_Obach}         & \texttt{property\_0.25}  & $+0.029$ & $[-0.002, +0.064]$ & $0.96$ \\
+\texttt{HIA\_Hou}                  & \texttt{structure\_0.8}  & $+0.010$ & $[-0.005, +0.025]$ & $0.88$ \\
+\texttt{Pgp\_Broccatelli}          & \texttt{structure\_0.4}  & $+0.008$ & $[-0.000, +0.016]$ & $0.97$ \\
+\texttt{BBB\_Martins}              & \texttt{property\_0.25}  & $+0.005$ & $[-0.002, +0.011]$ & $0.94$ \\
+\texttt{hERG}                      & \texttt{property\_0.6}   & $+0.005$ & $[-0.003, +0.013]$ & $0.87$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Split-to-split rank correlation against the seed-noise floor at each
+axis's hardest rung. $\rho_{\mathrm{w}}$ is the scaffold split's rank
+correlation with itself across disjoint seed subsets, the reliability a
+split-to-split correlation has to beat; each axis column gives the excess
+reshuffle $\Delta\rho = \rho_{\mathrm{w}} - \rho_{\mathrm{cross}}$ and its
+exact exchangeability $p$ (floor $1/32 = 0.031$). A positive $\Delta\rho$
+means the split reorders the ranking by more than seed noise does.}
+\label{tab:reliability}
+\begin{tabular}{@{}lrrrr@{}}
+\hline
+ & & \multicolumn{3}{c}{$\Delta\rho$ ($p$)} \\
+\cline{3-5}
+Endpoint & $\rho_{\mathrm{w}}$ & structural & property & chemspace \\
+\hline
+\texttt{BBB\_Martins} & $0.91$ & $+0.02$ ($0.34$) & $+0.56$ ($\mathbf{0.031}$) & $+0.03$ ($0.31$) \\
+\texttt{Clearance\_Hepatocyte\_AZ} & $0.77$ & $+0.34$ ($0.062$) & $+0.18$ ($0.094$) & $+0.05$ ($0.38$) \\
+\texttt{Clearance\_Microsome\_AZ} & $0.72$ & $+0.01$ ($0.53$) & $-0.12$ ($0.97$) & $-0.07$ ($0.78$) \\
+\texttt{HIA\_Hou} & $0.81$ & $-0.04$ ($0.66$) & $+0.08$ ($0.22$) & $-0.02$ ($0.53$) \\
+\texttt{Half\_Life\_Obach} & $0.62$ & $+0.02$ ($0.50$) & $+0.09$ ($0.28$) & $-0.20$ ($1.00$) \\
+\texttt{Pgp\_Broccatelli} & $0.79$ & $-0.05$ ($0.69$) & $+0.10$ ($0.062$) & $-0.02$ ($0.59$) \\
+\texttt{VDss\_Lombardo} & $0.87$ & $+0.03$ ($0.28$) & $+0.11$ ($\mathbf{0.031}$) & $+0.02$ ($0.34$) \\
+\texttt{hERG} & $0.70$ & $+0.01$ ($0.50$) & $-0.12$ ($0.88$) & $-0.05$ ($0.62$) \\
+\hline
+Mean & & $+0.04$ & $+0.11$ & $-0.03$ \\
+\hline
+\end{tabular}
+\end{table}
 
 \subsection*{The tuned CatBoost baseline}
 \texttt{catboost\_tuned} tests whether trees degrade fastest only because they
@@ -546,7 +706,7 @@ difficulty comes from changes the outcome. It is significant for six of
 the eight endpoints (Table~\ref{tab:interaction}), and six of eight
 survive a Benjamini--Hochberg FDR correction \cite{benjamini1995fdr} across the 8 tests (the six
 significant $p$-values are all $\le 6\times10^{-8}$, well separated from the two
-null endpoints at $p = 0.45$ and $p = 0.86$) --- axis identity is a real,
+null endpoints at $p = 0.45$ and $p = 0.86$). Axis identity is a real,
 measurable effect, not a nuisance.
 
 With only two axes, an earlier pass at this analysis found a clean
@@ -560,7 +720,7 @@ chemical-space for \texttt{Pgp\_Broccatelli}. Among the three regression
 endpoints, chemical-space is hardest for \texttt{Clearance\_Hepatocyte\_AZ}, and
 physicochemical extrapolation for both \texttt{Clearance\_Microsome\_AZ} and
 \texttt{VDss\_Lombardo}. There is no axis that is consistently hardest for any
-task type or metric --- the clean two-axis pattern was an artefact of only
+task type or metric: the clean two-axis pattern was an artefact of only
 having two candidates to compare. Task type and primary metric remain perfectly
 confounded in this design (classification is always scored by ROC-AUC,
 regression always by Spearman $\rho$), so a metric-driven explanation for any
@@ -595,14 +755,14 @@ always agree on model order, and which axis is the odd one out differs by
 endpoint. On
 \texttt{BBB\_Martins}, the structural and chemical-space hard ends agree
 closely ($\rho = 0.85$) while each disagrees sharply with the property hard end
-($\rho = 0.37$, $\rho = 0.23$) --- consistent with \texttt{property\_0.25} being
+($\rho = 0.37$, $\rho = 0.23$), consistent with \texttt{property\_0.25} being
 the split that reorders this endpoint's ranking; most models also degrade
 2--3$\times$ faster along the structural axis than the property axis here
 ($k$-NN $-0.71$ vs $-0.22$; ChemBERTa + MLP $-0.48$ vs $-0.15$; chemical-space
 sits in between at $-0.43$ / $-0.19$ respectively); 12 of 27 matched-rung cells
 are significant for structural vs property. On \texttt{Clearance\_Hepatocyte\_AZ}
 the pattern reverses: structural and property agree closely ($\rho = 0.88$),
-while chemical-space is the odd one out ($\rho = 0.28$, $\rho = 0.23$) ---
+while chemical-space is the odd one out ($\rho = 0.28$, $\rho = 0.23$),
 consistent with Random Forest, not ChemBERTa + MLP, ending up on top at
 \texttt{chemspace\_0.25}; ChemBERTa + MLP degrades faster on chemical-space
 ($-0.98$) than on either property ($-0.63$) or structural ($-0.23$).
@@ -627,7 +787,7 @@ documented above is not inconsistent with that: a single-endpoint,
 single-leaderboard, single-winner criterion (which model is \emph{first}) is
 far more sensitive to a small shift in relative rank than an
 average-performance or model-class-level comparison is, so both can hold at
-once --- split choice may leave typical performance mostly unchanged while
+once: split choice may leave typical performance mostly unchanged while
 still flipping who wins.
 
 \subsection*{Practical implications: improving generalisation to novel compounds}
@@ -636,13 +796,17 @@ study's own methodology.
 
 \textbf{Profile candidate models along more than one axis before choosing
 one.} The recurring failure mode here is not that some models are
-inaccurate --- it is that a model's rank on the standard scaffold split does
+inaccurate; it is that a model's rank on the standard scaffold split does
 not predict its rank once the axis or the difficulty level changes. Running
 the same lightweight structural-, physicochemical-, and
 chemical-space-extrapolation splits used here against a small pool of
 candidate models, and preferring the one that is not the worst on any axis
 over the one that is best on the scaffold split alone, costs a handful of
 extra evaluations and directly addresses the reshuffling documented above.
+Where only one extra axis is affordable, the noise calibration points to the
+physicochemical one: it is the axis whose hardest rung reorders the ranking
+beyond seed noise (Table~\ref{tab:reliability}), and it needs no fingerprints,
+only the eight descriptors already computed for most screening cascades.
 
 \textbf{Reuse the distances behind the three difficulty axes as
 applicability-domain diagnostics at deployment time.} For a query compound,
@@ -653,7 +817,7 @@ physicochemical-extrapolation axis), and Euclidean distance in the
 whitened-PCA fingerprint space (the chemical-space-extrapolation axis). A
 prediction that falls in the extrapolating tail on any of the three should be
 reported with lower confidence than the rest, rather than every prediction
-being reported with the same implicit confidence --- a direct, low-cost way
+being reported with the same implicit confidence, a direct, low-cost way
 to know when a prediction should be trusted less. This is exactly the
 applicability-domain question --- the region within which a model's
 training data lets it predict reliably --- that QSAR modelling has asked of
@@ -669,7 +833,7 @@ ensemble's overall degradation slope ranks, across the eight endpoints,
 between 1st and 9th of the 10 candidates (mean rank $4.6$, vs.\ $5.5$
 expected under no effect) and is never last. Broken down by individual axis
 (32 endpoint $\times$ axis combinations), it is the single flattest candidate
-in 4 of 32 and the steepest in only 1 of 32 --- essentially never the best
+in 4 of 32 and the steepest in only 1 of 32: essentially never the best
 choice, but also essentially never the worst, which is precisely the useful
 property when the hardest axis cannot be predicted in advance. This comes at
 a cost: averaging in weaker, higher-variance members (\texttt{knn},
@@ -686,7 +850,7 @@ not tested in this study; the axis-profiling and applicability-domain framing
 above is offered as a low-cost first step, not a complete answer.
 
 \subsection*{Limitations}
-Eight endpoints (four classification, four regression) --- enough to retire the
+Eight endpoints (four classification, four regression): enough to retire the
 two-endpoint ``regression is less stable'' claim, but still small for the
 $n = 8$ descriptor correlations, reported as indicative only. Task type and
 primary metric remain perfectly confounded (classification is always ROC-AUC,
@@ -703,7 +867,12 @@ correlation for the more imbalanced classification endpoints, $R^2$ or MAE
 for regression) is left to future work. Only 5 seeds per split (TDC's own convention), so the
 seed-bootstrap CIs and the mixed-effects models' per-seed variance component are
 built on a coarse resample; more seeds would sharpen them but requires
-re-running the full grid. \texttt{catboost\_tuned} tests, for CatBoost only,
+re-running the full grid. Five seeds also cap the exchangeability test of
+Table~\ref{tab:reliability} at $2^5 = 32$ assignments, hence a $p$-value floor
+of $0.031$: that test can show a reshuffle beyond seed noise on an axis, but it
+cannot establish one endpoint by endpoint, and the per-endpoint lead changes of
+Table~\ref{tab:leadchange} are read as directional rather than individually
+significant. \texttt{catboost\_tuned} tests, for CatBoost only,
 whether insufficient hyperparameter tuning explains the tree ensembles'
 degradation,
 and its tuning is deliberately scaffold-only (frozen for the sweep), so it does
@@ -736,10 +905,14 @@ $\log_{10}$-transformed.
 \section*{Conclusions}
 For every one of the eight TDC ADMET endpoints tested, the model that would top
 the leaderboard on the single scaffold split is beaten by another model on some
-harder split --- usually another tree ensemble, but for three endpoints a
+harder split, usually another tree ensemble, but for three endpoints a
 different model family entirely, dropping the full-ranking correlation with the
-scaffold order to $\rho = 0.28$--$0.57$. Task type does not predict which
-endpoints reshuffle. Beyond difficulty, the split's \emph{axis} is an
+scaffold order to $\rho = 0.28$--$0.57$. Calibrated against the ranking that
+five seeds of the scaffold split produce among themselves, the reshuffle that
+exceeds seed noise is the one driven by physicochemical extrapolation (mean
+$\Delta\rho = +0.11$, significant at the test's $p = 0.031$ floor on two
+endpoints); the chemical-space axis lowers every model's score without
+reordering the models. Task type does not predict which endpoints reshuffle. Beyond difficulty, the split's \emph{axis} is an
 independent factor: a mixed-effects test (a joint likelihood-ratio test across
 three axes) finds it significantly changes the degradation rate for six of
 eight endpoints, and \emph{which} axis is hardest varies from endpoint to
@@ -820,7 +993,7 @@ Investigation, Writing~--~original draft, Writing~--~review \& editing.
 \subsection*{Declaration of Generative AI and AI-assisted technologies in
 the writing process}
 During the preparation of this work, the author used Claude Code (Claude
-Sonnet~5 and predecessor Claude models; Anthropic) to assist with writing the
+Opus~5.6, Claude Sonnet~5 and predecessor Claude models; Anthropic) to assist with writing the
 data pipeline, model wrappers, statistical analysis code, and the pytest
 correctness suite, and to draft portions of this manuscript's text under the
 author's direction. All generated code was reviewed, tested, and executed by
@@ -911,9 +1084,10 @@ Table~\ref{tab:interaction}). Source:
 
 \section*{Additional Files}
 \subsection*{Additional file 1 --- Full analysis tables}
-Of the two in-text tables, Table~\ref{tab:grid} only summarises the
-evaluation grid and Table~\ref{tab:interaction} reports only the
-axis-interaction test; the per-split rankings, rank correlations,
+Of the in-text tables, Table~\ref{tab:grid} only summarises the
+evaluation grid, and Tables~\ref{tab:interaction}, \ref{tab:leadchange} and
+\ref{tab:reliability} report only the axis-interaction test and the two
+seed-noise calibrations; the per-split rankings, rank correlations,
 robustness slopes, axis-specific slopes, and matched-rung axis comparisons
 that support the numbers quoted throughout Results and discussion are
 provided as CSV files rather than reproduced as static tables, since each
@@ -921,7 +1095,8 @@ covers all eight endpoints and nine models at once:
 \texttt{results/analysis/rankings.csv},
 \texttt{rank\_correlation.csv}, \texttt{pairwise\_dominance.csv},
 \texttt{robustness\_slopes.csv}, \texttt{axis\_robustness\_slopes.csv},
-\texttt{axis\_matched\_comparison.csv}, and \texttt{endpoint\_pattern.csv},
+\texttt{axis\_matched\_comparison.csv}, \texttt{lead\_change\_test.csv},
+\texttt{rank\_reliability.csv}, and \texttt{endpoint\_pattern.csv},
 alongside the flat per-cell metric table
 \texttt{results/raw\_metrics/all\_metrics.csv}. All are version-controlled at
 \repo{} (see Availability of data and materials).

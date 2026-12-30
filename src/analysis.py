@@ -13,6 +13,8 @@ per-endpoint ``data/processed/<endpoint>/split_difficulty.csv`` (written by
     analysis/axis_robustness_slopes.csv    the same slope, computed separately within each split axis
     analysis/axis_matched_comparison.csv   per-axis score at 3 matched-difficulty rungs, all pairwise diffs (+ bootstrap CI)
     analysis/axis_interaction_test.csv     mixed-effects difficulty x axis interaction (per endpoint + pooled)
+    analysis/lead_change_test.csv          largest rank-1 lead change per endpoint, paired seed bootstrap
+    analysis/rank_reliability.csv          split-to-split vs seed-to-seed rank correlation at the 3 hardest rungs
     analysis/endpoint_pattern.csv          one row per endpoint: instability metrics vs endpoint descriptors
     analysis/summary.md                    headline numbers
     figures/degradation.pdf                score vs split difficulty, one line per model
@@ -567,6 +569,164 @@ def axis_interaction_test(m: pd.DataFrame) -> pd.DataFrame:
         out.loc[mask, "p_fdr_bh"] = p_adj
         out.loc[mask, "significant_fdr_bh"] = rej
     return out
+
+
+# --------------------------------------------------------------------------- #
+# is the ranking change bigger than seed noise?
+# --------------------------------------------------------------------------- #
+# The three hardest rungs, one per axis, fixed in advance so that
+# ``rank_reliability`` tests a pre-specified split rather than the split whose
+# reshuffle happens to be largest.
+HARD_RUNGS = ["cluster_0.4", "property_0.25", "chemspace_0.25"]
+
+
+def lead_change_test(m: pd.DataFrame) -> pd.DataFrame:
+    """Per endpoint, the largest observed rank-1 lead change, with a paired
+    seed bootstrap.
+
+    The scaffold-split winner is compared against the model that takes rank 1
+    on the split where it leads the scaffold winner by the widest margin. Both
+    models see the same train/test partition at each seed, so the per-seed
+    score difference is paired; the bootstrap resamples the five seeds.
+
+    ``p_lead_change`` is the fraction of resamples in which the challenger is
+    still ahead on that split, and ``p_joint`` the fraction in which the
+    scaffold order *and* the reversed order both hold in the same resample.
+    The table is selected on the observed margin, so these are descriptive
+    measures of how firmly a single reversal sits above seed noise, not
+    multiplicity-corrected tests; ``rank_reliability`` carries the
+    pre-specified test."""
+    rows = []
+    for ep, mep in m.groupby("endpoint"):
+        seeds = sorted(mep["seed"].unique())
+        wide = mep.pivot_table("primary_score", ["method", "seed"], "model")
+        avg = wide.groupby("method", observed=True).mean()
+        methods = [x for x in METHOD_ORDER if x in avg.index]
+        winner = avg.loc[REFERENCE].idxmax()
+
+        best = None
+        for meth in methods:
+            if meth == REFERENCE:
+                continue
+            challenger = avg.loc[meth].idxmax()
+            if challenger == winner:
+                continue
+            margin = avg.loc[meth, challenger] - avg.loc[meth, winner]
+            if best is None or margin > best[2]:
+                best = (meth, challenger, margin)
+        if best is None:
+            rows.append({"endpoint": ep, "scaffold_winner": winner, "method": None})
+            continue
+
+        meth, challenger, _ = best
+        d_split = (wide[challenger] - wide[winner]).loc[meth].to_numpy()
+        d_ref = (wide[challenger] - wide[winner]).loc[REFERENCE].to_numpy()
+        rng = np.random.default_rng(0)
+        pick = rng.integers(0, len(seeds), size=(N_BOOT, len(seeds)))
+        bs_split, bs_ref = d_split[pick].mean(axis=1), d_ref[pick].mean(axis=1)
+        rows.append({
+            "endpoint": ep,
+            "scaffold_winner": winner,
+            "method": meth,
+            "challenger": challenger,
+            "scaffold_margin": float(-d_ref.mean()),
+            "split_margin": float(d_split.mean()),
+            "split_margin_sd": float(d_split.std(ddof=1)),
+            "ci_low": float(np.percentile(bs_split, 2.5)),
+            "ci_high": float(np.percentile(bs_split, 97.5)),
+            "p_lead_change": float((bs_split > 0).mean()),
+            "p_joint": float(((bs_split > 0) & (bs_ref < 0)).mean()),
+        })
+    return pd.DataFrame(rows)
+
+
+def _spearman_rows(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Row-wise Spearman correlation of two stacks of score vectors."""
+    ra = np.argsort(np.argsort(a, axis=-1), axis=-1).astype(float)
+    rb = np.argsort(np.argsort(b, axis=-1), axis=-1).astype(float)
+    ca = ra - ra.mean(-1, keepdims=True)
+    cb = rb - rb.mean(-1, keepdims=True)
+    return (ca * cb).sum(-1) / np.sqrt((ca * ca).sum(-1) * (cb * cb).sum(-1))
+
+
+def rank_reliability(m: pd.DataFrame) -> pd.DataFrame:
+    """Does a hard split reshuffle the ranking by more than seed noise does?
+
+    Seed noise alone already moves the ranking, so a cross-split rank
+    correlation below 1 is not by itself evidence that the split changed
+    anything. We therefore measure both quantities the same way, from disjoint
+    seed subsets. Splitting the five seeds into a 2-seed and a 3-seed subset
+    (all ten partitions), ``rho_within`` is the mean Spearman correlation
+    between the two scaffold-split rankings estimated from the two subsets ---
+    the reliability ceiling under seed noise --- and ``rho_cross`` the same
+    correlation between the scaffold ranking from one subset and the hard
+    split's ranking from the other. ``delta`` is the gap between them.
+
+    Each (split, seed) score vector is centred and scaled to unit standard
+    deviation across models first, so that the difficulty drop and the wider
+    score spread of a hard split, neither of which changes a ranking, do not
+    enter the comparison. Under the null that the split leaves the model
+    ordering unchanged, the two splits' scaled vectors are then exchangeable
+    within a seed, so the reference distribution of ``delta`` is obtained by
+    swapping the two splits' vectors for a subset of seeds. With five seeds
+    there are only ``2**5 = 32`` such assignments, so the test enumerates all
+    of them and ``p_perm`` is exact; the smallest attainable p-value is
+    ``1/32 = 0.031``."""
+    rows = []
+    for ep, mep in m.groupby("endpoint"):
+        models = sorted(mep["model"].unique())
+        seeds = sorted(mep["seed"].unique())
+        wide = mep.pivot_table("primary_score", ["method", "seed"], "model")[models]
+
+        def scaled(meth: str) -> np.ndarray:
+            a = wide.loc[meth].loc[seeds].to_numpy()
+            return (a - a.mean(1, keepdims=True)) / a.std(1, ddof=1, keepdims=True)
+
+        parts = [
+            ([seeds.index(s) for s in c], [seeds.index(s) for s in seeds if s not in c])
+            for c in itertools.combinations(seeds, 2)
+        ]
+        ref = scaled(REFERENCE)
+
+        def both(a_mat: np.ndarray, b_mat: np.ndarray) -> tuple[float, float]:
+            lo = np.stack([a_mat[lo_i].mean(0) for lo_i, _ in parts])
+            hi = np.stack([a_mat[hi_i].mean(0) for _, hi_i in parts])
+            b_lo = np.stack([b_mat[lo_i].mean(0) for lo_i, _ in parts])
+            b_hi = np.stack([b_mat[hi_i].mean(0) for _, hi_i in parts])
+            within = float(_spearman_rows(lo, hi).mean())
+            cross = float(
+                0.5 * (_spearman_rows(lo, b_hi).mean() + _spearman_rows(hi, b_lo).mean())
+            )
+            return within, cross
+
+        for rung in HARD_RUNGS:
+            if rung not in set(wide.index.get_level_values("method")):
+                continue
+            hard = scaled(rung)
+            within, cross = both(ref, hard)
+            delta = within - cross
+            n_assign = 2 ** len(seeds)
+            hits = 0
+            for bits in range(n_assign):
+                swap = np.array(
+                    [[(bits >> i) & 1] for i in range(len(seeds))], dtype=bool
+                )
+                w_p, c_p = both(np.where(swap, hard, ref), np.where(swap, ref, hard))
+                hits += (w_p - c_p) >= delta
+            rows.append({
+                "endpoint": ep,
+                "method": rung,
+                "n_models": len(models),
+                "n_seeds": len(seeds),
+                "rho_within": within,
+                "rho_cross": cross,
+                "delta": delta,
+                "p_perm": hits / n_assign,
+                "p_floor": 1.0 / n_assign,
+            })
+    out = pd.DataFrame(rows)
+    out["method"] = pd.Categorical(out["method"], METHOD_ORDER, ordered=True)
+    return out.sort_values(["endpoint", "method"]).reset_index(drop=True)
 
 
 # --------------------------------------------------------------------------- #
@@ -1182,9 +1342,40 @@ def _interaction_lines(interaction: pd.DataFrame) -> list[str]:
     return lines
 
 
-def _write_summary(ranks, rc, slopes, dom, axis_slopes, axis_cmp, interaction, pat, m, m_full) -> Path:
+def _reliability_lines(lead_change, reliability) -> list[str]:
+    lines = ["\n## Is the ranking change bigger than seed noise?\n",
+             "Largest rank-1 lead change per endpoint (paired seed bootstrap; selected on "
+             "the observed margin, so descriptive):\n"]
+    for _, r in lead_change.iterrows():
+        if not isinstance(r.get("method"), str):
+            lines.append(f"- {r.endpoint}: scaffold winner {r.scaffold_winner} leads on every split")
+            continue
+        lines.append(
+            f"- {r.endpoint}: {r.challenger} over {r.scaffold_winner} at {r.method}, "
+            f"+{r.split_margin:.3f} (95% CI [{r.ci_low:+.3f}, {r.ci_high:+.3f}]), "
+            f"lead change held in {r.p_lead_change:.0%} of resamples "
+            f"(both orders together {r.p_joint:.0%})"
+        )
+    lines.append("\nSplit-to-split vs seed-to-seed rank correlation at the three hardest rungs "
+                 "(permutation p, floor 1/32 = 0.031):\n")
+    for _, r in reliability.iterrows():
+        lines.append(
+            f"- {r.endpoint} / {r.method}: rho_within = {r.rho_within:.3f}, "
+            f"rho_cross = {r.rho_cross:.3f}, delta = {r.delta:+.3f}, p = {r.p_perm:.3f}"
+        )
+    for rung, grp in reliability.groupby("method", observed=True):
+        lines.append(
+            f"- mean delta at {rung}: {grp['delta'].mean():+.3f} "
+            f"({int((grp['delta'] > 0).sum())}/{len(grp)} endpoints reshuffle more than seed noise)"
+        )
+    return lines
+
+
+def _write_summary(ranks, rc, slopes, dom, axis_slopes, axis_cmp, interaction,
+                   lead_change, reliability, pat, m, m_full) -> Path:
     lines = ["# Analysis summary\n"]
     lines.extend(_pattern_lines(pat))
+    lines.extend(_reliability_lines(lead_change, reliability))
     lines.append("")
     for ep in ranks["endpoint"].unique():
         lines.append(f"\n## {ep}\n")
@@ -1298,6 +1489,8 @@ def main() -> None:
     axis_slopes = axis_robustness_slopes(m)
     axis_cmp = axis_matched_comparison(m)
     interaction = axis_interaction_test(m)
+    lead_change = lead_change_test(m)
+    reliability = rank_reliability(m)
     pat = endpoint_pattern(m, rc, slopes, ranks)
 
     ranks.to_csv(ANALYSIS_DIR / "rankings.csv", index=False)
@@ -1307,6 +1500,8 @@ def main() -> None:
     axis_slopes.to_csv(ANALYSIS_DIR / "axis_robustness_slopes.csv", index=False)
     axis_cmp.to_csv(ANALYSIS_DIR / "axis_matched_comparison.csv", index=False)
     interaction.to_csv(ANALYSIS_DIR / "axis_interaction_test.csv", index=False)
+    lead_change.to_csv(ANALYSIS_DIR / "lead_change_test.csv", index=False)
+    reliability.to_csv(ANALYSIS_DIR / "rank_reliability.csv", index=False)
     pat.to_csv(ANALYSIS_DIR / "endpoint_pattern.csv", index=False)
 
     f1 = figure_degradation(m)
@@ -1314,7 +1509,8 @@ def main() -> None:
     f3a, f3b = figure_axis_comparison(axis_cmp)
     f4 = figure_axis_diagram()
     summ = _write_summary(
-        ranks, rc, slopes, dom, axis_slopes, axis_cmp, interaction, pat, m, m_full
+        ranks, rc, slopes, dom, axis_slopes, axis_cmp, interaction,
+        lead_change, reliability, pat, m, m_full
     )
 
     print("wrote:")
@@ -1326,6 +1522,8 @@ def main() -> None:
         ANALYSIS_DIR / "axis_robustness_slopes.csv",
         ANALYSIS_DIR / "axis_matched_comparison.csv",
         ANALYSIS_DIR / "axis_interaction_test.csv",
+        ANALYSIS_DIR / "lead_change_test.csv",
+        ANALYSIS_DIR / "rank_reliability.csv",
         ANALYSIS_DIR / "endpoint_pattern.csv",
         summ, f1, f2a, f2b, f3a, f3b, f4,
     ):

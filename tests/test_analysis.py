@@ -233,6 +233,23 @@ def test_full_analysis_pipeline_on_real_results(tmp_path, monkeypatch):
     }
     assert coefs["p_fdr_bh"].isna().all()
 
+    lead = pd.read_csv(tmp_path / "analysis" / "lead_change_test.csv")
+    assert set(lead["endpoint"]) == set(an.ENDPOINTS)
+    named = lead[lead["method"].notna()]
+    assert named["ci_low"].le(named["split_margin"]).all()
+    assert named["split_margin"].le(named["ci_high"]).all()
+    assert named["p_lead_change"].between(0, 1).all()
+    assert named["p_joint"].le(named["p_lead_change"]).all()
+
+    rel = pd.read_csv(tmp_path / "analysis" / "rank_reliability.csv")
+    assert set(rel["endpoint"]) == set(an.ENDPOINTS)
+    assert set(rel["method"]) == set(an.HARD_RUNGS)
+    assert np.allclose(rel["delta"], rel["rho_within"] - rel["rho_cross"])
+    # the p-value is exact, so it is a multiple of the floor and never below it
+    assert rel["p_perm"].ge(rel["p_floor"]).all()
+    assert np.allclose(rel["p_perm"] / rel["p_floor"], (rel["p_perm"] / rel["p_floor"]).round())
+    assert rel["p_perm"].between(0, 1).all()
+
 
 def test_axis_interaction_test_recovers_a_known_interaction():
     """A model set that degrades steeply on the structural axis but is flat on
@@ -299,3 +316,76 @@ def test_axis_interaction_frame_drops_random_and_labels_axes():
     assert set(d["axis"]) == {"structural", "property", "chemspace"}
     assert d.loc[d.method.str.startswith("cluster"), "axis"].eq("structural").all()
     assert d.loc[d.method.str.startswith("chemspace"), "axis"].eq("chemspace").all()
+
+
+def test_lead_change_test_finds_the_widest_reversal():
+    """B tops the scaffold split, A overtakes it at property_0.25 by a clear
+    margin and at chemspace_0.25 by a smaller one. The reported reversal must
+    be the wider of the two, with a positive margin and a CI above zero."""
+    def score(mdl, me, s):
+        base = {"A": 0.60, "B": 0.70, "C": 0.30}[mdl]
+        if mdl == "A" and me == "property_0.25":
+            base = 0.95
+        if mdl == "A" and me == "chemspace_0.25":
+            base = 0.72
+        return base + 0.001 * s
+
+    out = an.lead_change_test(_frame(score)).iloc[0]
+    assert out["scaffold_winner"] == "B"
+    assert out["method"] == "property_0.25"
+    assert out["challenger"] == "A"
+    assert out["scaffold_margin"] > 0      # B really does lead on scaffold
+    assert out["split_margin"] > 0         # A really does lead on the hard split
+    assert out["ci_low"] > 0
+    assert out["p_lead_change"] == 1.0 and out["p_joint"] == 1.0
+
+
+def test_lead_change_test_reports_no_reversal_when_one_model_always_wins():
+    m = _frame(lambda mdl, me, s: {"A": 0.9, "B": 0.6, "C": 0.3}[mdl])
+    out = an.lead_change_test(m).iloc[0]
+    assert out["scaffold_winner"] == "A"
+    assert out["method"] is None
+
+
+def test_rank_reliability_separates_a_real_reshuffle_from_seed_noise():
+    """On the property axis the model order is reversed at the hardest rung; on
+    the other two axes only seed noise moves it. delta must therefore be large
+    and the p-value at the test's floor for property, and small with a high p-value
+    for the other two axes."""
+    rng = np.random.default_rng(0)
+    order = {"A": 0.9, "B": 0.6, "C": 0.3}
+
+    def score(mdl, me, s):
+        if me == "property_0.25":                      # order fully reversed
+            base = {"A": 0.3, "B": 0.6, "C": 0.9}[mdl]
+        else:
+            base = order[mdl]
+        return base + rng.normal(scale=0.01)
+
+    out = an.rank_reliability(_frame(score)).set_index("method")
+    assert out.loc["property_0.25", "rho_cross"] < 0
+    assert out.loc["property_0.25", "delta"] > 1.0
+    # with the order fully reversed, only the identity assignment and its
+    # mirror image match it
+    assert out.loc["property_0.25", "p_perm"] <= 2 / 32
+    for rung in ("cluster_0.4", "chemspace_0.25"):
+        assert abs(out.loc[rung, "delta"]) < 0.2
+        assert out.loc[rung, "p_perm"] > 0.1
+    assert (out["p_floor"] == 1 / 32).all()            # 5 seeds -> 2**5 assignments
+
+
+def test_rank_reliability_is_blind_to_a_pure_level_or_scale_change():
+    """A hard split that lowers every score by a constant and widens the spread,
+    without touching the order, must give delta near zero: the statistic is
+    computed on per-(split, seed) standardised vectors."""
+    rng = np.random.default_rng(1)
+    order = {"A": 0.9, "B": 0.6, "C": 0.3}
+
+    def score(mdl, me, s):
+        v = order[mdl] + rng.normal(scale=0.01)
+        if me in ("cluster_0.4", "property_0.25", "chemspace_0.25"):
+            v = 2.0 * v - 0.5                           # same order, shifted and stretched
+        return v
+
+    out = an.rank_reliability(_frame(score))
+    assert out["delta"].abs().max() < 0.2
