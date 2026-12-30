@@ -15,12 +15,15 @@ per-endpoint ``data/processed/<endpoint>/split_difficulty.csv`` (written by
     analysis/axis_interaction_test.csv     mixed-effects difficulty x axis interaction (per endpoint + pooled)
     analysis/endpoint_pattern.csv          one row per endpoint: instability metrics vs endpoint descriptors
     analysis/summary.md                    headline numbers
-    figures/degradation.png                score vs split difficulty, one line per model
-    figures/ranking_stability_1/2.png      model rank vs split (random, then grouped by axis),
+    figures/degradation.pdf                score vs split difficulty, one line per model
+    figures/ranking_stability_1/2.pdf      model rank vs split (random, then grouped by axis),
                                             split into two 4-endpoint halves for legibility
-    figures/axis_comparison_1/2.png        the three axes at matched difficulty, per family,
+    figures/axis_comparison_1/2.pdf        the three axes at matched difficulty, per family,
                                             split into two 4-endpoint halves for legibility
-    figures/axis_diagram.png/.pdf          schematic of how each axis assigns train/val/test
+    figures/axis_diagram.pdf               schematic of how each axis assigns train/val/test
+
+Each figure is written as a vector PDF (used by the manuscript) plus a PNG of the
+same name (preview for the README).
 
 Both endpoint metrics are "higher is better" (ROC-AUC, Spearman), so rank 1 = best.
 With only three models the rank-correlation takes coarse values; the pairwise
@@ -52,6 +55,13 @@ import matplotlib.pyplot as plt
 # keep the shrink factor moderate. These sizes are chosen so that, combined
 # with that narrower grid, printed text lands at roughly 7-9pt.
 plt.rcParams.update({
+    # Pinned (it is matplotlib's own default, and ships with it) so a user- or
+    # machine-level matplotlibrc cannot change the published figures' font.
+    "font.family": "sans-serif",
+    "font.sans-serif": ["DejaVu Sans"],
+    # Embed fonts as TrueType, not matplotlib's default Type 3, which
+    # publishers' PDF checks commonly reject.
+    "pdf.fonttype": 42,
     "font.size": 17,
     "axes.titlesize": 20,
     "axes.labelsize": 17,
@@ -568,6 +578,21 @@ def _style_axis(ax):
     ax.set_axisbelow(True)
 
 
+def _save_figure(fig, stem: str, png_dpi: int = 150) -> Path:
+    """Write ``<stem>.pdf`` (the manuscript / submission version) and
+    ``<stem>.png`` (a preview for the README) and return the PDF path.
+
+    The PDF is vector, so it meets the journal's >= 600 dpi line-art rule at any
+    print size. ``dpi=600`` there only affects the heatmap cells, the one raster
+    element. ``CreationDate`` is dropped so that re-runs give identical files."""
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    out = FIG_DIR / f"{stem}.pdf"
+    fig.savefig(out, dpi=600, bbox_inches="tight", metadata={"CreationDate": None})
+    fig.savefig(FIG_DIR / f"{stem}.png", dpi=png_dpi, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
 def _member_styles(models: list[str]) -> dict[str, str]:
     style = {}
     for fam in FAMILY_COLOR:
@@ -663,11 +688,7 @@ def figure_degradation(m: pd.DataFrame) -> Path:
     )
     fig.tight_layout(rect=(0, 0.11, 1, 0.97))
     fig.subplots_adjust(hspace=0.32, wspace=0.22)
-    FIG_DIR.mkdir(parents=True, exist_ok=True)
-    out = FIG_DIR / "degradation.png"
-    fig.savefig(out, dpi=150, bbox_inches="tight")
-    plt.close(fig)
-    return out
+    return _save_figure(fig, "degradation")
 
 
 def _ranking_stability_half(ranks: pd.DataFrame, eps: list[str],
@@ -733,11 +754,7 @@ def _ranking_stability_half(ranks: pd.DataFrame, eps: list[str],
     )
     fig.tight_layout()
     fig.subplots_adjust(wspace=0.08)
-    FIG_DIR.mkdir(parents=True, exist_ok=True)
-    out = FIG_DIR / f"ranking_stability_{suffix}.png"
-    fig.savefig(out, dpi=150, bbox_inches="tight")
-    plt.close(fig)
-    return out
+    return _save_figure(fig, f"ranking_stability_{suffix}")
 
 
 def figure_ranking_stability(ranks: pd.DataFrame) -> tuple[Path, Path]:
@@ -821,11 +838,7 @@ def _axis_comparison_half(axis_cmp: pd.DataFrame, eps: list[str], suffix: str,
         fontsize=22, y=1.03,
     )
     fig.tight_layout()
-    FIG_DIR.mkdir(parents=True, exist_ok=True)
-    out = FIG_DIR / f"axis_comparison_{suffix}.png"
-    fig.savefig(out, dpi=150, bbox_inches="tight")
-    plt.close(fig)
-    return out
+    return _save_figure(fig, f"axis_comparison_{suffix}")
 
 
 def figure_axis_comparison(axis_cmp: pd.DataFrame) -> tuple[Path, Path]:
@@ -910,12 +923,7 @@ def figure_axis_diagram() -> Path:
         fontsize=18, y=1.04,
     )
     fig.tight_layout(rect=(0, 0.12, 1, 1))
-    FIG_DIR.mkdir(parents=True, exist_ok=True)
-    out = FIG_DIR / "axis_diagram.png"
-    fig.savefig(out, dpi=200, bbox_inches="tight")
-    fig.savefig(FIG_DIR / "axis_diagram.pdf", bbox_inches="tight")
-    plt.close(fig)
-    return out
+    return _save_figure(fig, "axis_diagram", png_dpi=200)
 
 
 # --------------------------------------------------------------------------- #

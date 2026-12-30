@@ -759,7 +759,7 @@ Claude モデル、Anthropic 社)を用いて、データパイプライン・�
 
 \begin{figure}[h!]
 \centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_diagram.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_diagram.pdf}
 \caption{\textbf{各軸が分子を訓練・検証・テストへどう振り分けるかの模式図。}
 (架空の点であり実データではない。)軸1(左):Butina クラスタまたは
 スキャフォールド群をシード値でシャッフルし、\emph{クラスタ丸ごと}訓練/検証/
@@ -772,7 +772,7 @@ PCA 埋め込み)に適用したもの——訓練集合重心からのユーク
 
 \begin{figure}[h!]
 \centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.pdf}
 \refstepcounter{figure}\label{fig:ranking}
 \subfigcaption{図~\ref{fig:ranking}a}{\textbf{分割ごとのモデル順位(エンドポイント1--4)。}
 各モデルの各分割での順位(1が最良)。列は\texttt{random}に続けて、
@@ -782,7 +782,7 @@ $\rightarrow$難しい の順に並べている。}
 
 \begin{figure}[h!]
 \centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.pdf}
 \subfigcaption{図~\ref{fig:ranking}b}{\textbf{分割ごとのモデル順位(エンドポイント5--8)。}
 各モデルの各分割での順位(1が最良)。列は\texttt{random}に続けて、
 3つの軸それぞれの分割をMethodsで導入した順にまとめ、各軸内は易しい
@@ -791,7 +791,7 @@ $\rightarrow$難しい の順に並べている。}
 
 \begin{figure}[h!]
 \centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/degradation.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/degradation.pdf}
 \caption{\textbf{分割難易度に対する性能(全8エンドポイント)。}
 テストの主指標(分類は ROC-AUC、回帰は Spearman $\rho$)を、分割難易度
 ($1-{}$テスト最近傍 Tanimoto 類似度の中央値)に対して示す。太線はモデル
@@ -801,7 +801,7 @@ $\rightarrow$難しい の順に並べている。}
 
 \begin{figure}[h!]
 \centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_1.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_1.pdf}
 \refstepcounter{figure}\label{fig:axis}
 \subfigcaption{図~\ref{fig:axis}a}{\textbf{構造軸・物理化学軸・chemical space 軸、難易度を揃えた比較
 (エンドポイント1--4)。}
@@ -814,7 +814,7 @@ $\rightarrow$難しい の順に並べている。}
 
 \begin{figure}[h!]
 \centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_2.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_2.pdf}
 \subfigcaption{図~\ref{fig:axis}b}{\textbf{構造軸・物理化学軸・chemical space 軸、難易度を揃えた比較
 (エンドポイント5--8)。}
 構築上ほぼ対応する3つの難易度水準(mild/medium/hard)で、ファミリー平均

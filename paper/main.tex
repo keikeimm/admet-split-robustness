@@ -842,7 +842,7 @@ Not applicable.
 \section*{Figures}
 
 \begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_diagram.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_diagram.pdf}
 \caption{\csentence{How each axis assigns molecules to train, validation, and
 test.} Schematic (synthetic points, not real data). Axis 1 (left): Butina
 clusters or scaffold groups are shuffled and moved whole into train/val/test
@@ -850,42 +850,42 @@ clusters or scaffold groups are shuffled and moved whole into train/val/test
 mechanism, molecules ranked by Euclidean distance from a training-set
 centroid and the outlying tail sampled into test, applied to two different
 feature spaces (physicochemical descriptors vs a PCA embedding of the ECFP4
-fingerprint). Source: \texttt{results/figures/axis\_diagram.png}.}
+fingerprint). Source: \texttt{results/figures/axis\_diagram.pdf}.}
 \label{fig:axisdiagram}
 \end{figure}
 
 \begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.pdf}
 \refstepcounter{figure}\label{fig:ranking}
 \subfigcaption{Figure~\ref{fig:ranking}a}{\csentence{Model rank per split (endpoints 1--4).}
 Rank (1 = best) of each model on each split. Columns are \texttt{random},
 then each of the three axes' splits grouped together (mild $\rightarrow$
 hard), in the order Methods introduces them. Source:
-\texttt{results/figures/ranking\_stability\_1.png}.}
+\texttt{results/figures/ranking\_stability\_1.pdf}.}
 \end{figure}
 
 \begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.pdf}
 \subfigcaption{Figure~\ref{fig:ranking}b}{\csentence{Model rank per split (endpoints 5--8).}
 Rank (1 = best) of each model on each split. Columns are \texttt{random},
 then each of the three axes' splits grouped together (mild $\rightarrow$
 hard), in the order Methods introduces them. Source:
-\texttt{results/figures/ranking\_stability\_2.png}.}
+\texttt{results/figures/ranking\_stability\_2.pdf}.}
 \end{figure}
 
 \begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/degradation.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/degradation.pdf}
 \caption{\csentence{Performance versus split difficulty (all eight endpoints).}
 Test-set primary metric (ROC-AUC for classification, Spearman $\rho$ for
 regression) against split difficulty ($1-\mathrm{median}$ test-set
 nearest-neighbour Tanimoto similarity to train). Thick lines: model-family
 means; thin lines: individual models; dashed vertical: the standard scaffold
-split. Source: \texttt{results/figures/degradation.png}.}
+split. Source: \texttt{results/figures/degradation.pdf}.}
 \label{fig:degradation}
 \end{figure}
 
 \begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_1.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_1.pdf}
 \refstepcounter{figure}\label{fig:axis}
 \subfigcaption{Figure~\ref{fig:axis}a}{\csentence{Structural, physicochemical-extrapolation, and
 chemical-space-extrapolation axes, at matched difficulty (endpoints 1--4).}
@@ -895,11 +895,11 @@ property-extrapolation split (dashed) vs chemical-space-extrapolation split
 (dotted). Divergent curves mean the axis changes the
 outcome (a significant mixed-effects interaction for six of eight endpoints,
 Table~\ref{tab:interaction}). Source:
-\texttt{results/figures/axis\_comparison\_1.png}.}
+\texttt{results/figures/axis\_comparison\_1.pdf}.}
 \end{figure}
 
 \begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_2.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_2.pdf}
 \subfigcaption{Figure~\ref{fig:axis}b}{\csentence{Structural, physicochemical-extrapolation, and
 chemical-space-extrapolation axes, at matched difficulty (endpoints 5--8).}
 Family-mean score at three difficulty rungs matched by construction across the
@@ -908,7 +908,7 @@ property-extrapolation split (dashed) vs chemical-space-extrapolation split
 (dotted). Divergent curves mean the axis changes the
 outcome (a significant mixed-effects interaction for six of eight endpoints,
 Table~\ref{tab:interaction}). Source:
-\texttt{results/figures/axis\_comparison\_2.png}.}
+\texttt{results/figures/axis\_comparison\_2.pdf}.}
 \end{figure}
 
 \section*{Additional Files}

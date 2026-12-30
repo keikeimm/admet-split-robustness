@@ -182,12 +182,13 @@ def test_full_analysis_pipeline_on_real_results(tmp_path, monkeypatch):
     for _, g in ranks.groupby(["endpoint", "method"]):
         assert g["rank"].min() == 1 and g["rank"].max() <= len(g)
         assert g.loc[g["rank"].idxmin(), "mean_score"] == g["mean_score"].max()
-    for name in (
-        "degradation.png",
-        "ranking_stability_1.png", "ranking_stability_2.png",
-        "axis_comparison_1.png", "axis_comparison_2.png",
+    for stem in (
+        "axis_diagram", "degradation",
+        "ranking_stability_1", "ranking_stability_2",
+        "axis_comparison_1", "axis_comparison_2",
     ):
-        assert (tmp_path / "figures" / name).stat().st_size > 5000
+        for ext in ("pdf", "png"):
+            assert (tmp_path / "figures" / f"{stem}.{ext}").stat().st_size > 5000
 
     axis_slopes = pd.read_csv(tmp_path / "analysis" / "axis_robustness_slopes.csv")
     assert set(axis_slopes["axis"]) == {"structural", "property", "chemspace"}
