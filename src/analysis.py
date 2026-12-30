@@ -807,8 +807,7 @@ def _axis_comparison_half(axis_cmp: pd.DataFrame, eps: list[str], suffix: str,
         _style_axis(ax)
         ax.set_title(ep, fontsize=24)
         ax.set_xlabel("matched difficulty rung", fontsize=20)
-        metric = "roc_auc" if "BBB" in ep else "spearman"
-        ax.set_ylabel(f"test {metric}", fontsize=20)
+        ax.set_ylabel(f"test {ENDPOINTS[ep].metric}", fontsize=20)
 
     # Two small orthogonal legends (colour = family, linestyle = axis) instead
     # of one 9-entry combined legend: color x linestyle is a grid, so showing

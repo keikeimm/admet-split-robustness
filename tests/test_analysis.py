@@ -165,6 +165,18 @@ def test_load_merged_flags_missing_difficulty(monkeypatch, tmp_path):
         an.load_merged()
 
 
+def test_axis_comparison_labels_each_panel_with_its_own_metric(monkeypatch):
+    seen = {}
+
+    def capture(fig, stem, **_):
+        seen.update({ax.get_title(): ax.get_ylabel() for ax in fig.axes})
+        an.plt.close(fig)
+
+    monkeypatch.setattr(an, "_save_figure", capture)
+    an.figure_axis_comparison(pd.read_csv(an.ANALYSIS_DIR / "axis_matched_comparison.csv"))
+    assert seen == {ep: f"test {spec.metric}" for ep, spec in an.ENDPOINTS.items()}
+
+
 @pytest.mark.slow
 def test_full_analysis_pipeline_on_real_results(tmp_path, monkeypatch):
     """Integration: run analysis.main() on the real grid output and check the
