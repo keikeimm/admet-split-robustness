@@ -172,8 +172,8 @@ admet-split-robustness/
     │                      # JSON records with raw predictions are not tracked
     ├── analysis/          # rankings, rank correlation, dominance, robustness
     │                      # slopes, summary.md, run_metadata.json (tracked)
-    └── figures/           # axis_diagram.png/.pdf, degradation.png,
-                           # ranking_stability_1/2.png, axis_comparison_1/2.png
+    └── figures/           # axis_diagram, degradation, ranking_stability_1/2,
+                           # axis_comparison_1/2 (.pdf: manuscript, .png: preview)
 ```
 
 ## Reproduce
@@ -196,7 +196,7 @@ uv run python -m experiments.tune_catboost     # data/processed/<endpoint>/tuned
 uv run python -m src.evaluate --smoke          # one grid cell, end-to-end check
 uv run python -m src.evaluate                  # full grid -> results/raw_metrics/*.json + all_metrics.csv
 
-uv run python -m src.analysis                  # results/analysis/*.csv + summary.md, results/figures/*.png
+uv run python -m src.analysis                  # results/analysis/*.csv + summary.md, results/figures/*.{pdf,png}
 ```
 
 Feature extraction is CPU-only; ChemBERTa embeddings for all eight endpoints

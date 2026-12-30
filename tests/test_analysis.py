@@ -165,6 +165,18 @@ def test_load_merged_flags_missing_difficulty(monkeypatch, tmp_path):
         an.load_merged()
 
 
+def test_axis_comparison_labels_each_panel_with_its_own_metric(monkeypatch):
+    seen = {}
+
+    def capture(fig, stem, **_):
+        seen.update({ax.get_title(): ax.get_ylabel() for ax in fig.axes})
+        an.plt.close(fig)
+
+    monkeypatch.setattr(an, "_save_figure", capture)
+    an.figure_axis_comparison(pd.read_csv(an.ANALYSIS_DIR / "axis_matched_comparison.csv"))
+    assert seen == {ep: f"test {spec.metric}" for ep, spec in an.ENDPOINTS.items()}
+
+
 @pytest.mark.slow
 def test_full_analysis_pipeline_on_real_results(tmp_path, monkeypatch):
     """Integration: run analysis.main() on the real grid output and check the
@@ -182,12 +194,13 @@ def test_full_analysis_pipeline_on_real_results(tmp_path, monkeypatch):
     for _, g in ranks.groupby(["endpoint", "method"]):
         assert g["rank"].min() == 1 and g["rank"].max() <= len(g)
         assert g.loc[g["rank"].idxmin(), "mean_score"] == g["mean_score"].max()
-    for name in (
-        "degradation.png",
-        "ranking_stability_1.png", "ranking_stability_2.png",
-        "axis_comparison_1.png", "axis_comparison_2.png",
+    for stem in (
+        "axis_diagram", "degradation",
+        "ranking_stability_1", "ranking_stability_2",
+        "axis_comparison_1", "axis_comparison_2",
     ):
-        assert (tmp_path / "figures" / name).stat().st_size > 5000
+        for ext in ("pdf", "png"):
+            assert (tmp_path / "figures" / f"{stem}.{ext}").stat().st_size > 5000
 
     axis_slopes = pd.read_csv(tmp_path / "analysis" / "axis_robustness_slopes.csv")
     assert set(axis_slopes["axis"]) == {"structural", "property", "chemspace"}
