@@ -78,9 +78,9 @@ train/test split?}
 The Therapeutics Data Commons (TDC) ADMET (absorption, distribution,
 metabolism, excretion, toxicity) benchmark is the de facto standard, yet it
 ranks models on a single, fixed Bemis--Murcko scaffold split. That design
-measures generalisation only as ``same scaffold or not'' and draws exactly
-one train/test boundary, so it is unknown how much a reported leaderboard
-ranking depends on where, and how, that boundary is placed.
+measures generalisation only as ``same scaffold or not'' and draws one
+train/test boundary, so it is unknown how much a reported ranking depends on
+where, and how, that boundary is placed.
 
 \parttitle{Results}
 We re-evaluate rankings for eight TDC ADMET endpoints (four classification,
@@ -90,35 +90,32 @@ chemical-space extrapolation --- plus an unbiased random baseline. Nine
 models, including boosted-tree ensembles, classical baselines, and a frozen
 chemical-language model, are evaluated on all eight endpoints; two TabPFN
 variants are added on two anchor endpoints. \textbf{For every endpoint, the
-model that tops the standard scaffold split is beaten by another model on
-some harder split.} For five endpoints the reshuffling stays inside the
-tree-ensemble family; for three (\texttt{BBB\_Martins},
-\texttt{Clearance\_Hepatocyte\_AZ}, \texttt{Half\_Life\_Obach}) the tree lead
-is overturned by ChemBERTa or a support-vector machine, dropping the
-full-ranking Spearman correlation with the scaffold order to
-$\rho=0.28$--$0.57$; every such overturn happens on the
-physicochemical-extrapolation axis, while the chemical-space axis never
-displaces the tree lead. A mixed-effects likelihood-ratio test shows the
-split axis significantly changes the score-difficulty slope for six of eight
-endpoints, but which axis is hardest varies by endpoint, with no universally
-hardest axis. A once-tuned CatBoost degrades as steeply as the untuned
-trees, and neither TabPFN variant tops a single split.
+model that tops the standard scaffold split is beaten on some harder split.}
+For five endpoints the reshuffling stays inside the tree-ensemble family; for
+three (\texttt{BBB\_Martins},
+\texttt{Clearance\_Hepatocyte\_AZ}, \texttt{Half\_Life\_Obach}) ChemBERTa or a
+support-vector machine overturns the tree lead, dropping the full-ranking
+Spearman correlation with the scaffold order to $\rho=0.28$--$0.57$. Every
+such overturn happens on the physicochemical-extrapolation axis; the
+chemical-space axis never displaces the tree lead. A mixed-effects
+likelihood-ratio test shows the split axis significantly changes the
+score-difficulty slope for six of eight endpoints, but the hardest axis varies
+by endpoint. A once-tuned CatBoost degrades as steeply as the untuned trees,
+and neither TabPFN variant tops a single split.
 
 \parttitle{Conclusion}
-Reported ADMET leaderboard rankings are therefore split-dependent, and no
-single alternative axis is uniformly hardest. We recommend that
-TDC-ADMET-style benchmarks report rankings across a sweep of split
-difficulties along more than one axis where practical, and specify which
-axis a stated robustness claim was measured on.
+Reported ADMET leaderboard rankings are split-dependent, and no single axis is
+universally hardest. We recommend that TDC-ADMET-style benchmarks report
+rankings across a sweep of split difficulties along more than one axis where
+practical, and specify which axis a robustness claim was measured on.
 
 \parttitle{Scientific contribution}
-Prior split-robustness work tests one alternative split against the standard
-one at a time; we instead sweep three independent, continuously graded
-difficulty axes and use a joint mixed-effects likelihood-ratio test to ask,
-per endpoint, whether axis choice itself changes the score-difficulty
-relationship. We translate the endpoint-specific hardest axis into a
-concrete, no-retraining mitigation (a post-hoc ensemble) that a practitioner
-can apply today.
+Prior split-robustness work tests one alternative split at a time against the
+standard; we instead sweep three independent, continuously graded difficulty
+axes and use a joint mixed-effects likelihood-ratio test to ask, per endpoint,
+whether axis choice changes the score-difficulty relationship. We translate
+the endpoint-specific hardest axis into a no-retraining mitigation (a post-hoc
+ensemble) that practitioners can apply today.
 \end{abstract}
 
 \begin{keyword}
