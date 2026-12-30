@@ -107,9 +107,8 @@ Draft statement for this study:
 - Sizing: ≤ ~85 mm wide (single column) or ≤ ~170 mm (double column). Sans-serif
   labels (Arial/Helvetica), ≥ 8 pt at final size.
 - Number in citation order; refer to every figure in the text.
-- This study's figures: `../results/figures/degradation.png`,
-  `../results/figures/ranking_stability.png` (regenerate at higher dpi from
-  `src/analysis.py` for the camera-ready — bump `dpi=` and use PDF).
+- This study's figures: the six vector PDFs in `../results/figures/`, written by
+  `src/analysis.py`. Submit these, not the PNGs of the same name (README previews).
 
 ## Tables
 
