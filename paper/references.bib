@@ -248,7 +248,7 @@
   volume  = {28},
   number  = {12},
   pages   = {408},
-  note    = {Verified: first place on 18/22 TDC ADMET tasks, top-3 on 21/22}
+  annote  = {Verified: first place on 18/22 TDC ADMET tasks, top-3 on 21/22}
 }
 
 @article{notwell2023fingerprints,
@@ -257,7 +257,8 @@
              fingerprints},
   journal = {arXiv preprint},
   year    = {2023},
-  note    = {arXiv:2310.00174. Verified: with a GIN fingerprint added, top-1 on
+  note    = {arXiv:2310.00174},
+  annote  = {Verified: with a GIN fingerprint added, top-1 on
              11/22 TDC ADMET tasks, top-3 on 19/22 (16/22 top-3 without GIN)},
   url     = {https://arxiv.org/abs/2310.00174}
 }
@@ -280,7 +281,8 @@
              Layers},
   journal = {arXiv preprint},
   year    = {2025},
-  note    = {arXiv:2506.06443 (v1 6 Jun 2025). Verified, Appendix B
+  note    = {arXiv:2506.06443 (v1 6 Jun 2025)},
+  annote  = {Verified, Appendix B
              ``Validating TabPFN Against a Strong Tree-Based Baseline'':
              TabPFN vs.\ CatBoost compared on 16 of 22 TDC ADMET tasks (compute
              constraints); TabPFN matched CatBoost's overall performance and
@@ -297,7 +299,8 @@
              molecular properties},
   journal = {arXiv preprint},
   year    = {2026},
-  note    = {arXiv:2604.16123 (v1 17 Apr 2026). Verified, Table 1 / Sec.\ 2.1:
+  note    = {arXiv:2604.16123 (v1 17 Apr 2026)},
+  annote  = {Verified, Table 1 / Sec.\ 2.1:
              TabPFN-CheMeleonFP (TabPFN + frozen CheMeleon embeddings) wins 50
              of 58 tasks (86.2\% win rate, avg.\ rank 4.52) vs.\ CatBoost-Mordred
              (19.0\%) and RF-Morgan (17.2\%); 100\% win rate on the 30
@@ -320,7 +323,7 @@
   number  = {14},
   pages   = {8045--8058},
   doi     = {10.1021/acs.jcim.6c00819},
-  note    = {Verified: audited the top-3 leaderboard submissions per endpoint
+  annote  = {Verified: audited the top-3 leaderboard submissions per endpoint
              across all 22 TDC ADMET endpoints for reproducibility, data
              leakage, and overfitting; only CaliciBoost, MapLight, and
              MapLight+GNN passed all checks, and deliberately overfitted
@@ -335,7 +338,8 @@
              Hidden Failures in {ADMET} Models},
   journal = {arXiv preprint},
   year    = {2026},
-  note    = {arXiv:2607.10729 (v3 7 Aug 2026). Verified: a label-free
+  note    = {arXiv:2607.10729 (v3 7 Aug 2026)},
+  annote  = {Verified: a label-free
              ``structural-frontier'' split reserving the sparsest, most
              physicochemically remote scaffold groups inflates error by a
              median 87.0\% over a matched scaffold control across six ADMET
@@ -355,9 +359,55 @@
   number  = {2},
   pages   = {95--104},
   doi     = {10.1124/dmd.121.000552},
-  note    = {Verified: independent evaluation of Simulations Plus's
+  annote  = {Verified: independent evaluation of Simulations Plus's
              commercial ADMET Predictor global models against 4{,}794
              in-house compounds from Medivir AB drug-discovery projects;
              good LogD predictions ($R^2=0.79$), usable for categorising
              high/low HLM metabolic stability and intestinal permeability}
+}
+
+@article{fooladi2025ood,
+  author  = {Fooladi, Hosein and Vu, Thi Ngoc Lan and Mathea, Miriam and
+             Kirchmair, Johannes},
+  title   = {Evaluating Machine Learning Models for Molecular Property
+             Prediction: Performance and Robustness on Out-of-Distribution
+             Data},
+  journal = {Journal of Chemical Information and Modeling},
+  year    = {2025},
+  volume  = {65},
+  number  = {19},
+  pages   = {9871--9891},
+  doi     = {10.1021/acs.jcim.5c00475}
+}
+
+@inproceedings{steshin2023lohi,
+  author    = {Steshin, Simon},
+  title     = {{Lo-Hi}: Practical {ML} Drug Discovery Benchmark},
+  booktitle = {Advances in Neural Information Processing Systems 36
+               (NeurIPS 2023) Datasets and Benchmarks Track},
+  year      = {2023},
+  pages     = {64526--64554},
+  url       = {https://arxiv.org/abs/2310.06399}
+}
+
+@article{joeres2025datasail,
+  author  = {Joeres, Roman and Blumenthal, David B. and Kalinina, Olga V.},
+  title   = {Data splitting to avoid information leakage with {DataSAIL}},
+  journal = {Nature Communications},
+  year    = {2025},
+  volume  = {16},
+  pages   = {3337},
+  doi     = {10.1038/s41467-025-58606-8}
+}
+
+@article{deng2023keyelements,
+  author  = {Deng, Jianyuan and Yang, Zhibo and Wang, Hehe and Ojima, Iwao and
+             Samaras, Dimitris and Wang, Fusheng},
+  title   = {A systematic study of key elements underlying molecular property
+             prediction},
+  journal = {Nature Communications},
+  year    = {2023},
+  volume  = {14},
+  pages   = {6395},
+  doi     = {10.1038/s41467-023-41948-6}
 }

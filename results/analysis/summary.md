@@ -21,6 +21,49 @@ Clearance_Hepatocyte_AZ     regression         1020            0.199            
 - instability vs difficulty_span: Spearman rho = -0.11 (n=8, indicative).
 - instability vs worst_robustness_slope: Spearman rho = -0.62 (n=8, indicative).
 
+## Is the ranking change bigger than seed noise?
+
+Largest rank-1 lead change per endpoint (paired seed bootstrap; selected on the observed margin, so descriptive):
+
+- BBB_Martins: chemberta_mlp over random_forest at property_0.25, +0.005 (95% CI [-0.002, +0.011]), lead change held in 94% of resamples (both orders together 94%)
+- Clearance_Hepatocyte_AZ: random_forest over catboost_tuned at chemspace_0.25, +0.054 (95% CI [+0.023, +0.090]), lead change held in 100% of resamples (both orders together 64%)
+- Clearance_Microsome_AZ: random_forest over catboost_tuned at chemspace_0.6, +0.031 (95% CI [-0.001, +0.063]), lead change held in 97% of resamples (both orders together 91%)
+- HIA_Hou: random_forest over catboost at cluster_0.8, +0.010 (95% CI [-0.005, +0.025]), lead change held in 88% of resamples (both orders together 88%)
+- Half_Life_Obach: svm over random_forest at property_0.25, +0.029 (95% CI [-0.002, +0.064]), lead change held in 96% of resamples (both orders together 96%)
+- Pgp_Broccatelli: catboost over random_forest at cluster_0.4, +0.008 (95% CI [-0.000, +0.016]), lead change held in 97% of resamples (both orders together 66%)
+- VDss_Lombardo: catboost over random_forest at chemspace_0.25, +0.035 (95% CI [+0.013, +0.056]), lead change held in 100% of resamples (both orders together 86%)
+- hERG: svm over random_forest at property_0.6, +0.005 (95% CI [-0.003, +0.013]), lead change held in 87% of resamples (both orders together 87%)
+
+Split-to-split vs seed-to-seed rank correlation at the three hardest rungs (permutation p, floor 1/32 = 0.031):
+
+- BBB_Martins / cluster_0.4: rho_within = 0.908, rho_cross = 0.890, delta = +0.018, p = 0.344
+- BBB_Martins / property_0.25: rho_within = 0.908, rho_cross = 0.353, delta = +0.556, p = 0.031
+- BBB_Martins / chemspace_0.25: rho_within = 0.908, rho_cross = 0.882, delta = +0.027, p = 0.312
+- Clearance_Hepatocyte_AZ / cluster_0.4: rho_within = 0.767, rho_cross = 0.429, delta = +0.338, p = 0.062
+- Clearance_Hepatocyte_AZ / property_0.25: rho_within = 0.767, rho_cross = 0.591, delta = +0.176, p = 0.094
+- Clearance_Hepatocyte_AZ / chemspace_0.25: rho_within = 0.767, rho_cross = 0.719, delta = +0.047, p = 0.375
+- Clearance_Microsome_AZ / cluster_0.4: rho_within = 0.720, rho_cross = 0.713, delta = +0.007, p = 0.531
+- Clearance_Microsome_AZ / property_0.25: rho_within = 0.720, rho_cross = 0.842, delta = -0.122, p = 0.969
+- Clearance_Microsome_AZ / chemspace_0.25: rho_within = 0.720, rho_cross = 0.785, delta = -0.065, p = 0.781
+- HIA_Hou / cluster_0.4: rho_within = 0.807, rho_cross = 0.848, delta = -0.042, p = 0.656
+- HIA_Hou / property_0.25: rho_within = 0.807, rho_cross = 0.728, delta = +0.078, p = 0.219
+- HIA_Hou / chemspace_0.25: rho_within = 0.807, rho_cross = 0.832, delta = -0.025, p = 0.531
+- Half_Life_Obach / cluster_0.4: rho_within = 0.617, rho_cross = 0.597, delta = +0.020, p = 0.500
+- Half_Life_Obach / property_0.25: rho_within = 0.617, rho_cross = 0.528, delta = +0.089, p = 0.281
+- Half_Life_Obach / chemspace_0.25: rho_within = 0.617, rho_cross = 0.812, delta = -0.196, p = 1.000
+- Pgp_Broccatelli / cluster_0.4: rho_within = 0.793, rho_cross = 0.844, delta = -0.051, p = 0.688
+- Pgp_Broccatelli / property_0.25: rho_within = 0.793, rho_cross = 0.690, delta = +0.103, p = 0.062
+- Pgp_Broccatelli / chemspace_0.25: rho_within = 0.793, rho_cross = 0.811, delta = -0.017, p = 0.594
+- VDss_Lombardo / cluster_0.4: rho_within = 0.873, rho_cross = 0.842, delta = +0.032, p = 0.281
+- VDss_Lombardo / property_0.25: rho_within = 0.873, rho_cross = 0.759, delta = +0.114, p = 0.031
+- VDss_Lombardo / chemspace_0.25: rho_within = 0.873, rho_cross = 0.855, delta = +0.018, p = 0.344
+- hERG / cluster_0.4: rho_within = 0.703, rho_cross = 0.690, delta = +0.013, p = 0.500
+- hERG / property_0.25: rho_within = 0.703, rho_cross = 0.826, delta = -0.122, p = 0.875
+- hERG / chemspace_0.25: rho_within = 0.703, rho_cross = 0.758, delta = -0.054, p = 0.625
+- mean delta at cluster_0.4: +0.042 (6/8 endpoints reshuffle more than seed noise)
+- mean delta at property_0.25: +0.109 (6/8 endpoints reshuffle more than seed noise)
+- mean delta at chemspace_0.25: -0.033 (3/8 endpoints reshuffle more than seed noise)
+
 
 ## BBB_Martins
 
@@ -815,13 +858,13 @@ xgboost            -0.314     0.091      -0.029
 
 Model: `score ~ difficulty * axis` (axis: structural / property / chemspace) on the 9 parametrised splits (3 per axis), random per-model intercept + slope, per-seed variance component. The primary test is a joint likelihood-ratio test (ML fit, df = 2) of whether the score-vs-difficulty slope depends on axis identity at all; the individual `difficulty:axis[T.*]` coefficients (REML fit, relative to the `property` reference) are reported alongside as descriptive detail on which axis differs and in which direction.
 
-- BBB_Martins: LRT chi2(2) = 51.93, p = 5.28e-12 — significant [did not fully converge], FDR-adjusted p = 1.41e-11 (survives).
+- BBB_Martins: LRT chi2(2) = 51.93, p = 5.28e-12 — significant, FDR-adjusted p = 1.41e-11 (survives).
     - vs property, structural: coef = -0.233 (SE 0.045, p = 2.46e-07)
     - vs property, chemspace: coef = +0.040 (SE 0.050, p = 0.425)
-- Clearance_Hepatocyte_AZ: LRT chi2(2) = 33.56, p = 5.16e-08 — significant, FDR-adjusted p = 6.88e-08 (survives).
+- Clearance_Hepatocyte_AZ: LRT chi2(2) = 33.56, p = 5.16e-08 — significant [did not fully converge], FDR-adjusted p = 6.88e-08 (survives).
     - vs property, structural: coef = +0.340 (SE 0.134, p = 0.0109)
     - vs property, chemspace: coef = -0.463 (SE 0.148, p = 0.00177)
-- Clearance_Microsome_AZ: LRT chi2(2) = 40.74, p = 1.43e-09 — significant [did not fully converge], FDR-adjusted p = 2.85e-09 (survives).
+- Clearance_Microsome_AZ: LRT chi2(2) = 40.74, p = 1.43e-09 — significant, FDR-adjusted p = 2.85e-09 (survives).
     - vs property, structural: coef = +0.797 (SE 0.128, p = 5.03e-10)
     - vs property, chemspace: coef = +0.636 (SE 0.143, p = 8.98e-06)
 - HIA_Hou: LRT chi2(2) = 34.00, p = 4.14e-08 — significant, FDR-adjusted p = 6.63e-08 (survives).
@@ -836,7 +879,7 @@ Model: `score ~ difficulty * axis` (axis: structural / property / chemspace) on 
 - VDss_Lombardo: LRT chi2(2) = 52.38, p = 4.23e-12 — significant, FDR-adjusted p = 1.41e-11 (survives).
     - vs property, structural: coef = +0.831 (SE 0.112, p = 1.29e-13)
     - vs property, chemspace: coef = +0.439 (SE 0.111, p = 7.65e-05)
-- hERG: LRT chi2(2) = 1.60, p = 0.45 — not significant [did not fully converge], FDR-adjusted p = 0.515 (does not survive).
+- hERG: LRT chi2(2) = 1.60, p = 0.45 — not significant, FDR-adjusted p = 0.515 (does not survive).
     - vs property, structural: coef = -0.010 (SE 0.065, p = 0.883)
     - vs property, chemspace: coef = -0.078 (SE 0.070, p = 0.264)
 
