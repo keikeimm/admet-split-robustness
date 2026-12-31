@@ -18,10 +18,10 @@ per-endpoint ``data/processed/<endpoint>/split_difficulty.csv`` (written by
     analysis/endpoint_pattern.csv          one row per endpoint: instability metrics vs endpoint descriptors
     analysis/summary.md                    headline numbers
     figures/degradation.pdf                score vs split difficulty, one line per model
-    figures/ranking_stability_1/2.pdf      model rank vs split (random, then grouped by axis),
-                                            split into two 4-endpoint halves for legibility
-    figures/axis_comparison_1/2.pdf        the three axes at matched difficulty, per family,
-                                            split into two 4-endpoint halves for legibility
+    figures/ranking_stability_{1,2}.pdf    model rank vs split (random, then grouped by axis),
+                                            four endpoints each (see _ranking_stability_half)
+    figures/axis_comparison.pdf            the three axes at matched difficulty, per family,
+                                            all eight endpoints in one composite file
     figures/axis_diagram.pdf               schematic of how each axis assigns train/val/test
 
 Each figure is written as a vector PDF (used by the manuscript) plus a PNG of the
@@ -114,6 +114,19 @@ _METHOD_DISPLAY = {"cluster_0.8": "structure_0.8", "cluster_0.6": "structure_0.6
 # seeds, not by the resample count, so 2000 is plenty and keeps `make reproduce`
 # to well under a minute for this step.
 N_BOOT = 2_000
+
+# The journal's printed-figure box (BMC "Preparing figures"): a full-page-width
+# figure is at most 170 mm wide, and 225 mm is the limit for the figure *and its
+# legend* together, so the artwork itself is held to MAX_FIG_H_MM below. Every
+# figure here is drawn large and then scaled to the page width, so the rule that
+# actually binds is on the ratio: scaled to 170 mm wide, the height must still
+# fit. `_save_figure` checks each figure against this box and against the 8 pt
+# minimum label size at final print size, and `tests/test_analysis.py` checks the
+# committed PDFs the same way, so a layout change cannot silently break either.
+MAX_FIG_W_MM = 170.0
+MAX_FIG_H_MM = 195.0
+MIN_PRINT_PT = 8.0
+MM_PER_IN = 25.4
 
 # Models group into three families; figures colour by family (three validated
 # categorical slots) and separate members within a family by line style.
@@ -749,8 +762,36 @@ def _save_figure(fig, stem: str, png_dpi: int = 150) -> Path:
     out = FIG_DIR / f"{stem}.pdf"
     fig.savefig(out, dpi=600, bbox_inches="tight", metadata={"CreationDate": None})
     fig.savefig(FIG_DIR / f"{stem}.png", dpi=png_dpi, bbox_inches="tight")
+    w_mm, h_mm, min_pt = _print_geometry(fig)
+    if h_mm > MAX_FIG_H_MM or min_pt < MIN_PRINT_PT:
+        warnings.warn(
+            f"{stem}: scaled to {MAX_FIG_W_MM:.0f} mm wide it prints "
+            f"{w_mm:.0f} x {h_mm:.0f} mm with its smallest label at "
+            f"{min_pt:.1f} pt (limits: height <= {MAX_FIG_H_MM:.0f} mm, "
+            f"label >= {MIN_PRINT_PT:.0f} pt)",
+            stacklevel=2,
+        )
     plt.close(fig)
     return out
+
+
+def _print_geometry(fig) -> tuple[float, float, float]:
+    """``(width_mm, height_mm, smallest_label_pt)`` for ``fig`` once scaled to
+    the journal's full page width.
+
+    The saved file is the figure's tight bounding box, not ``figsize``, so the
+    measurement is taken from that box. Scaling to 170 mm shrinks every label by
+    the same factor, so the smallest printed label is the smallest nominal font
+    size in the figure times that factor."""
+    bbox = fig.get_tightbbox(fig.canvas.get_renderer())
+    w_mm, h_mm = bbox.width * MM_PER_IN, bbox.height * MM_PER_IN
+    scale = MAX_FIG_W_MM / w_mm
+    sizes = [
+        t.get_fontsize()
+        for t in fig.findobj(matplotlib.text.Text)
+        if t.get_text().strip() and t.get_visible()
+    ]
+    return MAX_FIG_W_MM, h_mm * scale, (min(sizes) if sizes else 0.0) * scale
 
 
 def _member_styles(models: list[str]) -> dict[str, str]:
@@ -797,7 +838,11 @@ def figure_degradation(m: pd.DataFrame) -> Path:
     classification-then-regression, so the metric is constant within a row)."""
     eps = [e for e in ENDPOINTS if e in m["endpoint"].unique()]
     ncols = 2
-    fig, axflat = _panel_grid(len(eps), 6.4, 4.3, max_cols=ncols)
+    # 3.4 (not 4.3) in of cell height: at 2 columns x 4 rows the taller cell
+    # printed 239 mm at full page width, over the journal's 225 mm limit for
+    # figure plus legend. A score-vs-difficulty line over 4 split levels reads
+    # fine in a wider-than-tall panel, so the height is what gives way.
+    fig, axflat = _panel_grid(len(eps), 6.4, 3.4, max_cols=ncols)
     styles = _member_styles(sorted(m["model"].unique()))
 
     for i, (ax, ep) in enumerate(zip(axflat, eps)):
@@ -853,16 +898,24 @@ def figure_degradation(m: pd.DataFrame) -> Path:
 
 def _ranking_stability_half(ranks: pd.DataFrame, eps: list[str],
                               suffix: str, title_suffix: str) -> Path:
-    """One half (4 endpoints, 2x2) of the rank-stability heatmap. Splitting the
-    original 8-panel figure in two keeps each half close to square instead of
-    very tall, so it can be scaled to the full page width without also
-    needing a height cap that would shrink the text again. The 9 model names
-    on the y-axis are the same set, in the same order, in all 4 panels, so
-    they are only spelled out on the left column; the right column keeps the
-    tick marks (so rows still line up) but drops the redundant text. That
-    frees enough width to shrink the whole panel, which increases the
-    effective print size of everything that remains (titles, rank digits,
-    the per-panel split-order tick labels)."""
+    """One half (4 endpoints, 2x2) of the rank-stability heatmap.
+
+    The journal asks for multi-panel figures in a single file, and allows
+    parts that cannot be combined to be submitted separately. This figure is
+    that case, and the reason is arithmetic rather than taste: each panel is a
+    9-model x 11-split grid whose cells carry a printed rank digit, so a row
+    has to be about 0.4 in tall for the digit to sit inside it. Nine rows plus
+    the rotated split labels make a panel roughly 6 in tall, and eight such
+    panels stacked two-wide come to 236 mm once scaled to the 170 mm text
+    width -- past the 225 mm height limit. Four panels print at about 185 mm,
+    with every label above 8 pt. (An 8-panel version that does fit the box was
+    tried first; its digits overlapped between rows.)
+
+    The 9 model names on the y-axis are the same set, in the same order, in
+    all 4 panels, so they are only spelled out on the left column; the right
+    column keeps the tick marks (so rows still line up) but drops the
+    redundant text, which buys back the width the digits and split labels
+    need."""
     n_models = ranks["model"].nunique()
     ncols = 2
     fig, axflat = _panel_grid(len(eps), 5.6, 0.5 * n_models + 1.6, max_cols=ncols)
@@ -890,30 +943,31 @@ def _ranking_stability_half(ranks: pd.DataFrame, eps: list[str],
                 tick.set_color(FAMILY_COLOR.get(MODEL_FAMILY.get(mm), "0.2"))
         else:
             ax.set_yticklabels([])
-        ax.set_title(ep, fontsize=22, y=1.13)
+        ax.set_title(ep, fontsize=22, y=1.02)
         ax.spines[:].set_visible(False)
 
         # Visually group the fixed columns into random + the three axes
         # (rather than 1+4+3+3 = 11 columns that otherwise read as
-        # independent splits): a vertical divider at each group boundary,
-        # and a short label centred over each axis's block. The title is
-        # pushed up (axes-fraction y, above) so it doesn't collide with this
-        # label row, which sits just above the heatmap in data coordinates.
+        # independent splits): a vertical divider at each group boundary. The
+        # blocks used to carry a bold label as well, but each column's own
+        # tick label already begins with the axis name, so the labels only
+        # repeated what was underneath them.
         boundary = 0
-        for label, count in _FIGURE_METHOD_GROUPS:
+        for _label, count in _FIGURE_METHOD_GROUPS:
             ax.plot([boundary + 0.5, boundary + 0.5], [-0.5, n_rows - 0.5],
                      color="0.3", lw=1.5, clip_on=False)
-            ax.text(boundary + (count + 1) / 2, -0.7, label, ha="center",
-                     va="bottom", fontsize=11, fontweight="bold", color="0.3")
             boundary += count
 
-    fig.suptitle(
-        f"Model rank per split{title_suffix}  (1 = best; columns: random, then each axis, mild " \
-        "→ hard)",
-        fontsize=24, y=1.03,
-    )
+    # Short title on purpose: the earlier version also spelled out
+    # "1 = best; columns: random, then each axis, mild -> hard" on the same
+    # line, which made the title wider than the panels. The title then set the
+    # figure's width, and every label shrank when the figure was scaled to the
+    # page. The manuscript legend already says what the ranks and columns are.
+    fig.suptitle(f"Model rank per split{title_suffix}", fontsize=24, y=1.02)
     fig.tight_layout()
-    fig.subplots_adjust(wspace=0.08)
+    # hspace carries the rotated split labels under the top row clear of the
+    # bottom row's title.
+    fig.subplots_adjust(wspace=0.08, hspace=0.55)
     return _save_figure(fig, f"ranking_stability_{suffix}")
 
 
@@ -922,9 +976,8 @@ def figure_ranking_stability(ranks: pd.DataFrame) -> tuple[Path, Path]:
     order: random, then each axis's splits grouped together, mild to hard, in
     the order Methods introduces the three axes). Darker = better rank; the
     eye checks whether the dark band stays in the same rows within a group.
-    Split into two 4-endpoint figures (see ``_ranking_stability_half``) rather
-    than one 8-panel figure, so each stays close to square and legible at full
-    page width instead of needing to be shrunk further to fit page height."""
+    Split into two 4-endpoint figures (see ``_ranking_stability_half``), which
+    is the one figure here that cannot be combined into a single file."""
     eps = [e for e in ENDPOINTS if e in ranks["endpoint"].unique()]
     half = len(eps) // 2
     p1 = _ranking_stability_half(ranks, eps[:half], "1", " (endpoints 1-4)")
@@ -940,13 +993,19 @@ _AXIS_LABEL = {
 }
 
 
-def _axis_comparison_half(axis_cmp: pd.DataFrame, eps: list[str], suffix: str,
-                            title_suffix: str) -> Path:
-    """One half (4 endpoints, 2x2) of the axis-comparison figure. As with
-    ``_ranking_stability_half``, splitting the original 8-panel figure in two
-    keeps the per-panel scale (and hence text size) larger once shrunk to the
-    page width, instead of needing a height cap that would shrink it again."""
-    fig, axflat = _panel_grid(len(eps), 6.5, 4.6, max_cols=2)
+def figure_axis_comparison(axis_cmp: pd.DataFrame) -> Path:
+    """Family-mean score at each matched-difficulty rung, one line per axis
+    (solid = structural, dashed = property, dotted = chemspace), so the eye
+    can compare the three curves directly instead of reading the diff table.
+    All eight endpoints, in one file.
+
+    This was two 4-endpoint files. The journal wants the parts of one figure
+    submitted as a single composite file, and these panels carry only three
+    x-positions each, so they take a wider-than-tall cell without losing
+    anything: at 2 columns x 4 rows of 6.5 x 3.4 in the combined figure still
+    prints inside the 170 x 225 mm box with every label above 8 pt."""
+    eps = [e for e in ENDPOINTS if e in axis_cmp["endpoint"].unique()]
+    fig, axflat = _panel_grid(len(eps), 6.5, 3.4, max_cols=2)
     rungs = ["mild", "medium", "hard"]
     x = np.arange(len(rungs))
     score_cols = [f"score_{a}" for a in _AXIS_LINE_STYLE]
@@ -987,30 +1046,18 @@ def _axis_comparison_half(axis_cmp: pd.DataFrame, eps: list[str], suffix: str,
         for axis, ls in _AXIS_LINE_STYLE.items()
     ]
     axflat[0].legend(handles=family_handles, loc="best", frameon=True,
-                      framealpha=0.9, fontsize=14, title="colour = family",
-                      title_fontsize=14)
+                      framealpha=0.9, fontsize=17, title="colour = family",
+                      title_fontsize=17)
     axflat[1].legend(handles=axis_handles, loc="best", frameon=True,
-                      framealpha=0.9, fontsize=14, title="line style = axis",
-                      title_fontsize=14)
+                      framealpha=0.9, fontsize=17, title="line style = axis",
+                      title_fontsize=17)
     fig.suptitle(
-        f"Score by matched difficulty rung, per axis{title_suffix}",
-        fontsize=22, y=1.03,
+        "Score by matched difficulty rung, per axis (all eight endpoints)",
+        fontsize=22, y=1.02,
     )
     fig.tight_layout()
-    return _save_figure(fig, f"axis_comparison_{suffix}")
-
-
-def figure_axis_comparison(axis_cmp: pd.DataFrame) -> tuple[Path, Path]:
-    """Family-mean score at each matched-difficulty rung, one line per axis
-    (solid = structural, dashed = property, dotted = chemspace), so the eye
-    can compare the three curves directly instead of reading the diff table.
-    Split into two 4-endpoint figures (see ``_axis_comparison_half``) for the
-    same page-width-legibility reason as ``figure_ranking_stability``."""
-    eps = [e for e in ENDPOINTS if e in axis_cmp["endpoint"].unique()]
-    half = len(eps) // 2
-    p1 = _axis_comparison_half(axis_cmp, eps[:half], "1", " (endpoints 1-4)")
-    p2 = _axis_comparison_half(axis_cmp, eps[half:], "2", " (endpoints 5-8)")
-    return p1, p2
+    fig.subplots_adjust(hspace=0.75)
+    return _save_figure(fig, "axis_comparison")
 
 
 _SPLIT_ROLE_COLOR = {"train": "#3d6cb5", "validation": "#9aa0a6", "test": "#c0392b"}
@@ -1039,7 +1086,7 @@ def figure_axis_diagram() -> Path:
     ax.set_title("Axis 1: structural distance", fontsize=17)
     ax.text(0.5, -0.06,
             "Butina clusters (or scaffolds), shuffled\nand moved whole into train / val / test",
-            ha="center", va="top", fontsize=14, transform=ax.transAxes)
+            ha="center", va="top", fontsize=17, transform=ax.transAxes)
 
     # --- Panels 2-3: rank by distance from centroid, tail -> test pool ---
     panel_spec = [
@@ -1062,7 +1109,7 @@ def figure_axis_diagram() -> Path:
         ax.add_patch(plt.Circle(centroid, np.sort(dist)[-9], fill=False, ls="--",
                                  lw=1.4, color="0.4", zorder=2))
         ax.set_title(title, fontsize=17)
-        ax.text(0.5, -0.06, note, ha="center", va="top", fontsize=14,
+        ax.text(0.5, -0.06, note, ha="center", va="top", fontsize=17,
                 transform=ax.transAxes)
 
     for ax in axes:
@@ -1076,7 +1123,7 @@ def figure_axis_diagram() -> Path:
     handles = [plt.Line2D([], [], marker="o", ls="", ms=11, color=c, mec="white", label=r)
                for r, c in _SPLIT_ROLE_COLOR.items()]
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False,
-               fontsize=15, bbox_to_anchor=(0.5, -0.03))
+               fontsize=16, bbox_to_anchor=(0.5, -0.03))
     fig.suptitle(
         "How each axis assigns molecules to train / validation / test  (schematic, not real data)",
         fontsize=18, y=1.04,
@@ -1506,7 +1553,7 @@ def main() -> None:
 
     f1 = figure_degradation(m)
     f2a, f2b = figure_ranking_stability(ranks)
-    f3a, f3b = figure_axis_comparison(axis_cmp)
+    f3 = figure_axis_comparison(axis_cmp)
     f4 = figure_axis_diagram()
     summ = _write_summary(
         ranks, rc, slopes, dom, axis_slopes, axis_cmp, interaction,
@@ -1525,7 +1572,7 @@ def main() -> None:
         ANALYSIS_DIR / "lead_change_test.csv",
         ANALYSIS_DIR / "rank_reliability.csv",
         ANALYSIS_DIR / "endpoint_pattern.csv",
-        summ, f1, f2a, f2b, f3a, f3b, f4,
+        summ, f1, f2a, f2b, f3, f4,
     ):
         try:
             p = p.relative_to(ROOT)

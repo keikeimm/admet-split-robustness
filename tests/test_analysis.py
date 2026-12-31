@@ -7,6 +7,8 @@ tests drive the functions with hand-built frames whose answers are known.
 
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -197,10 +199,22 @@ def test_full_analysis_pipeline_on_real_results(tmp_path, monkeypatch):
     for stem in (
         "axis_diagram", "degradation",
         "ranking_stability_1", "ranking_stability_2",
-        "axis_comparison_1", "axis_comparison_2",
+        "axis_comparison",
     ):
         for ext in ("pdf", "png"):
             assert (tmp_path / "figures" / f"{stem}.{ext}").stat().st_size > 5000
+        # Journal figure rule: scaled to the 170 mm text width, the figure
+        # must leave room for its printed legend inside the 225 mm height
+        # limit. Checked on the saved PDF (its media box is the tight
+        # bounding box) so it also covers anything a figure draws outside
+        # its axes, such as a suptitle wider than the panels.
+        box = re.search(
+            rb"/MediaBox\s*\[([^\]]*)\]",
+            (tmp_path / "figures" / f"{stem}.pdf").read_bytes(),
+        )
+        x0, y0, x1, y1 = (float(v) for v in box.group(1).split())
+        w_mm, h_mm = (x1 - x0) / 72 * 25.4, (y1 - y0) / 72 * 25.4
+        assert h_mm * (an.MAX_FIG_W_MM / w_mm) <= an.MAX_FIG_H_MM, stem
 
     axis_slopes = pd.read_csv(tmp_path / "analysis" / "axis_robustness_slopes.csv")
     assert set(axis_slopes["axis"]) == {"structural", "property", "chemspace"}
