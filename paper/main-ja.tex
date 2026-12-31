@@ -18,17 +18,6 @@
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
-%% ページ幅の都合で2枚に分けただけの図(同じヒートマップ/折れ線グリッドの
-%% 前半4エンドポイント・後半4エンドポイント)は、無関係な2つの図として
-%% 連番を振らず、1つの図番号を共有して(a)/(b)と呼ぶ、複数パネル図の
-%% 標準的な流儀に合わせる。\subfigcaption は標準の \@makecaption
-%% (\caption の内部実装)をそのまま使うので見た目は通常のキャプションと
-%% 同一になり、(a)側だけが \refstepcounter{figure} するのでペア全体で
-%% 図番号を1つだけ消費する。
-\makeatletter
-\newcommand{\subfigcaption}[2]{\@makecaption{#1}{#2}}
-\makeatother
-
 \title{TDC ADMET リーダーボードのモデル順位は\\訓練・テスト分割の選び方にどれだけ頑健か}
 \author{Keisuke Mizutani\thanks{Independent Researcher, Japan. 単著。ORCID: 0009-0002-9763-5987}}
 \date{ドラフト \today}
@@ -420,7 +409,7 @@ $1/32 = 0.031$ である。
 \subsection{8エンドポイント横断のパターン}
 \label{sec:pattern}
 
-図~\ref{fig:ranking}a、bは、各エンドポイント・各分割についてどのモデルが
+図~\ref{fig:rankinga}と図~\ref{fig:rankingb}は、各エンドポイント・各分割についてどのモデルが
 何位かを示し、図~\ref{fig:degradation}は同じ実行結果を分割難易度に対する
 テストスコアとして示す。8エンドポイントすべてで、標準スキャフォールド分割の首位モデルは、
 より難しいどこかの分割で必ず別のモデルに敗れた(3軸のうち少なくとも1つで)。
@@ -433,7 +422,7 @@ $1/32 = 0.031$ である。
 5エンドポイント(\texttt{HIA\_Hou}・\texttt{Pgp\_Broccatelli}・\texttt{hERG}・
 \texttt{Clearance\_Microsome\_AZ}・\texttt{VDss\_Lombardo})では入れ替わりは
 木アンサンブル\emph{内}にとどまり、上位数モデルは木のままだった
-(図~\ref{fig:ranking}a、b)。残る3
+(図~\ref{fig:rankinga}、図~\ref{fig:rankingb})。残る3
 エンドポイント(\texttt{BBB\_Martins}・\texttt{Clearance\_Hepatocyte\_AZ}・
 \texttt{Half\_Life\_Obach})では木の優位そのものが ChemBERTa+MLP または SVM に
 覆され、全順位の scaffold との Spearman 順位相関は最難分割で
@@ -682,7 +671,7 @@ chemical space 軸、\texttt{Clearance\_Microsome\_AZ} と \texttt{VDss\_Lombard
 \end{tabular}
 \end{table}
 
-\paragraph{記述的な軸比較(主要2エンドポイント、図~\ref{fig:axis}a、b)。}
+\paragraph{記述的な軸比較(主要2エンドポイント、図~\ref{fig:axis})。}
 3軸の最難点は必ずしも順位で一致せず、どの軸が「外れ値」になるかはエンドポイント
 によって異なる。\texttt{BBB\_Martins} では、構造軸と chemical space 軸の
 最難点どうしはよく一致する($\rho=0.85$)一方、物理化学軸の最難点はそのどちらとも
@@ -937,20 +926,26 @@ PCA 埋め込み)に適用したもの——訓練集合重心からのユーク
 \begin{figure}[h!]
 \centering
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.pdf}
-\refstepcounter{figure}\label{fig:ranking}
-\subfigcaption{図~\ref{fig:ranking}a}{\textbf{分割ごとのモデル順位(エンドポイント1--4)。}
+\caption{\textbf{分割ごとのモデル順位(エンドポイント1--4)。}
 各モデルの各分割での順位(1が最良)。列は\texttt{random}に続けて、
 3つの軸それぞれの分割をMethodsで導入した順にまとめ、各軸内は易しい
-$\rightarrow$難しい の順に並べている。}
+$\rightarrow$難しい の順に並べている。8エンドポイントを1枚にまとめず
+2枚に分けているのは、1パネルが9モデル×11分割の順位数字の格子で、
+8パネルを並べると数字が行に収まり、かつすべての文字が8\,pt以上になる
+範囲で高さ制限に収まらないため。エンドポイント5--8は
+図~\ref{fig:rankingb}に続く。}
+\label{fig:rankinga}
 \end{figure}
 
 \begin{figure}[h!]
 \centering
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.pdf}
-\subfigcaption{図~\ref{fig:ranking}b}{\textbf{分割ごとのモデル順位(エンドポイント5--8)。}
+\caption{\textbf{分割ごとのモデル順位(エンドポイント5--8)。}
+図~\ref{fig:rankinga}と同じ内容を残り4エンドポイントについて示す。
 各モデルの各分割での順位(1が最良)。列は\texttt{random}に続けて、
 3つの軸それぞれの分割をMethodsで導入した順にまとめ、各軸内は易しい
 $\rightarrow$難しい の順に並べている。}
+\label{fig:rankingb}
 \end{figure}
 
 \begin{figure}[h!]
@@ -965,27 +960,15 @@ $\rightarrow$難しい の順に並べている。}
 
 \begin{figure}[h!]
 \centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_1.pdf}
-\refstepcounter{figure}\label{fig:axis}
-\subfigcaption{図~\ref{fig:axis}a}{\textbf{構造軸・物理化学軸・chemical space 軸、難易度を揃えた比較
-(エンドポイント1--4)。}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison.pdf}
+\caption{\textbf{構造軸・物理化学軸・chemical space 軸、難易度を揃えた比較
+(全8エンドポイント)。}
 構築上ほぼ対応する3つの難易度水準(mild/medium/hard)で、ファミリー平均
 スコアを構造距離軸(実線)・物理化学的外挿軸(破線)・chemical space
 外挿軸(点線)で並べる。曲線が分かれていれば軸そのものが精度を左右している
 (混合効果検定では8中6エンドポイントで有意、最も難しい軸はエンドポイント
 依存)。}
-\end{figure}
-
-\begin{figure}[h!]
-\centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_2.pdf}
-\subfigcaption{図~\ref{fig:axis}b}{\textbf{構造軸・物理化学軸・chemical space 軸、難易度を揃えた比較
-(エンドポイント5--8)。}
-構築上ほぼ対応する3つの難易度水準(mild/medium/hard)で、ファミリー平均
-スコアを構造距離軸(実線)・物理化学的外挿軸(破線)・chemical space
-外挿軸(点線)で並べる。曲線が分かれていれば軸そのものが精度を左右している
-(混合効果検定では8中6エンドポイントで有意、最も難しい軸はエンドポイント
-依存)。}
+\label{fig:axis}
 \end{figure}
 
 

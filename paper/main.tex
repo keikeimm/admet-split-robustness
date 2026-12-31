@@ -33,17 +33,6 @@
 
 \startlocaldefs
 \newcommand{\repo}{\texttt{github.com/keikeimm/admet-split-robustness}}
-%% Two panels that are really one figure (e.g. a heatmap or line-plot grid
-%% split in half purely for legibility/page-fit) share one figure number and
-%% are labelled (a)/(b), the standard convention for multi-part figures --
-%% rather than getting two consecutive figure numbers as if they were
-%% unrelated. \subfigcaption reuses bmcart's own caption typesetting
-%% (\@makecaption) so the (a)/(b) halves render identically to a normal
-%% \caption, but only the (a) half calls \refstepcounter{figure}, so the
-%% pair consumes exactly one number in the sequence.
-\makeatletter
-\newcommand{\subfigcaption}[2]{\@makecaption{#1}{#2}}
-\makeatother
 \endlocaldefs
 
 \begin{document}
@@ -480,7 +469,7 @@ $1/32 = 0.031$.
 % see ../docs/results.md and ../results/analysis/summary.md
 
 \subsection*{The pattern across eight endpoints}
-Figure~\ref{fig:ranking}a,b shows, for every endpoint and split, which model
+Figures~\ref{fig:rankinga} and~\ref{fig:rankingb} show, for every endpoint and split, which model
 holds each rank; Figure~\ref{fig:degradation} shows the same runs as test-set
 score against split difficulty. For all eight endpoints, the model that tops the standard scaffold split
 is never the top model across the whole difficulty sweep: some harder split
@@ -494,7 +483,7 @@ physicochemical axis.
 For five of the eight (\texttt{HIA\_Hou}, \texttt{Pgp\_Broccatelli}, \texttt{hERG},
 \texttt{Clearance\_Microsome\_AZ}, \texttt{VDss\_Lombardo}) the churn stays
 \emph{inside} the tree-ensemble family: the top ranks remain trees
-(Figure~\ref{fig:ranking}a, b).
+(Figures~\ref{fig:rankinga} and~\ref{fig:rankingb}).
 For three
 (\texttt{BBB\_Martins}, \texttt{Clearance\_Hepatocyte\_AZ},
 \texttt{Half\_Life\_Obach}) the tree lead itself is overturned by ChemBERTa + MLP
@@ -750,7 +739,7 @@ Endpoint & $\chi^2$ & $p$ & hardest axis \\
 \end{tabular}
 \end{table}
 
-Descriptively (Figure~\ref{fig:axis}a, b), the three axes' hardest splits do not
+Descriptively (Figure~\ref{fig:axis}), the three axes' hardest splits do not
 always agree on model order, and which axis is the odd one out differs by
 endpoint. On
 \texttt{BBB\_Martins}, the structural and chemical-space hard ends agree
@@ -1027,21 +1016,27 @@ fingerprint). Source: \texttt{results/figures/axis\_diagram.pdf}.}
 
 \begin{figure}[h!]
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.pdf}
-\refstepcounter{figure}\label{fig:ranking}
-\subfigcaption{Figure~\ref{fig:ranking}a}{\csentence{Model rank per split (endpoints 1--4).}
+\caption{\csentence{Model rank per split (endpoints 1--4).}
 Rank (1 = best) of each model on each split. Columns are \texttt{random},
 then each of the three axes' splits grouped together (mild $\rightarrow$
-hard), in the order Methods introduces them. Source:
-\texttt{results/figures/ranking\_stability\_1.pdf}.}
+hard), in the order Methods introduces them. The eight endpoints are carried
+over two figures rather than one: each panel is a nine-model by eleven-split
+grid of printed rank digits, and eight such panels cannot be set within the
+page-height limit while keeping the digits inside their rows and all labels
+at 8\,pt or more. Figure~\ref{fig:rankingb} continues with endpoints 5--8.
+Source: \texttt{results/figures/ranking\_stability\_1.pdf}.}
+\label{fig:rankinga}
 \end{figure}
 
 \begin{figure}[h!]
 \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.pdf}
-\subfigcaption{Figure~\ref{fig:ranking}b}{\csentence{Model rank per split (endpoints 5--8).}
-Rank (1 = best) of each model on each split. Columns are \texttt{random},
-then each of the three axes' splits grouped together (mild $\rightarrow$
-hard), in the order Methods introduces them. Source:
+\caption{\csentence{Model rank per split (endpoints 5--8).}
+As Figure~\ref{fig:rankinga}, for the remaining four endpoints. Rank
+(1 = best) of each model on each split; columns are \texttt{random}, then
+each of the three axes' splits grouped together (mild $\rightarrow$ hard),
+in the order Methods introduces them. Source:
 \texttt{results/figures/ranking\_stability\_2.pdf}.}
+\label{fig:rankingb}
 \end{figure}
 
 \begin{figure}[h!]
@@ -1056,30 +1051,17 @@ split. Source: \texttt{results/figures/degradation.pdf}.}
 \end{figure}
 
 \begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_1.pdf}
-\refstepcounter{figure}\label{fig:axis}
-\subfigcaption{Figure~\ref{fig:axis}a}{\csentence{Structural, physicochemical-extrapolation, and
-chemical-space-extrapolation axes, at matched difficulty (endpoints 1--4).}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison.pdf}
+\caption{\csentence{Structural, physicochemical-extrapolation, and
+chemical-space-extrapolation axes, at matched difficulty (all eight endpoints).}
 Family-mean score at three difficulty rungs matched by construction across the
 three axes (mild/medium/hard), structural-distance split (solid) vs
 property-extrapolation split (dashed) vs chemical-space-extrapolation split
 (dotted). Divergent curves mean the axis changes the
 outcome (a significant mixed-effects interaction for six of eight endpoints,
 Table~\ref{tab:interaction}). Source:
-\texttt{results/figures/axis\_comparison\_1.pdf}.}
-\end{figure}
-
-\begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison_2.pdf}
-\subfigcaption{Figure~\ref{fig:axis}b}{\csentence{Structural, physicochemical-extrapolation, and
-chemical-space-extrapolation axes, at matched difficulty (endpoints 5--8).}
-Family-mean score at three difficulty rungs matched by construction across the
-three axes (mild/medium/hard), structural-distance split (solid) vs
-property-extrapolation split (dashed) vs chemical-space-extrapolation split
-(dotted). Divergent curves mean the axis changes the
-outcome (a significant mixed-effects interaction for six of eight endpoints,
-Table~\ref{tab:interaction}). Source:
-\texttt{results/figures/axis\_comparison\_2.pdf}.}
+\texttt{results/figures/axis\_comparison.pdf}.}
+\label{fig:axis}
 \end{figure}
 
 \section*{Additional Files}
