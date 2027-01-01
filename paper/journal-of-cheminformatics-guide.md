@@ -107,8 +107,13 @@ Draft statement for this study:
 - Sizing: ≤ ~85 mm wide (single column) or ≤ ~170 mm (double column). Sans-serif
   labels (Arial/Helvetica), ≥ 8 pt at final size.
 - Number in citation order; refer to every figure in the text.
-- This study's figures: the six vector PDFs in `../results/figures/`, written by
-  `src/analysis.py`. Submit these, not the PNGs of the same name (README previews).
+- This study's figures: the five vector PDFs in `../results/figures/`
+  (`axis_diagram`, `ranking_stability_1`, `ranking_stability_2`, `degradation`,
+  `axis_comparison`), written by `src/analysis.py`. Submit these, not the PNGs
+  of the same name (README previews). Each prints within 170 mm x 225 mm with
+  no label under 8 pt; `src/analysis.py` warns if a change breaks that. The rank
+  heatmap is deliberately two files: eight panels of printed rank digits cannot
+  be set inside the height limit (see the caption and PR #6).
 
 ## Tables
 
