@@ -259,6 +259,19 @@ similarity cutoff for \texttt{structure\_t}, an outlier-tail fraction for
 common numeric scale; cross-axis difficulty is instead equated separately via
 the matched rungs described below.
 
+\begin{figure}[tbp]
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_diagram.pdf}
+\caption{\csentence{How each axis assigns molecules to train, validation, and
+test.} Schematic (synthetic points, not real data). Axis 1 (left): Butina
+clusters or scaffold groups are shuffled and moved whole into train/val/test
+--- no cluster is split. Axes 2--3 (centre, right): the same rank-based
+mechanism, molecules ranked by Euclidean distance from a training-set
+centroid and the outlying tail sampled into test, applied to two different
+feature spaces (physicochemical descriptors vs a PCA embedding of the ECFP4
+fingerprint). Source: \texttt{results/figures/axis\_diagram.pdf}.}
+\label{fig:axisdiagram}
+\end{figure}
+
 \paragraph{Structural-distance axis (\texttt{structure\_0.8/0.6/0.4},
 \texttt{scaffold}).} Butina clustering \cite{butina1999clustering} of the
 ECFP4 fingerprint \cite{rogers2010ecfp} at Tanimoto \cite{bajusz2015tanimoto}
@@ -508,6 +521,42 @@ cleaner one: the scaffold-split winner is not a safe bet once the boundary
 moves, on any of the three axes tested. The two anchor endpoints are
 detailed below as worked examples.
 
+\begin{figure}[tbp]
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.pdf}
+\caption{\csentence{Model rank per split (endpoints 1--4).}
+Rank (1 = best) of each model on each split. Columns are \texttt{random},
+then each of the three axes' splits grouped together (mild $\rightarrow$
+hard), in the order Methods introduces them. The eight endpoints are carried
+over two figures rather than one: each panel is a nine-model by eleven-split
+grid of printed rank digits, and eight such panels cannot be set within the
+page-height limit while keeping the digits inside their rows and all labels
+at 8\,pt or more. Figure~\ref{fig:rankingb} continues with endpoints 5--8.
+Source: \texttt{results/figures/ranking\_stability\_1.pdf}.}
+\label{fig:rankinga}
+\end{figure}
+
+\begin{figure}[tbp]
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.pdf}
+\caption{\csentence{Model rank per split (endpoints 5--8).}
+As Figure~\ref{fig:rankinga}, for the remaining four endpoints. Rank
+(1 = best) of each model on each split; columns are \texttt{random}, then
+each of the three axes' splits grouped together (mild $\rightarrow$ hard),
+in the order Methods introduces them. Source:
+\texttt{results/figures/ranking\_stability\_2.pdf}.}
+\label{fig:rankingb}
+\end{figure}
+
+\begin{figure}[tbp]
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/degradation.pdf}
+\caption{\csentence{Performance versus split difficulty (all eight endpoints).}
+Test-set primary metric (ROC-AUC for classification, Spearman $\rho$ for
+regression) against split difficulty ($1-\mathrm{median}$ test-set
+nearest-neighbour Tanimoto similarity to train). Thick lines: model-family
+means; thin lines: individual models; dashed vertical: the standard scaffold
+split. Source: \texttt{results/figures/degradation.pdf}.}
+\label{fig:degradation}
+\end{figure}
+
 \paragraph{Anchor endpoint 1: classification (BBB\_Martins).}
 Random Forest is the best single model on 10 of 11 splits. Rank correlation
 against the scaffold order stays high ($\rho \approx 0.83$--$0.97$) along the
@@ -752,6 +801,20 @@ consistent with Random Forest, not ChemBERTa + MLP, ending up on top at
 \texttt{chemspace\_0.25}; ChemBERTa + MLP degrades faster on chemical-space
 ($-0.98$) than on either property ($-0.63$) or structural ($-0.23$).
 
+\begin{figure}[tbp]
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison.pdf}
+\caption{\csentence{Structural, physicochemical-extrapolation, and
+chemical-space-extrapolation axes, at matched difficulty (all eight endpoints).}
+Family-mean score at three difficulty rungs matched by construction across the
+three axes (mild/medium/hard), structural-distance split (solid) vs
+property-extrapolation split (dashed) vs chemical-space-extrapolation split
+(dotted). Divergent curves mean the axis changes the
+outcome (a significant mixed-effects interaction for six of eight endpoints,
+Table~\ref{tab:interaction}). Source:
+\texttt{results/figures/axis\_comparison.pdf}.}
+\label{fig:axis}
+\end{figure}
+
 \textbf{The instability is not solely a Tanimoto-metric artefact}: the
 fingerprint-free property axis produces qualitative ranking shifts on every
 endpoint, and the interaction test frequently makes it the \emph{harder} axis
@@ -943,8 +1006,9 @@ Not applicable.
 The source code, experiment configuration, and analysis scripts are available at
 \url{https://github.com/keikeimm/admet-split-robustness} under the MIT licence,
 and are archived at Zenodo
-(DOI: \url{https://doi.org/10.5281/zenodo.25785783}, release
-tag~\texttt{v1.0.0}). All datasets are from the
+(DOI: \url{https://doi.org/10.5281/zenodo.25785782}, which always resolves to
+the latest archived version; the version behind this manuscript is release
+tag~\texttt{v1.0.1}). All datasets are from the
 Therapeutics Data Commons ADMET benchmark and are downloaded automatically by
 the pipeline through \texttt{PyTDC}. The software environment (Python~3.11
 and pinned dependency versions, no GPU) is fixed in \texttt{pyproject.toml}
@@ -994,71 +1058,6 @@ Not applicable.
 
 \bibliographystyle{bmc-mathphys}
 \bibliography{references}
-
-\section*{Figures}
-
-\begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_diagram.pdf}
-\caption{\csentence{How each axis assigns molecules to train, validation, and
-test.} Schematic (synthetic points, not real data). Axis 1 (left): Butina
-clusters or scaffold groups are shuffled and moved whole into train/val/test
---- no cluster is split. Axes 2--3 (centre, right): the same rank-based
-mechanism, molecules ranked by Euclidean distance from a training-set
-centroid and the outlying tail sampled into test, applied to two different
-feature spaces (physicochemical descriptors vs a PCA embedding of the ECFP4
-fingerprint). Source: \texttt{results/figures/axis\_diagram.pdf}.}
-\label{fig:axisdiagram}
-\end{figure}
-
-\begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.pdf}
-\caption{\csentence{Model rank per split (endpoints 1--4).}
-Rank (1 = best) of each model on each split. Columns are \texttt{random},
-then each of the three axes' splits grouped together (mild $\rightarrow$
-hard), in the order Methods introduces them. The eight endpoints are carried
-over two figures rather than one: each panel is a nine-model by eleven-split
-grid of printed rank digits, and eight such panels cannot be set within the
-page-height limit while keeping the digits inside their rows and all labels
-at 8\,pt or more. Figure~\ref{fig:rankingb} continues with endpoints 5--8.
-Source: \texttt{results/figures/ranking\_stability\_1.pdf}.}
-\label{fig:rankinga}
-\end{figure}
-
-\begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.pdf}
-\caption{\csentence{Model rank per split (endpoints 5--8).}
-As Figure~\ref{fig:rankinga}, for the remaining four endpoints. Rank
-(1 = best) of each model on each split; columns are \texttt{random}, then
-each of the three axes' splits grouped together (mild $\rightarrow$ hard),
-in the order Methods introduces them. Source:
-\texttt{results/figures/ranking\_stability\_2.pdf}.}
-\label{fig:rankingb}
-\end{figure}
-
-\begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/degradation.pdf}
-\caption{\csentence{Performance versus split difficulty (all eight endpoints).}
-Test-set primary metric (ROC-AUC for classification, Spearman $\rho$ for
-regression) against split difficulty ($1-\mathrm{median}$ test-set
-nearest-neighbour Tanimoto similarity to train). Thick lines: model-family
-means; thin lines: individual models; dashed vertical: the standard scaffold
-split. Source: \texttt{results/figures/degradation.pdf}.}
-\label{fig:degradation}
-\end{figure}
-
-\begin{figure}[h!]
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison.pdf}
-\caption{\csentence{Structural, physicochemical-extrapolation, and
-chemical-space-extrapolation axes, at matched difficulty (all eight endpoints).}
-Family-mean score at three difficulty rungs matched by construction across the
-three axes (mild/medium/hard), structural-distance split (solid) vs
-property-extrapolation split (dashed) vs chemical-space-extrapolation split
-(dotted). Divergent curves mean the axis changes the
-outcome (a significant mixed-effects interaction for six of eight endpoints,
-Table~\ref{tab:interaction}). Source:
-\texttt{results/figures/axis\_comparison.pdf}.}
-\label{fig:axis}
-\end{figure}
 
 \section*{Additional Files}
 \subsection*{Additional file 1 --- Full analysis tables}

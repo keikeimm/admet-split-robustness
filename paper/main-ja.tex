@@ -203,6 +203,19 @@ TDC の生データは重複構造を含むため、全 SMILES を RDKit \cite{l
 では外れ値テールの割合であり、両者は共通の数値尺度ではない——軸をまたぐ難易度
 の対応づけは、後述する「対応水準(matched rungs)」で別途行う。
 
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_diagram.pdf}
+\caption{\textbf{各軸が分子を訓練・検証・テストへどう振り分けるかの模式図。}
+(架空の点であり実データではない。)軸1(左):Butina クラスタまたは
+スキャフォールド群をシード値でシャッフルし、\emph{クラスタ丸ごと}訓練/検証/
+テストへ移す——クラスタが分割されることはない。軸2・3(中央・右):同じ
+順位に基づく手続きを2つの異なる特徴空間(物理化学的記述子 vs.\ ECFP4 の
+PCA 埋め込み)に適用したもの——訓練集合重心からのユークリッド距離で分子を
+順位付けし、最も外れたテールをテストに割り当てる。}
+\label{fig:axisdiagram}
+\end{figure}
+
 \paragraph{ベースライン:random}\quad
 一様ランダムな振り分けで、構造・物性いずれの方向にも意図的な偏りを加えない。
 そのため難易度ゼロの自然な基準点であり、各軸内で頑健性の傾きを推定する際の
@@ -446,6 +459,41 @@ $\rho=-0.11$ より強い(n$=8$、参考値にとどまる)。
 このパネルでは支持されない。以下では主要2エンドポイントを worked example
 として詳述する。
 
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.pdf}
+\caption{\textbf{分割ごとのモデル順位(エンドポイント1--4)。}
+各モデルの各分割での順位(1が最良)。列は\texttt{random}に続けて、
+3つの軸それぞれの分割をMethodsで導入した順にまとめ、各軸内は易しい
+$\rightarrow$難しい の順に並べている。8エンドポイントを1枚にまとめず
+2枚に分けているのは、1パネルが9モデル×11分割の順位数字の格子で、
+8パネルを並べると数字が行に収まり、かつすべての文字が8\,pt以上になる
+範囲で高さ制限に収まらないため。エンドポイント5--8は
+図~\ref{fig:rankingb}に続く。}
+\label{fig:rankinga}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.pdf}
+\caption{\textbf{分割ごとのモデル順位(エンドポイント5--8)。}
+図~\ref{fig:rankinga}と同じ内容を残り4エンドポイントについて示す。
+各モデルの各分割での順位(1が最良)。列は\texttt{random}に続けて、
+3つの軸それぞれの分割をMethodsで導入した順にまとめ、各軸内は易しい
+$\rightarrow$難しい の順に並べている。}
+\label{fig:rankingb}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/degradation.pdf}
+\caption{\textbf{分割難易度に対する性能(全8エンドポイント)。}
+テストの主指標(分類は ROC-AUC、回帰は Spearman $\rho$)を、分割難易度
+($1-{}$テスト最近傍 Tanimoto 類似度の中央値)に対して示す。太線はモデル
+ファミリー平均、細線は個々のモデル、破線は標準スキャフォールド分割。}
+\label{fig:degradation}
+\end{figure}
+
 \paragraph{主要エンドポイント1:分類(\texttt{BBB\_Martins})}\quad
 Random Forest が11分割中10分割で単独最良で、木アンサンブルがほぼ全分割で
 上位を占めた。scaffold 順位に対する各分割の順位相関は、構造軸・chemical
@@ -687,6 +735,19 @@ ChemBERTa+MLP ではなく Random Forest が1位になることと整合する�
 ChemBERTa+MLP は chemical space 軸($-0.98$)の方が物理化学軸($-0.63$)や
 構造軸($-0.23$)よりも急に劣化する。
 
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison.pdf}
+\caption{\textbf{構造軸・物理化学軸・chemical space 軸、難易度を揃えた比較
+(全8エンドポイント)。}
+構築上ほぼ対応する3つの難易度水準(mild/medium/hard)で、ファミリー平均
+スコアを構造距離軸(実線)・物理化学的外挿軸(破線)・chemical space
+外挿軸(点線)で並べる。曲線が分かれていれば軸そのものが精度を左右している
+(混合効果検定では8中6エンドポイントで有意、最も難しい軸はエンドポイント
+依存)。}
+\label{fig:axis}
+\end{figure}
+
 \paragraph{まとめ。}
 不安定性は Tanimoto 指標だけのアーティファクトではない——フィンガープリントに
 依らない物理化学軸でも同質の順位シフトが生じ、混合効果検定ではむしろ
@@ -863,8 +924,8 @@ scaffold で一度チューニングした CatBoost は(2エンドポイント�
 \paragraph{Availability of data and materials}\quad
 ソースコード・設定・解析スクリプトは
 \url{https://github.com/keikeimm/admet-split-robustness} に MIT ライセンスで
-公開し、Zenodo にアーカイブしている(DOI:~\href{https://doi.org/10.5281/zenodo.25785783}{10.5281/zenodo.25785783}、
-リリースタグ \texttt{v1.0.0})。全データセットは TDC ADMET ベンチマークのもので、
+公開し、Zenodo にアーカイブしている(DOI:~\href{https://doi.org/10.5281/zenodo.25785782}{10.5281/zenodo.25785782}。
+つねに最新版を指す。本稿に対応するのはリリースタグ \texttt{v1.0.1})。全データセットは TDC ADMET ベンチマークのもので、
 パイプラインが \texttt{PyTDC} 経由で自動取得する。ソフトウェア環境
 (Python 3.11 と固定済み依存バージョン、GPU なし)は \texttt{pyproject.toml} と
 \texttt{uv.lock} に固定されている。
@@ -906,70 +967,6 @@ Claude モデル、Anthropic 社)を用いて、データパイプライン・�
 
 \bibliographystyle{unsrt} % 日本語ドラフト用。投稿用 main.tex は bmc-mathphys
 \bibliography{references}
-
-
-\section*{図}
-
-\begin{figure}[h!]
-\centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_diagram.pdf}
-\caption{\textbf{各軸が分子を訓練・検証・テストへどう振り分けるかの模式図。}
-(架空の点であり実データではない。)軸1(左):Butina クラスタまたは
-スキャフォールド群をシード値でシャッフルし、\emph{クラスタ丸ごと}訓練/検証/
-テストへ移す——クラスタが分割されることはない。軸2・3(中央・右):同じ
-順位に基づく手続きを2つの異なる特徴空間(物理化学的記述子 vs.\ ECFP4 の
-PCA 埋め込み)に適用したもの——訓練集合重心からのユークリッド距離で分子を
-順位付けし、最も外れたテールをテストに割り当てる。}
-\label{fig:axisdiagram}
-\end{figure}
-
-\begin{figure}[h!]
-\centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_1.pdf}
-\caption{\textbf{分割ごとのモデル順位(エンドポイント1--4)。}
-各モデルの各分割での順位(1が最良)。列は\texttt{random}に続けて、
-3つの軸それぞれの分割をMethodsで導入した順にまとめ、各軸内は易しい
-$\rightarrow$難しい の順に並べている。8エンドポイントを1枚にまとめず
-2枚に分けているのは、1パネルが9モデル×11分割の順位数字の格子で、
-8パネルを並べると数字が行に収まり、かつすべての文字が8\,pt以上になる
-範囲で高さ制限に収まらないため。エンドポイント5--8は
-図~\ref{fig:rankingb}に続く。}
-\label{fig:rankinga}
-\end{figure}
-
-\begin{figure}[h!]
-\centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/ranking_stability_2.pdf}
-\caption{\textbf{分割ごとのモデル順位(エンドポイント5--8)。}
-図~\ref{fig:rankinga}と同じ内容を残り4エンドポイントについて示す。
-各モデルの各分割での順位(1が最良)。列は\texttt{random}に続けて、
-3つの軸それぞれの分割をMethodsで導入した順にまとめ、各軸内は易しい
-$\rightarrow$難しい の順に並べている。}
-\label{fig:rankingb}
-\end{figure}
-
-\begin{figure}[h!]
-\centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/degradation.pdf}
-\caption{\textbf{分割難易度に対する性能(全8エンドポイント)。}
-テストの主指標(分類は ROC-AUC、回帰は Spearman $\rho$)を、分割難易度
-($1-{}$テスト最近傍 Tanimoto 類似度の中央値)に対して示す。太線はモデル
-ファミリー平均、細線は個々のモデル、破線は標準スキャフォールド分割。}
-\label{fig:degradation}
-\end{figure}
-
-\begin{figure}[h!]
-\centering
-\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{../results/figures/axis_comparison.pdf}
-\caption{\textbf{構造軸・物理化学軸・chemical space 軸、難易度を揃えた比較
-(全8エンドポイント)。}
-構築上ほぼ対応する3つの難易度水準(mild/medium/hard)で、ファミリー平均
-スコアを構造距離軸(実線)・物理化学的外挿軸(破線)・chemical space
-外挿軸(点線)で並べる。曲線が分かれていれば軸そのものが精度を左右している
-(混合効果検定では8中6エンドポイントで有意、最も難しい軸はエンドポイント
-依存)。}
-\label{fig:axis}
-\end{figure}
 
 
 \section*{追加ファイル}

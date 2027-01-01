@@ -11,7 +11,7 @@ This project re-evaluates several model families under a *sweep* of splits whose
 difficulty varies continuously, and asks how stable the resulting ranking is.
 
 - Docs: [`motivation`](docs/motivation.md) · [`related-work`](docs/related-work.md) · [`study-design`](docs/study-design.md) · [`results`](docs/results.md) · [`references`](docs/references.md)
-- Target venue: *Journal of Cheminformatics* (benchmark study)
+- Target venue: ChemRxiv preprint first; journal to be decided (benchmark study)
 - Compute: **CPU only** — every model is chosen to run without a GPU
 
 ## Result so far
@@ -165,7 +165,7 @@ admet-split-robustness/
 │                          # *committed* all_metrics.csv for missing/duplicate
 │                          # cells and out-of-range metrics
 ├── docs/                  # motivation, related work, study design, results, references
-├── paper/                 # Journal of Cheminformatics manuscript (BMC LaTeX) + submission guide
+├── paper/                 # Manuscript (BMC LaTeX) + submission guide
 └── results/
     ├── raw_metrics/       # all_metrics.csv (tracked: the flat per-cell metric
     │                      # table analysis.py consumes); the bulkier per-cell
