@@ -68,22 +68,18 @@ The Therapeutics Data Commons (TDC) ADMET (absorption, distribution,
 metabolism, excretion, toxicity) benchmark is the de facto standard, yet it
 ranks models on a single, fixed Bemis--Murcko scaffold split. That design
 measures generalisation only as ``same scaffold or not'' and draws one
-boundary, so how much a reported ranking depends on where that boundary falls
-is unknown.
+boundary, so how much a ranking depends on where it falls is unknown.
 
 \parttitle{Results}
 We re-evaluate rankings for eight TDC ADMET endpoints (four classification,
 four regression) across eleven train/test splits spanning three independent
-difficulty axes --- structural distance, physicochemical extrapolation, and
-chemical-space extrapolation --- plus an unbiased random baseline. Nine models
-(boosted-tree ensembles, classical baselines, a frozen chemical-language
-model) are evaluated on all eight endpoints, plus two TabPFN variants on two
-anchor endpoints. \textbf{For every endpoint, the
+difficulty axes (structural distance, physicochemical extrapolation, and
+chemical-space extrapolation) plus an unbiased random baseline. Nine models
+(boosted trees, classical baselines, a frozen chemical-language model) are
+evaluated on all eight endpoints, plus two TabPFN variants on two anchors. \textbf{For every endpoint, the
 model that tops the standard scaffold split is beaten on some harder split.}
 For five endpoints the reshuffling stays inside the tree-ensemble family; for
-three (\texttt{BBB\_Martins},
-\texttt{Clearance\_Hepatocyte\_AZ}, \texttt{Half\_Life\_Obach}) ChemBERTa or a
-support-vector machine overturns the tree lead, dropping the full-ranking
+three, ChemBERTa or a support-vector machine overturns the tree lead, dropping the full-ranking
 Spearman correlation with the scaffold order to $\rho=0.28$--$0.57$. Every
 such overturn happens on the physicochemical-extrapolation axis; the
 chemical-space axis never displaces the tree lead. A mixed-effects
@@ -97,16 +93,16 @@ neither TabPFN variant tops a single split.
 \parttitle{Conclusion}
 Reported ADMET leaderboard rankings are split-dependent, and no single axis is
 universally hardest. We recommend that TDC-ADMET-style benchmarks report
-rankings across a sweep of split difficulties along more than one axis where
-practical, and specify which axis a robustness claim was measured on.
+rankings across a sweep of split difficulties on more than one axis, and
+state which axis a robustness claim was measured on.
 
 \parttitle{Scientific contribution}
-Prior split-robustness work tests one alternative split at a time against the
-standard; we sweep three independent, continuously graded difficulty axes and
-use a joint mixed-effects likelihood-ratio test to ask, per endpoint, whether
-axis choice changes the score-difficulty relationship. We turn the
-endpoint-specific hardest axis into a no-retraining mitigation, a post-hoc
-ensemble practitioners can apply today.
+Prior split-robustness work tests one alternative split at a time; we sweep
+three independent, continuously graded axes and test, per endpoint, whether
+axis choice changes the score-difficulty relationship. Because the hardest
+axis is endpoint-specific, we also measure what a no-retraining post-hoc
+ensemble buys as a hedge: mean degradation-slope rank 4.6 of ten, against
+5.5 under no effect.
 \end{abstract}
 
 \begin{keyword}
@@ -183,9 +179,9 @@ that splitting-strategy choice moves the reliability of a model's
 performance \emph{estimate} far more than it moves the model's realised
 performance, with comparatively little effect on which model class is
 selected \cite{crucitti2026traintest}; whether that last conclusion also
-holds for a single, widely used leaderboard restricted to ADMET endpoints ---
+holds for a single, widely used leaderboard restricted to ADMET endpoints,
 where ``model selection'' means specifically ``which model tops the
-board'' --- is untested. Concurrently, a structural-frontier split that
+board'', is untested. Concurrently, a structural-frontier split that
 isolates the sparsest, most physicochemically remote scaffolds reports a
 related pattern by a different route: across six ADMET tasks it inflates
 prediction error more than existing splitters on average, but no single
@@ -969,7 +965,7 @@ workflow re-runs the fast test suite and the split sanity checks on every
 push.
 
 \subsection*{Competing interests}
-The authors declare that they have no competing interests.
+The author declares that they have no competing interests.
 
 \subsection*{Funding}
 The author declares that no funding was received for the research,
